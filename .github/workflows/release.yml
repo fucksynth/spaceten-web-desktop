@@ -1,0 +1,31 @@
+# git tag -a v0.2.1 -m "what's up in one line" && git push origin v0.2.1
+# it makes a draft. once you publish it, everyone's app updates by itself, so look twice
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: the tag and the version in Cargo.toml have to match
+        run: grep -qx "version = \"${TAG#v}\"" Cargo.toml
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - run: |
+          mkdir out && cp target/release/spaceten-web-desktop.exe out/
+          echo "{\"version\":\"${TAG#v}\",\"sha256\":\"$(sha256sum out/spaceten-web-desktop.exe | cut -d' ' -f1)\"}" > out/update.json
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git for-each-ref --format='%(contents)' "refs/tags/$TAG" > "$RUNNER_TEMP/notes.txt"
+          gh release create "$TAG" out/* --title "${TAG#v} beta" --notes-file "$RUNNER_TEMP/notes.txt" --draft

@@ -1,0 +1,172 @@
+//! tray icon and its menu. the same invisible window also takes orders from a second launch
+
+use crate::settings::Settings;
+use crate::{icon, tell, toast, win, Msg, NAME};
+use std::sync::atomic::{AtomicIsize, AtomicU32, Ordering::SeqCst};
+use std::sync::Mutex;
+use windows::core::{w, HSTRING, PCWSTR};
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject};
+use windows::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+pub const OPEN: u32 = 1;
+pub const MESSAGES: u32 = 2;
+pub const ACTIVITY: u32 = 3;
+pub const NOTIFY: u32 = 4;
+pub const TEXT: u32 = 5;
+pub const SOUND: u32 = 6;
+pub const AUTO: u32 = 7;
+pub const QUIT: u32 = 8;
+pub const SETTINGS: u32 = 9;
+
+const CLICK: u32 = WM_APP + 1;
+/// picking the icon with the keyboard
+const KEY: u32 = NIN_SELECT | 1;
+static HWND_: AtomicIsize = AtomicIsize::new(0);
+/// explorer restarted and forgot our icon, gotta put it back
+static REBORN: AtomicU32 = AtomicU32::new(0);
+static NOW: Mutex<Option<(u64, u64, Settings)>> = Mutex::new(None);
+
+fn hwnd() -> HWND {
+    HWND(HWND_.load(SeqCst) as _)
+}
+
+pub fn class() -> HSTRING {
+    HSTRING::from(format!("{}-tray", crate::ID))
+}
+
+/// windows only takes its own icon format, so here we go
+fn hicon(dot: bool) -> HICON {
+    unsafe {
+        let n = GetSystemMetrics(SM_CXSMICON).clamp(16, 64);
+        let px: Vec<u8> = icon::rgba(n as usize, dot).chunks(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect();
+        let mask = CreateBitmap(n, n, 1, 1, Some(vec![0u8; (n * n) as usize].as_ptr() as _));
+        let color = CreateBitmap(n, n, 1, 32, Some(px.as_ptr() as _));
+        let i = CreateIconIndirect(&ICONINFO { fIcon: TRUE, xHotspot: 0, yHotspot: 0, hbmMask: mask, hbmColor: color }).unwrap_or_default();
+        let _ = DeleteObject(mask);
+        let _ = DeleteObject(color);
+        i
+    }
+}
+
+/// puts the icon in the tray or refreshes it
+fn put(kind: NOTIFY_ICON_MESSAGE) {
+    let now = NOW.lock().unwrap().clone();
+    let Some((messages, other, _)) = now else { return };
+    let mut tip = NAME.to_string();
+    for (n, what) in [(messages, tr!("сообщения", "messages")), (other, tr!("активность", "activity"))] {
+        if n > 0 {
+            tip += &format!("\n{what}: {n}");
+        }
+    }
+    let i = hicon(messages + other > 0);
+    let mut d = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd(),
+        uID: 1,
+        uFlags: NIF_ICON | NIF_TIP | NIF_MESSAGE,
+        uCallbackMessage: CLICK,
+        hIcon: i,
+        ..Default::default()
+    };
+    tip.encode_utf16().take(127).enumerate().for_each(|(i, c)| d.szTip[i] = c);
+    unsafe {
+        if !Shell_NotifyIconW(kind, &d).as_bool() && kind == NIM_MODIFY {
+            let _ = Shell_NotifyIconW(NIM_ADD, &d);
+        }
+        if kind == NIM_ADD {
+            d.Anonymous.uVersion = NOTIFYICON_VERSION;
+            let _ = Shell_NotifyIconW(NIM_SETVERSION, &d);
+        }
+        let _ = DestroyIcon(i);
+    }
+}
+
+fn menu() {
+    let Some((messages, other, set)) = NOW.lock().unwrap().clone() else { return };
+    let with = |s: &str, n: u64| if n > 0 { format!("{s} ({n})") } else { s.to_string() };
+    let mark = |on: bool| if on { MF_CHECKED } else { MENU_ITEM_FLAGS(0) };
+    let blocked = set.notify && !toast::allowed();
+    let items = [
+        (OPEN, tr!("открыть", "open").to_string(), MENU_ITEM_FLAGS(0)),
+        (MESSAGES, with(tr!("сообщения", "messages"), messages), MENU_ITEM_FLAGS(0)),
+        (ACTIVITY, with(tr!("активность", "activity"), other), MENU_ITEM_FLAGS(0)),
+        (0, String::new(), MF_SEPARATOR),
+        (NOTIFY, if blocked { tr!("уведомления выключены в windows, включить", "notifications are off in windows, turn on") } else { tr!("уведомления", "notifications") }.to_string(), mark(set.notify && !blocked)),
+        (TEXT, tr!("показывать текст сообщений", "show message text").to_string(), mark(set.text) | if set.notify { MENU_ITEM_FLAGS(0) } else { MF_GRAYED }),
+        (SOUND, tr!("со звуком", "with sound").to_string(), mark(set.sound) | if set.notify { MENU_ITEM_FLAGS(0) } else { MF_GRAYED }),
+        (SETTINGS, tr!("все настройки", "all settings").to_string(), MENU_ITEM_FLAGS(0)),
+        (0, String::new(), MF_SEPARATOR),
+        (AUTO, tr!("запускать вместе с windows", "start with windows").to_string(), mark(win::auto())),
+        (0, String::new(), MF_SEPARATOR),
+        (QUIT, tr!("выйти", "quit").to_string(), MENU_ITEM_FLAGS(0)),
+    ];
+    unsafe {
+        let Ok(m) = CreatePopupMenu() else { return };
+        for (id, text, flags) in items {
+            let _ = AppendMenuW(m, flags, id as usize, &HSTRING::from(text));
+        }
+        let _ = SetMenuDefaultItem(m, OPEN, 0);
+        let mut p = POINT::default();
+        let _ = GetCursorPos(&mut p);
+        // without this the menu won't close when you click away. classic windows
+        let _ = SetForegroundWindow(hwnd());
+        let id = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, p.x, p.y, 0, hwnd(), None);
+        let _ = PostMessageW(hwnd(), WM_NULL, WPARAM(0), LPARAM(0));
+        let _ = DestroyMenu(m);
+        if id.0 > 0 {
+            tell(Msg::Menu(id.0 as u32));
+        }
+    }
+}
+
+unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    match msg {
+        CLICK => match lp.0 as u32 & 0xffff {
+            NIN_SELECT | KEY => tell(Msg::Open(None)),
+            WM_CONTEXTMENU => menu(),
+            _ => {}
+        },
+        WM_COPYDATA => {
+            let d = &*(lp.0 as *const COPYDATASTRUCT);
+            let b = if d.lpData.is_null() || d.cbData > 4096 { &[] } else { std::slice::from_raw_parts(d.lpData as *const u8, d.cbData as usize) };
+            let to = std::str::from_utf8(b).ok().filter(|s| !s.is_empty()).and_then(crate::path);
+            tell(Msg::Open(to));
+            return LRESULT(1);
+        }
+        m if m != 0 && m == REBORN.load(SeqCst) => put(NIM_ADD),
+        _ => return DefWindowProcW(h, msg, wp, lp),
+    }
+    LRESULT(0)
+}
+
+pub fn start(set: &Settings) {
+    *NOW.lock().unwrap() = Some((0, 0, set.clone()));
+    unsafe {
+        win::dark_menus();
+        REBORN.store(RegisterWindowMessageW(w!("TaskbarCreated")), SeqCst);
+        let class = class();
+        let inst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
+        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: PCWSTR(class.as_ptr()), ..Default::default() });
+        match CreateWindowExW(WS_EX_TOOLWINDOW, &class, w!(""), WS_POPUP, 0, 0, 0, 0, None, None, inst, None) {
+            Ok(h) => HWND_.store(h.0 as isize, SeqCst),
+            Err(e) => return win::log(&format!("tray: {e}")),
+        }
+    }
+    put(NIM_ADD);
+}
+
+pub fn update(messages: u64, other: u64, set: &Settings) {
+    *NOW.lock().unwrap() = Some((messages, other, set.clone()));
+    put(NIM_MODIFY);
+}
+
+pub fn stop() {
+    let d = NOTIFYICONDATAW { cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32, hWnd: hwnd(), uID: 1, ..Default::default() };
+    unsafe {
+        let _ = Shell_NotifyIconW(NIM_DELETE, &d);
+    }
+}

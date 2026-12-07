@@ -1,0 +1,186 @@
+// this one lives on the site's page. it listens to the same socket the site does and tells the app what came in.
+// read only: never marks stuff as read, never sends anything
+(() => {
+  if (window !== top || location.origin !== "{SITE}") return;
+
+  const say = m => window.ipc.postMessage(JSON.stringify(m));
+  let shown = "";
+  const count = (messages, other) => {
+    const s = messages + " " + other;
+    if (s !== shown) say({ t: "counts", messages, other });
+    shown = s;
+  };
+  const get = async u => {
+    const r = await fetch("/api/v1" + u, { credentials: "same-origin", cache: "no-store" });
+    if (!r.ok) throw Error(r.status);
+    return r.json();
+  };
+
+  // window not focused? then for the site it's a hidden tab. otherwise a chat left open under another window would read itself
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState").get;
+  const now = () => real.call(document) === "visible" && document.hasFocus() ? "visible" : "hidden";
+  let seen = now();
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => seen });
+  Object.defineProperty(document, "hidden", { configurable: true, get: () => seen !== "visible" });
+  const check = () => {
+    const s = now();
+    if (s === seen) return;
+    seen = s;
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  };
+  document.addEventListener("visibilitychange", e => { if (e.isTrusted) seen = now(); }, true);
+  addEventListener("focus", check);
+  addEventListener("blur", check);
+  setInterval(check, 1000);
+
+  // go to a page without reloading, so your music doesn't cut off
+  Object.defineProperty(window, "__go", { value: p => {
+    if (location.pathname + location.search === p) return;
+    history.pushState(null, "", p);
+    dispatchEvent(new PopStateEvent("popstate", { state: null }));
+  } });
+
+  // the site's own notification categories
+  const GROUPS = ["activity", "friends", "relationships"];
+  // already staring at that section? then don't bother you about it
+  const looking = g => document.hasFocus() && (g === "messages" ? /^\/messenger(\/(?!new)|$)/ : /^\/activity/).test(location.pathname);
+
+  // avatars, cropped square and turned into png, cause windows can't load them from the web
+  const pics = new Map();
+  async function pic(id) {
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return "";
+    if (!pics.has(id)) {
+      try {
+        const r = await fetch("/api/v1/media/" + id, { credentials: "same-origin" });
+        if (!r.ok) throw 0;
+        const b = await createImageBitmap(await r.blob());
+        const c = document.createElement("canvas"), n = Math.min(b.width, b.height);
+        c.width = c.height = 96;
+        c.getContext("2d").drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 96, 96);
+        if (pics.size > 60) pics.clear();
+        pics.set(id, c.toDataURL("image/png").split(",")[1]);
+      } catch {
+        return "";
+      }
+    }
+    return pics.get(id);
+  }
+
+  let me = null;
+
+  // which chats got new messages since last time. `old` is empty on the very first run, then we just take notes and stay quiet
+  async function chats(old, next) {
+    const list = await get("/chat/conversations");
+    const fresh = [];
+    for (const c of list) {
+      const n = c.unread ?? 0, was = old?.chats?.[c.id] ?? 0;
+      if (n) next.chats[c.id] = n;
+      if (old && !c.muted && n > was) fresh.push([c, n - was]);
+    }
+    const gone = Object.keys(old?.chats ?? {}).filter(id => !next.chats[id]);
+    if (gone.length) say({ t: "gone", group: "messages", tags: gone });
+    if (!fresh.length || looking("messages")) return;
+    if (fresh.length > 3) return say({ t: "many", group: "messages", n: fresh.length, path: "/messenger" });
+    for (const [c, n] of fresh) {
+      let text = [];
+      try {
+        const d = await get("/chat/conversations/" + c.id + "/messages");
+        text = d.messages.filter(m => m.sender_id !== me && !m.deleted_at).slice(-Math.min(n, 3))
+          .map(m => (m.body ?? "").trim().slice(0, 300) || (m.media?.length ? null : "")).filter(x => x !== "");
+      } catch {}
+      // on the messenger page the site beeps on its own, no need to do it twice
+      const quiet = /^\/messenger(\/(?!new)|$)/.test(location.pathname);
+      say({ t: "toast", group: "messages", tag: c.id, name: c.display_name || c.username || "", text, n, quiet, path: "/messenger/" + c.id, avatar: c.avatar_id ?? "", image: await pic(c.avatar_id) });
+    }
+  }
+
+  // same thing for likes, comments, friend requests and so on
+  async function news(g, old, next) {
+    const { items } = await get("/notifications?category=" + g);
+    const was = old?.at?.[g] ?? 0;
+    const fresh = old ? items.filter(x => !x.read_at && !x.seen_at && Date.parse(x.created_at) > was) : [];
+    next.at[g] = Math.max(was, ...items.map(x => Date.parse(x.created_at) || 0));
+    if (!fresh.length || looking(g)) return;
+    if (fresh.length > 3) return say({ t: "many", group: g, n: fresh.length, path: g === "activity" ? "/activity" : "/activity?category=" + g });
+    for (const x of fresh.reverse()) {
+      say({ t: "toast", group: g, tag: x.id, name: x.display_name || "", kind: x.kind, path: x.path, avatar: x.avatar_id ?? "", image: await pic(x.avatar_id) });
+    }
+  }
+
+  // something changed: update the counter, figure out what's new, write it down.
+  // notes live in localStorage, so stuff you missed while the app was off still shows up
+  async function sync(d) {
+    const counts = d.counts ?? await get("/notifications/summary");
+    count(counts.messages | 0, GROUPS.reduce((s, g) => s + (counts[g] | 0), 0));
+    me ??= (await get("/auth/me")).id;
+    const key = "spaceten-desktop:" + me;
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(key)); } catch {}
+    const next = { chats: {}, at: { ...old?.at } };
+    const keep = [];
+    if (counts.messages || Object.keys(old?.chats ?? {}).length) {
+      keep.push(chats(old, next).catch(() => { next.chats = old?.chats ?? {}; }));
+    }
+    for (const g of GROUPS) {
+      if (counts[g]) keep.push(news(g, old, next).catch(() => {}));
+      else say({ t: "gone", group: g });
+    }
+    await Promise.all(keep);
+    localStorage.setItem(key, JSON.stringify(next));
+  }
+
+  // one at a time. while we're busy only the newest update matters, so the rest get dropped
+  let last = "", wait = null, busy = false;
+  async function inbox(d) {
+    const s = JSON.stringify([d.revision, d.counts]);
+    if (s === last) return;
+    last = s;
+    wait = d;
+    if (busy) return;
+    busy = true;
+    while (wait) {
+      const x = wait;
+      wait = null;
+      try { await sync(x); } catch {
+        // network hiccup or the site's busy. try again unless something newer showed up
+        last = "";
+        setTimeout(() => { if (!last) inbox(x); }, 15000);
+      }
+      await new Promise(r => setTimeout(r, 700));
+    }
+    busy = false;
+  }
+
+  // peek into the socket the site opens anyway. no extra connections, no extra load
+  const Base = window.WebSocket;
+  window.WebSocket = class WebSocket extends Base {
+    constructor(u, ...p) {
+      super(u, ...p);
+      if (new URL(this.url).pathname !== "/api/v1/chat/ws") return;
+      // new socket, could be a different account already
+      me = null;
+      last = "";
+      this.addEventListener("message", e => {
+        try {
+          const d = JSON.parse(e.data);
+          if (d.type === "inbox") inbox(d);
+        } catch {}
+      });
+    }
+  };
+
+  // the site got updated while we were asleep and the page died into a blank screen. in a browser you'd hit f5, but nobody's here to hit it
+  let blank = 0;
+  setInterval(() => {
+    const root = document.getElementById("root");
+    blank = root && !root.childElementCount ? blank + 1 : 0;
+    const was = +sessionStorage.getItem("spaceten-desktop:reload") || 0;
+    if (blank > 4 && Date.now() - was > 120000) {
+      sessionStorage.setItem("spaceten-desktop:reload", Date.now());
+      location.reload();
+    }
+  }, 4000);
+
+  // logged out, nothing to count
+  setInterval(() => { if (/^\/(login|signup|banned)/.test(location.pathname)) count(0, 0); }, 3000);
+})();

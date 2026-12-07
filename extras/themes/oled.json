@@ -1,0 +1,16 @@
+{
+  "order": 2,
+  "name": {
+    "ru": "чёрная oled",
+    "en": "oled black"
+  },
+  "dark": true,
+  "bg": "#000000",
+  "card": "#000000",
+  "raised": "#0e0e10",
+  "line": "#2a2a2e",
+  "text": "#e6e6e6",
+  "muted": "#8e8e93",
+  "accent": "#2f6fed",
+  "link": "#7fb0ff"
+}

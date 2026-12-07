@@ -1,0 +1,86 @@
+// volume. this one runs in every frame, even inside youtube and soundcloud, cause that's where the music is
+(() => {
+  if (window.__stv) return;
+  const M = HTMLMediaElement.prototype, vol = Object.getOwnPropertyDescriptor(M, "volume"), play = M.play;
+  let all = 1, beeps = 1;
+
+  // the page sets its own volume and reads it back like nothing happened. we only scale what comes out
+  const want = new WeakMap(), wired = new WeakSet(), known = new Set();
+  const own = el => /^https?:\/\/[^/]+\/public\/sounds\//.test(el.currentSrc || el.src);
+  const apply = el => vol.set.call(el, (want.get(el) ?? 1) * (wired.has(el) ? 1 : all * (own(el) ? beeps : 1)));
+  function meet(el) {
+    if (!want.has(el)) {
+      want.set(el, vol.get.call(el));
+      known.add(new WeakRef(el));
+    }
+    apply(el);
+  }
+  Object.defineProperty(M, "volume", {
+    ...vol,
+    get() { return want.get(this) ?? vol.get.call(this); },
+    set(v) {
+      vol.set.call(this, v); // let the browser complain about nonsense
+      if (!want.has(this)) known.add(new WeakRef(this));
+      want.set(this, +v);
+      apply(this);
+    },
+  });
+  M.play = function () {
+    meet(this);
+    return play.call(this);
+  };
+  // players that start on their own never call play()
+  const listen = root => ["loadstart", "play"].forEach(t => root.addEventListener(t, e => e.target instanceof HTMLMediaElement && meet(e.target), true));
+  listen(document);
+  // profiles live in a shadow root, and media events don't get out of there
+  const shadow = Element.prototype.attachShadow;
+  Element.prototype.attachShadow = function (o) {
+    const r = shadow.call(this, o);
+    listen(r);
+    return r;
+  };
+
+  // some players draw sound by hand. put our own knob right before the speakers
+  const knobs = new Map(), connect = AudioNode.prototype.connect, cut = AudioNode.prototype.disconnect;
+  const knob = t => {
+    if (!(t instanceof AudioDestinationNode) || t.context instanceof OfflineAudioContext) return t;
+    if (!knobs.has(t.context)) {
+      const g = t.context.createGain();
+      g.gain.value = all;
+      connect.call(g, t);
+      knobs.set(t.context, g);
+    }
+    return knobs.get(t.context);
+  };
+  AudioNode.prototype.connect = function (t, ...a) {
+    connect.call(this, knob(t), ...a);
+    return t instanceof AudioNode ? t : undefined;
+  };
+  AudioNode.prototype.disconnect = function (t, ...a) {
+    return t instanceof AudioNode ? cut.call(this, knob(t), ...a) : cut.apply(this, arguments);
+  };
+  const source = AudioContext.prototype.createMediaElementSource;
+  AudioContext.prototype.createMediaElementSource = function (el) {
+    const n = source.call(this, el);
+    // goes through the knob now, so don't turn it down twice
+    wired.add(el);
+    meet(el);
+    return n;
+  };
+
+  function set(a, b) {
+    [all, beeps] = [a, b].map(v => Math.min(1, Math.max(0, +v || 0)));
+    for (const r of known) {
+      const el = r.deref();
+      el ? apply(el) : known.delete(r);
+    }
+    for (const [c, g] of knobs) c.state === "closed" ? knobs.delete(c) : (g.gain.value = all);
+    for (let i = 0; i < window.length; i++) window[i].postMessage({ __stv: [all, beeps] }, "*");
+  }
+  Object.defineProperty(window, "__stv", { value: set });
+  addEventListener("message", e => {
+    if (!Array.isArray(e.data?.__stv)) return;
+    e.stopImmediatePropagation();
+    if (window !== top && e.source === parent) set(...e.data.__stv);
+  }, true);
+})();

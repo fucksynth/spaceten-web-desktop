@@ -1,0 +1,16 @@
+{
+  "order": 3,
+  "name": {
+    "ru": "тёмно-синяя",
+    "en": "dark blue"
+  },
+  "dark": true,
+  "bg": "#0a1220",
+  "card": "#101b2e",
+  "raised": "#18263e",
+  "line": "#2a3c5a",
+  "text": "#dfe7f3",
+  "muted": "#8fa0bb",
+  "accent": "#2f7cf6",
+  "link": "#86b8ff"
+}

@@ -1,0 +1,104 @@
+//! updates itself. no buttons, no questions: sees a new release, downloads it, swaps the exe and comes back where you were.
+//! it only waits for a moment when you won't lose anything, that part is in main.rs
+
+use crate::{extras::hash, net};
+use serde_json::Value;
+use std::path::PathBuf;
+
+/// every release has update.json next to the exe. no github api here, it gives you 60 requests an hour per address and that's nothing on a vpn
+const RELEASES: &str = match option_env!("SPACETEN_RELEASES") {
+    Some(s) => s,
+    None => "https://github.com/fucksynth/spaceten-web-desktop/releases",
+};
+pub const VERSION: &str = match option_env!("SPACETEN_VERSION") {
+    Some(s) => s,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
+/// downloaded, checked, sitting next to the exe
+pub struct Ready {
+    pub version: String,
+    sha: String,
+}
+
+fn numbers(v: &str) -> Option<Vec<u32>> {
+    let n: Vec<u32> = v.split('.').map(|x| x.parse().ok()).collect::<Option<_>>()?;
+    (n.len() == 3).then_some(n)
+}
+
+/// is `a` newer than `b`
+fn newer(a: &str, b: &str) -> bool {
+    matches!((numbers(a), numbers(b)), (Some(a), Some(b)) if a > b)
+}
+
+fn paths() -> Result<[PathBuf; 3], String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    Ok([exe.with_extension("new"), exe.with_extension("old"), exe])
+}
+
+/// looks for a newer version and gets it. `tried` is the one we already installed and that didn't stick, skip it or we'd go in circles
+pub fn look(tried: &str) -> Result<Option<Ready>, String> {
+    let v: Value = serde_json::from_slice(&net::get(&format!("{RELEASES}/latest/download/update.json"), true, 10_000)?).map_err(|e| e.to_string())?;
+    let (version, sha) = (v["version"].as_str().unwrap_or(""), v["sha256"].as_str().unwrap_or(""));
+    if !newer(version, VERSION) || version == tried {
+        return Ok(None);
+    }
+    let [new, ..] = paths()?;
+    let body = net::get(&format!("{RELEASES}/download/v{version}/spaceten-web-desktop.exe"), true, 100_000_000)?;
+    if !body.starts_with(b"MZ") || hash(&body) != sha {
+        return Err(format!("{version}: the file doesn't match its hash"));
+    }
+    std::fs::write(&new, body).map_err(|e| format!("can't write to this folder: {e}"))?;
+    Ok(Some(Ready { version: version.into(), sha: sha.into() }))
+}
+
+/// the new exe takes the old one's place. windows won't delete a running file, but it's fine with renaming it
+pub fn swap(r: &Ready) -> Result<(), String> {
+    let [new, old, exe] = paths()?;
+    // it was lying there for a while, make sure it's still ours
+    if std::fs::read(&new).map_or(true, |b| hash(&b) != r.sha) {
+        return Err("the downloaded file changed".into());
+    }
+    let _ = std::fs::remove_file(&old);
+    std::fs::rename(&exe, &old).map_err(|e| e.to_string())?;
+    std::fs::rename(&new, &exe).map_err(|e| {
+        let _ = std::fs::rename(&old, &exe);
+        e.to_string()
+    })
+}
+
+/// the new one didn't even start, so the old one goes back
+pub fn undo() {
+    if let Ok([_, old, exe]) = paths() {
+        let _ = std::fs::remove_file(&exe);
+        let _ = std::fs::rename(old, exe);
+    }
+}
+
+/// throws out leftovers from the last update
+pub fn sweep() {
+    let Ok([new, old, _]) = paths() else { return };
+    std::thread::spawn(move || {
+        let _ = std::fs::remove_file(new);
+        // the old one might still be closing
+        for _ in 0..40 {
+            if !old.exists() || std::fs::remove_file(&old).is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn versions() {
+        assert!(newer("0.10.0", "0.9.9") && newer("1.0.0", "0.99.99"));
+        for (a, b) in [("0.2.0", "0.2.0"), ("0.1.9", "0.2.0"), ("", "0.2.0"), ("1.0", "0.2.0"), ("../../x", "0.2.0"), ("1.0.0-beta", "0.2.0")] {
+            assert!(!newer(a, b), "{a} {b}");
+        }
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "order": 1,
+  "name": {
+    "ru": "ночь",
+    "en": "night"
+  },
+  "dark": true,
+  "bg": "#141517",
+  "card": "#1c1d20",
+  "raised": "#25272b",
+  "line": "#383b41",
+  "text": "#e3e4e6",
+  "muted": "#9a9da3",
+  "accent": "#3b78e7",
+  "link": "#8ab4ff"
+}

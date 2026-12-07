@@ -1,0 +1,180 @@
+{
+ "rev": 1796658115,
+ "format": 1,
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "ru": "ночь",
+    "en": "night"
+   },
+   "dark": true,
+   "bg": "#141517",
+   "card": "#1c1d20",
+   "raised": "#25272b",
+   "line": "#383b41",
+   "text": "#e3e4e6",
+   "muted": "#9a9da3",
+   "accent": "#3b78e7",
+   "link": "#8ab4ff"
+  },
+  {
+   "id": "oled",
+   "name": {
+    "ru": "чёрная oled",
+    "en": "oled black"
+   },
+   "dark": true,
+   "bg": "#000000",
+   "card": "#000000",
+   "raised": "#0e0e10",
+   "line": "#2a2a2e",
+   "text": "#e6e6e6",
+   "muted": "#8e8e93",
+   "accent": "#2f6fed",
+   "link": "#7fb0ff"
+  },
+  {
+   "id": "dark-blue",
+   "name": {
+    "ru": "тёмно-синяя",
+    "en": "dark blue"
+   },
+   "dark": true,
+   "bg": "#0a1220",
+   "card": "#101b2e",
+   "raised": "#18263e",
+   "line": "#2a3c5a",
+   "text": "#dfe7f3",
+   "muted": "#8fa0bb",
+   "accent": "#2f7cf6",
+   "link": "#86b8ff"
+  },
+  {
+   "id": "dark-red",
+   "name": {
+    "ru": "тёмно-красная",
+    "en": "dark red"
+   },
+   "dark": true,
+   "bg": "#150a0b",
+   "card": "#1f1012",
+   "raised": "#2b171a",
+   "line": "#472629",
+   "text": "#f1e4e4",
+   "muted": "#b39394",
+   "accent": "#c8283a",
+   "link": "#ff9a9f"
+  },
+  {
+   "id": "dark-green",
+   "name": {
+    "ru": "тёмно-зелёная",
+    "en": "dark green"
+   },
+   "dark": true,
+   "bg": "#09130e",
+   "card": "#0f1d16",
+   "raised": "#172a20",
+   "line": "#29453a",
+   "text": "#e0eee6",
+   "muted": "#8fae9e",
+   "accent": "#1f9d63",
+   "link": "#7fdcae"
+  },
+  {
+   "id": "dark-purple",
+   "name": {
+    "ru": "тёмно-фиолетовая",
+    "en": "dark purple"
+   },
+   "dark": true,
+   "bg": "#110c1a",
+   "card": "#191226",
+   "raised": "#241b36",
+   "line": "#3b2e55",
+   "text": "#e9e3f3",
+   "muted": "#a395bb",
+   "accent": "#7c4ddb",
+   "link": "#c0a3ff"
+  },
+  {
+   "id": "paper",
+   "name": {
+    "ru": "бумага",
+    "en": "paper"
+   },
+   "dark": false,
+   "bg": "#e6ddc9",
+   "card": "#f7f1e3",
+   "raised": "#efe7d3",
+   "line": "#cfc2a5",
+   "text": "#3a3226",
+   "muted": "#7b6f59",
+   "accent": "#8a5a2b",
+   "link": "#7a4517"
+  }
+ ],
+ "plugins": [
+  {
+   "id": "clean",
+   "name": {
+    "ru": "без счётчиков букв",
+    "en": "no letter counters"
+   },
+   "about": {
+    "ru": "убирает «0 / 254 characters» под полями. если перебрал, счётчик вернётся",
+    "en": "hides \"0 / 254 characters\" under the fields. go over the limit and it comes back"
+   },
+   "sha256": "59067362c3379df8381a2f0ec22dc0febe238911f5a9d2676547bb0d3712ca4f"
+  },
+  {
+   "id": "hotkeys",
+   "name": {
+    "ru": "быстрые клавиши",
+    "en": "hotkeys"
+   },
+   "about": {
+    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди, ctrl+k поиск",
+    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people, ctrl+k search"
+   },
+   "sha256": "540e687faca1d75650bc7583006f2aeb1c17f3ffc2a296e4f9ab23ddfa4389a1"
+  },
+  {
+   "id": "pictures",
+   "name": {
+    "ru": "картинки крупно",
+    "en": "big pictures"
+   },
+   "about": {
+    "ru": "жмёшь на картинку, и она открывается на весь экран. ещё раз или esc, и закрылась",
+    "en": "click a picture to see it full screen. click again or hit esc to close"
+   },
+   "sha256": "a7a348043d11c13da4939d333c562396408c2e6e509cae0cd8fe9ed9ac13275f"
+  },
+  {
+   "id": "quiet",
+   "name": {
+    "ru": "без автозапуска музыки",
+    "en": "no music autoplay"
+   },
+   "about": {
+    "ru": "плееры в чужих профилях молчат, пока сам не нажмёшь",
+    "en": "players on other people's profiles stay quiet until you press play"
+   },
+   "sha256": "2ab90b456f8100d4739f41b75703d8a88822690482f92af92f5f22f202fa2acf"
+  },
+  {
+   "id": "wide",
+   "name": {
+    "ru": "на всю ширину",
+    "en": "full width"
+   },
+   "about": {
+    "ru": "сайт занимает всё окно, а не узкую полосу посередине",
+    "en": "the site takes the whole window instead of a skinny strip in the middle"
+   },
+   "sha256": "7d9e3b92e947ae93f796dd776fcf379efad5495856b2b50a9265feb1508be283"
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+  "order": 6,
+  "name": {
+    "ru": "тёмно-фиолетовая",
+    "en": "dark purple"
+  },
+  "dark": true,
+  "bg": "#110c1a",
+  "card": "#191226",
+  "raised": "#241b36",
+  "line": "#3b2e55",
+  "text": "#e9e3f3",
+  "muted": "#a395bb",
+  "accent": "#7c4ddb",
+  "link": "#c0a3ff"
+}

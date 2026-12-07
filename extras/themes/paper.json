@@ -1,0 +1,16 @@
+{
+  "order": 7,
+  "name": {
+    "ru": "бумага",
+    "en": "paper"
+  },
+  "dark": false,
+  "bg": "#e6ddc9",
+  "card": "#f7f1e3",
+  "raised": "#efe7d3",
+  "line": "#cfc2a5",
+  "text": "#3a3226",
+  "muted": "#7b6f59",
+  "accent": "#8a5a2b",
+  "link": "#7a4517"
+}

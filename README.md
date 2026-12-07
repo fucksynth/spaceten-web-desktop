@@ -1,0 +1,91 @@
+# spaceten web desktop
+
+<img src="docs/icon.png" width="96" align="right" alt="spaceten web desktop icon">
+
+[ english | [русский](README-RU.md) ]
+
+[spaceten](https://144.31.192.138/) in its own window. close it and it keeps living in
+the tray, sending notifications straight to windows. no more pinned tab.
+
+![spaceten web desktop window with settings open](docs/screen-en.png)
+
+## how to get it
+
+grab `spaceten-web-desktop.exe` from
+[releases](https://github.com/fucksynth/spaceten-web-desktop/releases) and run it.
+nothing to install.
+
+needs windows 10 or newer. the window runs on webview2, almost everyone has it
+already. if you don't, the app tells you where to get it.
+
+sign in once, same as on the site, and it remembers you.
+
+## what it does
+
+- **notifications**: messages with the name, text and avatar, friend requests,
+  relationships, likes, comments, replies, mentions. click one and it opens the
+  right place
+- muted chats stay quiet. read it on your phone and it's gone here too
+- **tray**: the x hides the window, music and connection stay on. got something new?
+  there's an orange dot on the icon
+- **settings**: the little strip on the right edge or `ctrl` + `,`. one volume for
+  everything, another for site sounds, themes, plugins, zoom, notifications, autostart
+- **themes**: night, oled black, dark blue, red, green, purple, paper. profiles with
+  their own style stay the way their owners made them
+- **plugins**: full width, big pictures, hotkeys, no music autoplay, no letter counters
+- **updates itself**. like, really itself: sees a new version, downloads it, checks it,
+  restarts on the same page. it waits if you're typing or there's music on
+- no internet or the site is down? it waits and opens by itself
+
+## password and data
+
+- you sign in on the site's own page. the app never sees or keeps your password
+- your login token is encrypted on disk, and windows ties the key to your account.
+  copying the folder to another pc won't log anyone in. it won't save you from a virus
+  on your own pc though, same as any browser
+- the app only reads what the site already shows you: it doesn't post, like or
+  mark anything as read
+- everything lives in `%LOCALAPPDATA%\spaceten-web-desktop`. to wipe it, turn off
+  autostart, quit, delete that folder and the exe
+
+## make your own plugin or theme
+
+it all lives in [extras](extras). the app takes stuff from there and nowhere else: a
+plugin can see your account, so no third party lists. got something? send a pull
+request.
+
+a theme is eight colors in `extras/themes/name.json`, the app repaints the rest. a
+plugin is plain js in `extras/plugins/name.js`:
+
+```js
+// @name ru: красные ссылки
+// @name en: red links
+// @about ru: ну просто красные
+// @about en: they're just red
+spaceten.css(`a { color: red !important; }`);
+spaceten.each("a", a => { a.title = a.href; });
+```
+
+| what | why |
+| --- | --- |
+| `spaceten.css(text)` | add styles |
+| `spaceten.each(selector, f)` | do something to every element, including ones that show up later |
+| `spaceten.on(target, event, f)` | listen to an event |
+| `spaceten.go(path)` | open a page without reloading |
+| `spaceten.store.get / set` | remember something |
+| `spaceten.undo(f)` | clean up when the plugin gets turned off |
+
+everything you add through `spaceten` goes away by itself when it's turned off. run
+`python tools/pack.py` at the end, it builds the list.
+
+## build it yourself
+
+```
+cargo build --release
+```
+
+this is not an official spaceten app.
+
+for profile themes there's [spaceten studio](https://github.com/fucksynth/spaceten-studio).
+
+license: [mit](LICENSE)
