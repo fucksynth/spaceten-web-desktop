@@ -31,7 +31,8 @@ sign in once, same as on the site, and it remembers you.
 - **panel on the left** instead of the site's top bar: pages, counters, who wrote, your
   profile. in a narrow window it shrinks to icons, or keep it that way
 - **player** at the bottom of the panel: shows what's playing on your pc, with back,
-  pause, next and seek. don't need it? turn it off
+  pause, next and seek. panel's slim? point at the cover and it slides out. don't need
+  it? turn it off
 - **song in your mood**: the track shows up in your profile and changes when the song
   does. pause or quit and your old mood comes back. off until you turn it on
 - **settings**: the button in the panel or `ctrl` + `,`. volume, zoom, language,

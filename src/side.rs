@@ -3,8 +3,8 @@
 
 use crate::media::Track;
 use crate::pic::Pic;
-use crate::{tell, win, Msg, ID};
-use std::cell::RefCell;
+use crate::{tell, win, Msg, ID, TEST};
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::time::Instant;
 use windows::core::{w, Interface, Result, HSTRING, PCWSTR, PWSTR};
@@ -22,6 +22,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub const WIDE: f32 = 220.0;
 pub const SLIM: f32 = 56.0;
+/// the card that slides out of the cover when the panel is slim
+const CARD: (f32, f32) = (220.0, 102.0);
 
 /// what you clicked
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -325,6 +327,21 @@ struct Feel {
     scroll: f32,
     /// the last color of the player, to slide from it to the new one
     tone: Option<(Rgb, Rgb, Instant)>,
+    /// the mouse is somewhere over this window
+    inside: bool,
+}
+
+impl Feel {
+    /// how lit up a thing is, 0 to 1
+    fn hot(&self, i: Item) -> f32 {
+        if self.hover == Some(i) {
+            self.since.map_or(1.0, |t| ease(t.elapsed().as_secs_f32() / 0.14))
+        } else if self.key == Some(i) {
+            1.0
+        } else {
+            0.0
+        }
+    }
 }
 
 type Hits = Vec<(D2D_RECT_F, Item, String)>;
@@ -396,24 +413,16 @@ fn ease(k: f32) -> f32 {
     1.0 - (1.0 - k.clamp(0.0, 1.0)).powi(3)
 }
 
-fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
-    let [bg, card, raised, line, text, muted, _, link] = d.colors;
-    let wide = w > 100.0;
-    let pad = if wide { 16.0 } else { 19.0 };
-    let glow = f.since.map_or(1.0, |t| ease(t.elapsed().as_secs_f32() / 0.14));
-    let (over, key) = (f.hover, f.key);
-    let hot = |i: Item| if over == Some(i) { glow } else if key == Some(i) { 1.0 } else { 0.0 };
-    pen.fill(r(0.0, 0.0, w, h), bg);
-
-    // the bottom first: whatever's left goes to the sections
+/// the player's colors: background, edge, slider
+fn shade(d: &Data, f: &mut Feel) -> [Rgb; 3] {
+    let (bg, text) = (d.bg(), d.colors[4]);
     let to = d.tone();
     let (a, b, t) = *f.tone.get_or_insert((to, to, Instant::now()));
     let now = mix(a, b, ease(t.elapsed().as_secs_f32() / 0.35));
     if b != to {
         f.tone = Some((now, to, Instant::now()));
     }
-    let playing = d.track.is_some();
-    let (low, edge) = if playing { (mix(bg, now, if d.dark() { 0.17 } else { 0.22 }), mix(bg, now, if d.dark() { 0.38 } else { 0.46 })) } else { (bg, raised) };
+    let (low, edge) = if d.track.is_some() { (mix(bg, now, if d.dark() { 0.17 } else { 0.22 }), mix(bg, now, if d.dark() { 0.38 } else { 0.46 })) } else { (bg, d.colors[2]) };
     // whatever the cover is, you should still see the slider
     let mut bar = now;
     for _ in 0..12 {
@@ -422,6 +431,78 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         }
         bar = mix(bar, text, 0.15);
     }
+    [low, edge, bar]
+}
+
+fn button(pen: &mut Pen, d: &Data, f: &Feel, [low, edge, _]: [Rgb; 3], i: Item, at: (f32, f32)) {
+    let Some(t) = &d.track else { return };
+    let (x, y) = at;
+    let (icon, tip, on) = match i {
+        Item::Prev => (PREV, tr!("назад", "previous"), t.prev),
+        Item::Next => (NEXT, tr!("вперёд", "next"), t.next),
+        _ if t.playing => (PAUSE, tr!("пауза", "pause"), true),
+        _ => (PLAY, tr!("играть", "play"), true),
+    };
+    if on {
+        pen.fill(r(x, y, 26.0, 26.0), mix(low, edge, f.hot(i)));
+        pen.spot(r(x, y, 26.0, 26.0), i, tip);
+    }
+    pen.icon(icon, x + 6.0, y + 6.0, mix(low, d.colors[4], if on { 1.0 } else { 0.35 }), true);
+}
+
+/// the slider, the time and the three buttons
+fn controls(pen: &mut Pen, d: &Data, f: &Feel, c: [Rgb; 3], y: f32, w: f32) {
+    let Some(t) = &d.track else { return };
+    let ([_, edge, bar], text) = (c, d.colors[4]);
+    let at = f.drag.map_or(t.now(), |k| k as f64 * t.len);
+    let (x, long) = (16.0, w - 32.0);
+    if t.len > 0.0 {
+        let k = (at / t.len) as f32 * long;
+        pen.fill(r(x, y, long, 3.0), edge);
+        pen.fill(r(x, y, k, 3.0), bar);
+        if t.seek {
+            let up = if f.drag.is_some() { 1.0 } else { f.hot(Item::Seek) };
+            pen.fill(r((x + k - 2.0).clamp(x, x + long - 4.0), y - 4.0 - up, 4.0, 11.0 + up * 2.0), bar);
+            pen.spot(r(x - 6.0, y - 8.0, long + 12.0, 17.0), Item::Seek, "");
+        }
+        pen.text(&clock(at), r(x, y + 9.0, 60.0, 26.0), 2, text, LEFT);
+        pen.text(&clock(t.len), r(w - 76.0, y + 9.0, 60.0, 26.0), 2, text, RIGHT);
+    }
+    let mid = w / 2.0 - 13.0;
+    for (i, x) in [(Item::Prev, mid - 30.0), (Item::Play, mid), (Item::Next, mid + 30.0)] {
+        button(pen, d, f, c, i, (x, y + 9.0));
+    }
+}
+
+/// title and artist, one over the other
+fn song(t: &Track) -> String {
+    if t.artist.is_empty() { t.title.clone() } else { format!("{}\n{}", t.title, t.artist) }
+}
+
+/// the card next to the slim panel. no cover here, you're already pointing at it
+fn card(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
+    let c = shade(d, f);
+    let text = d.colors[4];
+    pen.fill(r(0.0, 0.0, w, h), c[1]);
+    pen.fill(r(0.0, 1.0, w - 1.0, h - 2.0), c[0]);
+    let Some(t) = &d.track else { return };
+    let dy = if t.artist.is_empty() { 8.0 } else { 0.0 };
+    pen.text(&t.title, r(16.0, 12.0 + dy, w - 32.0, 18.0), 1, text, LEFT);
+    pen.text(&t.artist, r(16.0, 31.0, w - 32.0, 16.0), 2, text, LEFT);
+    pen.spot(r(0.0, 0.0, w, 50.0), Item::Cover, song(t));
+    controls(pen, d, f, c, 60.0, w);
+}
+
+fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
+    let [bg, card, raised, line, text, muted, _, link] = d.colors;
+    let wide = w > 100.0;
+    let pad = if wide { 16.0 } else { 19.0 };
+    let key = f.key;
+    pen.fill(r(0.0, 0.0, w, h), bg);
+
+    // the bottom first: whatever's left goes to the sections
+    let playing = d.track.is_some();
+    let colors @ [low, edge, _] = shade(d, f);
     let me = if wide { 52.0 } else { 96.0 };
     let deck = if !playing { 0.0 } else if wide { 114.0 } else { 88.0 };
     let top = h - me - deck;
@@ -430,7 +511,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let mut y = 0.0;
     if d.news && !d.who.is_empty() {
         let b = r(0.0, 0.0, w, 60.0);
-        pen.fill(b, mix(bg, card, hot(Item::News)));
+        pen.fill(b, mix(bg, card, f.hot(Item::News)));
         let (who, what) = d.wrote();
         let x = if wide { 16.0 } else { 13.0 };
         pen.pic(d.who[0].pic.as_ref(), FACE, r(x, 15.0, 30.0, 30.0), raised, muted);
@@ -448,7 +529,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         y = 60.0;
     }
 
-    let find = mix(muted, text, hot(Item::Search));
+    let find = mix(muted, text, f.hot(Item::Search));
     pen.icon(FIND, pad, y + 13.0, find, false);
     if wide {
         pen.text(tr!("поиск людей", "find people"), r(46.0, y, w - 100.0, 44.0), 0, find, LEFT);
@@ -476,7 +557,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     unsafe { pen.t.PushAxisAlignedClip(&r(0.0, from, w, room), D2D1_ANTIALIAS_MODE_ALIASED) };
     let mut y = from + 4.0 - f.scroll;
     for i in (0..MAIN).map(Item::Nav).chain([Item::More]).chain((MAIN..shown).map(Item::Nav)) {
-        let k = hot(i);
+        let k = f.hot(i);
         let (icon, name, on, n) = match i {
             Item::Nav(n) => (NAV[n].0, if win::en() { NAV[n].2 } else { NAV[n].1 }, here == Some(n), d.count(n)),
             _ if d.more => (UP, tr!("свернуть", "less"), false, 0),
@@ -503,44 +584,18 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     // the player
     pen.fill(r(0.0, top, w, deck + me), low);
     if let Some(t) = &d.track {
-        let full = if t.artist.is_empty() { t.title.clone() } else { format!("{}\n{}", t.title, t.artist) };
-        let button = |pen: &mut Pen, i: Item, icon: &str, x: f32, y: f32, on: bool, tip: &str| {
-            if on {
-                pen.fill(r(x, y, 26.0, 26.0), mix(low, edge, hot(i)));
-                pen.spot(r(x, y, 26.0, 26.0), i, tip);
-            }
-            pen.icon(icon, x + 6.0, y + 6.0, mix(low, text, if on { 1.0 } else { 0.35 }), true);
-        };
-        let play = if t.playing { PAUSE } else { PLAY };
-        let word = if t.playing { tr!("пауза", "pause") } else { tr!("играть", "play") };
         if wide {
             pen.pic(t.cover.as_ref(), NOTE, r(16.0, top + 14.0, 48.0, 48.0), edge, text);
             let dy = if t.artist.is_empty() { 9.0 } else { 0.0 };
             pen.text(&t.title, r(74.0, top + 19.0 + dy, w - 90.0, 18.0), 1, text, LEFT);
             pen.text(&t.artist, r(74.0, top + 38.0, w - 90.0, 16.0), 2, text, LEFT);
-            pen.spot(r(0.0, top + 8.0, w, 56.0), Item::Cover, full);
-            let at = f.drag.map_or(t.now(), |k| k as f64 * t.len);
-            let (x, y, long) = (16.0, top + 74.0, w - 32.0);
-            if t.len > 0.0 {
-                let k = (at / t.len) as f32 * long;
-                pen.fill(r(x, y, long, 3.0), edge);
-                pen.fill(r(x, y, k, 3.0), bar);
-                if t.seek {
-                    let up = if f.drag.is_some() { 1.0 } else { hot(Item::Seek) };
-                    pen.fill(r((x + k - 2.0).clamp(x, x + long - 4.0), y - 4.0 - up, 4.0, 11.0 + up * 2.0), bar);
-                    pen.spot(r(x - 6.0, y - 8.0, long + 12.0, 17.0), Item::Seek, "");
-                }
-                pen.text(&clock(at), r(x, y + 9.0, 60.0, 26.0), 2, text, LEFT);
-                pen.text(&clock(t.len), r(w - 76.0, y + 9.0, 60.0, 26.0), 2, text, RIGHT);
-            }
-            let (c, y) = (w / 2.0 - 13.0, top + 83.0);
-            button(pen, Item::Prev, PREV, c - 30.0, y, t.prev, tr!("назад", "previous"));
-            button(pen, Item::Play, play, c, y, true, word);
-            button(pen, Item::Next, NEXT, c + 30.0, y, t.next, tr!("вперёд", "next"));
+            pen.spot(r(0.0, top + 8.0, w, 56.0), Item::Cover, song(t));
+            controls(pen, d, f, colors, top + 74.0, w);
         } else {
             pen.pic(t.cover.as_ref(), NOTE, r(8.0, top + 10.0, 40.0, 40.0), edge, text);
-            pen.spot(r(0.0, top + 4.0, w, 50.0), Item::Cover, full);
-            button(pen, Item::Play, play, 15.0, top + 56.0, true, word);
+            // the card has the name, a tooltip on top of it would be too much
+            pen.spot(r(0.0, top, w, 54.0), Item::Cover, "");
+            button(pen, d, f, colors, Item::Play, (15.0, top + 56.0));
         }
     } else {
         pen.fill(r(0.0, top, w, 1.0), line);
@@ -549,7 +604,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     // you and the settings
     let y = h - me;
     let (gear, you) = if wide { (r(w - 48.0, y, 48.0, 52.0), r(0.0, y, w - 48.0, 52.0)) } else { (r(0.0, y, w, 48.0), r(0.0, y + 48.0, w, 48.0)) };
-    let k = if d.settings { 1.0 } else { hot(Item::Gear) };
+    let k = if d.settings { 1.0 } else { f.hot(Item::Gear) };
     // the line above stays visible
     pen.fill(D2D_RECT_F { top: gear.top + if playing { 0.0 } else { 1.0 }, ..gear }, mix(low, edge, k));
     pen.icon(GEAR, (gear.left + gear.right) / 2.0 - 9.0, (gear.top + gear.bottom) / 2.0 - 9.0, text, false);
@@ -561,7 +616,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     pen.pic(d.me.as_ref().and_then(|p| p.pic.as_ref()), FACE, r(x, you.top + 10.0, 30.0, 30.0), edge, text);
     if wide {
         let w = you.right - 60.0;
-        let c = mix(text, link, hot(Item::Me));
+        let c = mix(text, link, f.hot(Item::Me));
         if sub.is_empty() {
             pen.text(name, r(56.0, you.top, w, 51.0), 1, c, LEFT);
         } else {
@@ -582,7 +637,9 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     }
 }
 
-fn frame(t: &ID2D1RenderTarget, tools: &Tools, d: &Data, f: &mut Feel, w: f32, h: f32) -> Result<Hits> {
+type Draw = fn(&mut Pen, &Data, &mut Feel, f32, f32);
+
+fn frame(draw: Draw, t: &ID2D1RenderTarget, tools: &Tools, d: &Data, f: &mut Feel, w: f32, h: f32) -> Result<Hits> {
     unsafe {
         let brush = t.CreateSolidColorBrush(&D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }, None)?;
         let mut pen = Pen { t, tools, brush, hits: vec![] };
@@ -593,8 +650,12 @@ fn frame(t: &ID2D1RenderTarget, tools: &Tools, d: &Data, f: &mut Feel, w: f32, h
     }
 }
 
+/// the panel, and the card too: same thing, only the picture is different
 struct Side {
     hwnd: HWND,
+    /// who to ask about the screen scale. for the card it's the panel, so they're always the same size
+    scale: HWND,
+    draw: Draw,
     tip: HWND,
     tools: Tools,
     target: Option<ID2D1DCRenderTarget>,
@@ -605,17 +666,25 @@ struct Side {
     words: Vec<u16>,
 }
 
-thread_local!(static SIDE: RefCell<Option<Side>> = const { RefCell::new(None) });
+thread_local! {
+    static SIDES: [RefCell<Option<Side>>; 2] = const { [RefCell::new(None), RefCell::new(None)] };
+    /// when the card came out, and how many times in a row the mouse wasn't around
+    static OUT: Cell<Option<(Instant, u32)>> = const { Cell::new(None) };
+}
+const PANEL: usize = 0;
+const FLY: usize = 1;
 
 const MOVE: usize = 1;
 const SONG: usize = 2;
+const PEEK: usize = 3;
+const RISE: usize = 4;
 
 impl Side {
     fn size(&self) -> (i32, i32, f32) {
         let mut b = RECT::default();
         unsafe {
             let _ = GetClientRect(self.hwnd, &mut b);
-            (b.right, b.bottom, GetDpiForWindow(self.hwnd).max(96) as f32 / 96.0)
+            (b.right, b.bottom, GetDpiForWindow(self.scale).max(96) as f32 / 96.0)
         }
     }
 
@@ -651,7 +720,7 @@ impl Side {
             };
             t.BindDC(dc, &RECT { left: 0, top: 0, right: w, bottom: h })?;
             t.SetDpi(96.0 * k, 96.0 * k);
-            self.hits = frame(&t.cast()?, &self.tools, &self.data, &mut self.feel, w as f32 / k, h as f32 / k)?;
+            self.hits = frame(self.draw, &t.cast()?, &self.tools, &self.data, &mut self.feel, w as f32 / k, h as f32 / k)?;
         }
         Ok(())
     }
@@ -739,13 +808,70 @@ impl Side {
 }
 
 /// runs f on the panel, but only if nobody else is in the middle of that. windows loves to call us from inside our own calls
-fn with<T>(f: impl FnOnce(&mut Side) -> T) -> Option<T> {
-    SIDE.with(|s| s.try_borrow_mut().ok()?.as_mut().map(f))
+fn with<T>(n: usize, f: impl FnOnce(&mut Side) -> T) -> Option<T> {
+    SIDES.with(|s| s[n].try_borrow_mut().ok()?.as_mut().map(f))
+}
+
+/// tests move a mouse that isn't there and don't want to show anything on the screen
+fn puppet() -> bool {
+    TEST && std::env::var_os("SPACETEN_MOUSE").is_some()
+}
+
+/// should the card be out? runs a few times a second, but only while the mouse is around the cover
+fn peek() {
+    let Some((hwnd, spot, over, k)) = with(PANEL, |s| {
+        let (w, _, k) = s.size();
+        let cover = s.hits.iter().find(|h| h.1 == Item::Cover).map(|h| h.0.top);
+        (s.hwnd, cover.filter(|_| w > 0 && w as f32 / k < 100.0), s.feel.hover, k)
+    }) else { return };
+    let busy = with(FLY, |s| s.feel.inside || s.feel.down.is_some()).unwrap_or(false);
+    match (OUT.get(), spot) {
+        (None, Some(top)) if over == Some(Item::Cover) => {
+            with(FLY, |s| (s.feel, s.hits) = (Feel::default(), vec![]));
+            OUT.set(Some((Instant::now(), 0)));
+            rise(hwnd, top, k);
+        }
+        (Some((t, _)), Some(_)) if busy || matches!(over, Some(Item::Cover | Item::Play)) => OUT.set(Some((t, 0))),
+        // the way from the cover to the card isn't always straight, don't slam the door
+        (Some((t, n)), Some(_)) if n < 2 => OUT.set(Some((t, n + 1))),
+        _ => shut(),
+    }
+}
+
+/// one step of sliding out
+fn rise(panel: HWND, top: f32, k: f32) {
+    let (Some((t, _)), Some(h)) = (OUT.get(), with(FLY, |s| s.hwnd)) else { return };
+    let go = ease(t.elapsed().as_secs_f32() / 0.16);
+    unsafe {
+        let mut b = RECT::default();
+        let _ = GetWindowRect(panel, &mut b);
+        let px = |v: f32| (v * k).round() as i32;
+        let _ = SetLayeredWindowAttributes(h, COLORREF(0), if puppet() { 0 } else { (go * 255.0) as u8 }, LWA_ALPHA);
+        let _ = SetWindowPos(h, None, b.right - px((1.0 - go) * 14.0), b.top + px(top), px(CARD.0), px(CARD.1), SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        if go < 1.0 {
+            SetTimer(h, RISE, 15, None);
+        } else {
+            let _ = KillTimer(h, RISE);
+        }
+    }
+}
+
+fn shut() {
+    OUT.set(None);
+    if let Some(h) = with(PANEL, |s| s.hwnd) {
+        let _ = unsafe { KillTimer(h, PEEK) };
+    }
+    if let Some(h) = with(FLY, |s| s.hwnd) {
+        unsafe {
+            let _ = KillTimer(h, RISE);
+            let _ = ShowWindow(h, SW_HIDE);
+        }
+    }
 }
 
 /// the mouse is over something else now
-fn hover(i: Option<Item>) {
-    let tip = with(|s| {
+fn hover(n: usize, i: Option<Item>) {
+    let tip = with(n, |s| {
         if s.feel.hover == i {
             return None;
         }
@@ -754,6 +880,9 @@ fn hover(i: Option<Item>) {
         let tip = s.hits.iter().find(|h| Some(h.1) == i).map(|h| h.2.clone()).unwrap_or_default();
         s.words = tip.encode_utf16().chain([0]).collect();
         s.stir();
+        if n == PANEL && i == Some(Item::Cover) {
+            unsafe { SetTimer(s.hwnd, PEEK, 120, None) };
+        }
         Some((s.tip, s.tool()))
     });
     if let Some((h, t)) = tip.flatten() {
@@ -765,11 +894,12 @@ fn hover(i: Option<Item>) {
 }
 
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    let n = GetWindowLongPtrW(h, GWLP_USERDATA) as usize;
     match msg {
         WM_PAINT | WM_PRINTCLIENT => {
             let mut ps = PAINTSTRUCT::default();
             let dc = if msg == WM_PAINT { BeginPaint(h, &mut ps) } else { HDC(wp.0 as _) };
-            with(|s| {
+            with(n, |s| {
                 if s.paint(dc).is_err() {
                     s.target = None;
                     if let Err(e) = s.paint(dc) {
@@ -782,9 +912,9 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             }
         }
         WM_ERASEBKGND => return LRESULT(1),
-        WM_SIZE => drop(with(|s| s.again())),
+        WM_SIZE => drop(with(n, |s| s.again())),
         WM_TIMER if wp.0 == MOVE => {
-            with(|s| {
+            with(n, |s| {
                 let done = |t: Option<Instant>, ms| t.map_or(true, |t| t.elapsed().as_millis() > ms);
                 if done(s.feel.since, 160) && done(s.feel.tone.map(|t| t.2), 400) {
                     let _ = KillTimer(h, MOVE);
@@ -792,9 +922,18 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                 s.again();
             });
         }
-        WM_TIMER if wp.0 == SONG => drop(with(|s| s.again())),
+        WM_TIMER if wp.0 == PEEK => peek(),
+        WM_TIMER if wp.0 == RISE => {
+            let at = with(PANEL, |s| Some((s.hwnd, s.hits.iter().find(|h| h.1 == Item::Cover)?.0.top, s.size().2)));
+            if let Some((p, top, k)) = at.flatten() {
+                rise(p, top, k);
+            }
+        }
+        WM_MOUSEACTIVATE if n == FLY => return LRESULT(MA_NOACTIVATE as isize),
+        WM_TIMER if wp.0 == SONG => drop(with(n, |s| s.again())),
         WM_MOUSEMOVE => {
-            let i = with(|s| {
+            let i = with(n, |s| {
+                s.feel.inside = true;
                 let (x, y) = s.at(lp);
                 if s.feel.drag.is_some() {
                     s.slide(x);
@@ -802,17 +941,23 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                 }
                 s.find(x, y)
             });
-            let _ = TrackMouseEvent(&mut TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 });
-            hover(i.flatten());
+            // windows would say it left right away
+            if !puppet() {
+                let _ = TrackMouseEvent(&mut TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 });
+            }
+            hover(n, i.flatten());
         }
-        WM_MOUSELEAVE => hover(None),
+        WM_MOUSELEAVE => {
+            with(n, |s| s.feel.inside = false);
+            hover(n, None);
+        }
         WM_SETCURSOR if lp.0 as u32 & 0xffff == HTCLIENT => {
-            let hand = with(|s| s.feel.hover.is_some_and(|i| i != Item::Cover)).unwrap_or(false);
+            let hand = with(n, |s| s.feel.hover.is_some_and(|i| i != Item::Cover)).unwrap_or(false);
             SetCursor(LoadCursorW(None, if hand { IDC_HAND } else { IDC_ARROW }).unwrap_or_default());
             return LRESULT(1);
         }
         WM_LBUTTONDOWN => {
-            let grab = with(|s| {
+            let grab = with(n, |s| {
                 let (x, y) = s.at(lp);
                 s.feel.down = s.find(x, y);
                 if s.feel.down == Some(Item::Seek) {
@@ -825,7 +970,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             }
         }
         WM_LBUTTONUP => {
-            let act = with(|s| {
+            let act = with(n, |s| {
                 let (x, y) = s.at(lp);
                 let was = s.feel.down.take();
                 if let Some(k) = s.feel.drag.take() {
@@ -843,25 +988,25 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             }
         }
         WM_CAPTURECHANGED => {
-            with(|s| {
+            with(n, |s| {
                 (s.feel.drag, s.feel.down) = (None, None);
                 s.again();
             });
         }
         WM_MOUSEWHEEL => {
-            with(|s| {
+            with(n, |s| {
                 s.feel.scroll -= (wp.0 >> 16) as i16 as f32 / 120.0 * 48.0;
                 s.again();
             });
         }
         WM_SETFOCUS => {
-            with(|s| {
+            with(n, |s| {
                 s.feel.key = s.hits.first().map(|h| h.1);
                 s.again();
             });
         }
         WM_KILLFOCUS => {
-            with(|s| {
+            with(n, |s| {
                 s.feel.key = None;
                 s.again();
             });
@@ -873,7 +1018,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             let act = match k {
                 VK_OEM_COMMA if ctrl => Some(Act::Settings),
                 VK_K if ctrl => Some(Act::Search),
-                _ => with(|s| s.key(k)).flatten(),
+                _ => with(n, |s| s.key(k)).flatten(),
             };
             if let Some(a) = act {
                 tell(Msg::Side(a));
@@ -889,21 +1034,37 @@ pub fn start(parent: isize) -> Result<()> {
         let class = HSTRING::from(format!("{ID}-side"));
         let inst: HINSTANCE = GetModuleHandleW(None)?.into();
         RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: PCWSTR(class.as_ptr()), ..Default::default() });
-        let hwnd = CreateWindowExW(Default::default(), &class, w!(""), WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP, 0, 0, 0, 0, HWND(parent as _), None, inst, None)?;
-        let tip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, None, WS_POPUP | WINDOW_STYLE(TTS_NOPREFIX | TTS_ALWAYSTIP), 0, 0, 0, 0, hwnd, None, inst, None).unwrap_or_default();
-        let s = Side { hwnd, tip, tools: Tools::new()?, target: None, data: Data::default(), feel: Feel::default(), hits: vec![], words: vec![0] };
-        SendMessageW(tip, TTM_ADDTOOLW, WPARAM(0), LPARAM(&s.tool() as *const _ as isize));
-        // lets a tip have more than one line
-        SendMessageW(tip, TTM_SETMAXTIPWIDTH, WPARAM(0), LPARAM(420));
-        SIDE.with(|x| *x.borrow_mut() = Some(s));
+        let parent = HWND(parent as _);
+        let panel = CreateWindowExW(Default::default(), &class, w!(""), WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP, 0, 0, 0, 0, parent, None, inst, None)?;
+        // its own little window, cause nothing else can sit on top of the page. never takes the focus, so you can keep typing
+        let fly = CreateWindowExW(WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, &class, w!("player"), WS_POPUP, 0, 0, 0, 0, parent, None, inst, None)?;
+        for (n, hwnd, draw) in [(PANEL, panel, draw as Draw), (FLY, fly, card)] {
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, n as isize);
+            let tip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, None, WS_POPUP | WINDOW_STYLE(TTS_NOPREFIX | TTS_ALWAYSTIP), 0, 0, 0, 0, hwnd, None, inst, None).unwrap_or_default();
+            let s = Side { hwnd, scale: panel, draw, tip, tools: Tools::new()?, target: None, data: Data::default(), feel: Feel::default(), hits: vec![], words: vec![0] };
+            SendMessageW(tip, TTM_ADDTOOLW, WPARAM(0), LPARAM(&s.tool() as *const _ as isize));
+            // lets a tip have more than one line
+            SendMessageW(tip, TTM_SETMAXTIPWIDTH, WPARAM(0), LPARAM(420));
+            SIDES.with(|x| *x[n].borrow_mut() = Some(s));
+        }
         Ok(())
     }
 }
 
 /// change something, the panel redraws itself
 pub fn edit(f: impl FnOnce(&mut Data)) {
-    with(|s| {
+    let same = with(PANEL, |s| {
         f(&mut s.data);
+        s.song();
+        s.stir();
+        (s.data.colors, s.data.tint, s.data.track.clone())
+    });
+    let Some(same) = same else { return };
+    if same.2.is_none() && OUT.get().is_some() {
+        shut();
+    }
+    with(FLY, |s| {
+        (s.data.colors, s.data.tint, s.data.track) = same;
         s.song();
         s.stir();
     });
@@ -911,7 +1072,10 @@ pub fn edit(f: impl FnOnce(&mut Data)) {
 
 /// give it its place in the window, in real pixels. zero width hides it
 pub fn place(w: i32, h: i32) {
-    let Some(hwnd) = with(|s| s.hwnd) else { return };
+    let Some(hwnd) = with(PANEL, |s| s.hwnd) else { return };
+    if OUT.get().is_some() {
+        shut();
+    }
     unsafe {
         let _ = SetWindowPos(hwnd, None, 0, 0, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
     }
@@ -919,7 +1083,7 @@ pub fn place(w: i32, h: i32) {
 
 /// tab from the page lands here
 pub fn focus() {
-    if let Some(h) = with(|s| s.hwnd) {
+    if let Some(h) = with(PANEL, |s| s.hwnd) {
         let _ = unsafe { SetFocus(h) };
     }
 }
@@ -933,6 +1097,10 @@ mod tests {
 
     /// draws the panel into a png, no window needed. look at them in target/side
     fn shot(name: &str, d: &Data, w: u32, h: u32, f: &mut Feel) -> Hits {
+        shot_of(draw, name, d, w, h, f)
+    }
+
+    fn shot_of(draw: Draw, name: &str, d: &Data, w: u32, h: u32, f: &mut Feel) -> Hits {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
             let wic: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER).unwrap();
@@ -940,7 +1108,7 @@ mod tests {
             let tools = Tools::new().unwrap();
             let t = tools.d2d.CreateWicBitmapRenderTarget(&b, &D2D1_RENDER_TARGET_PROPERTIES::default()).unwrap();
             t.SetDpi(192.0, 192.0);
-            let hits = frame(&t, &tools, d, f, w as f32, h as f32).unwrap();
+            let hits = frame(draw, &t, &tools, d, f, w as f32, h as f32).unwrap();
             let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/side");
             std::fs::create_dir_all(&dir).unwrap();
             let s = wic.CreateStream().unwrap();
@@ -981,6 +1149,9 @@ mod tests {
         assert!(has(&h, Item::Nav(8)) && !has(&h, Item::Play));
         let h = shot("slim", &data("dark-blue"), 56, 728, &mut Feel::default());
         assert!(has(&h, Item::Play) && !has(&h, Item::Seek));
+        // and what slides out of it
+        let h = shot_of(card, "card", &data("dark-blue"), CARD.0 as u32, CARD.1 as u32, &mut Feel { hover: Some(Item::Next), ..Default::default() });
+        assert!([Item::Prev, Item::Play, Item::Next, Item::Seek].iter().all(|i| has(&h, *i)));
         // nobody's logged in
         let h = shot("out", &Data { me: None, who: vec![], mood: String::new(), track: None, messages: 0, other: 0, at: "/".into(), settings: true, ..data("oled") }, 220, 480, &mut Feel::default());
         assert!(!has(&h, Item::News));
