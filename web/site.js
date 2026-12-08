@@ -1,5 +1,5 @@
 // this one lives on the site's page. it listens to the same socket the site does and tells the app what came in.
-// read only: never marks stuff as read, never sends anything
+// read only: never marks stuff as read, never sends anything. the only thing that writes is mood.js, and only if you turned it on
 (() => {
   if (window !== top || location.origin !== "{SITE}") return;
 
@@ -68,10 +68,46 @@
 
   let me = null;
 
+  // tells the panel who you are. the mood is there too, so it knows when it changes
+  let told = "";
+  const out = () => {
+    me = null;
+    if (told !== "out") say({ t: "me" });
+    if (told !== "out") say({ t: "who", list: [], n: 0 });
+    told = "out";
+  };
+  async function hello() {
+    me ??= (await get("/auth/me")).id;
+    const p = await get("/people/" + me);
+    const s = JSON.stringify([p.id, p.display_name, p.username, p.mood, p.avatar_id]);
+    if (s === told) return;
+    const image = await pic(p.avatar_id);
+    told = s;
+    say({ t: "me", name: p.display_name || p.username, path: "/profile/" + encodeURIComponent(p.username), mood: p.mood ?? "", image });
+  }
+  // mood.js needs the same things, no point in writing them twice
+  if (window.__st) Object.assign(window.__st, { get, hello, account: async () => me ??= live ? (await get("/auth/me")).id : null });
+
+  // the panel highlights the section you're in
+  let place = "";
+  const where = () => {
+    const p = location.pathname;
+    if (p === place) return;
+    // just left the page where you edit yourself
+    if (/^\/(edit_|settings)/.test(place) && live) hello().catch(() => {});
+    place = p;
+    say({ t: "at", path: p });
+  };
+  where();
+  window.navigation?.addEventListener("currententrychange", () => setTimeout(where));
+  addEventListener("popstate", () => setTimeout(where));
+
   // which chats got new messages since last time. `old` is empty on the very first run, then we just take notes and stay quiet
   async function chats(old, next) {
     const list = await get("/chat/conversations");
-    const fresh = [];
+    const fresh = [], wrote = list.filter(c => c.unread && !c.muted);
+    const faces = wrote.slice(0, 2).map(async c => ({ name: c.display_name || c.username || "?", path: "/messenger/" + c.id, image: await pic(c.avatar_id) }));
+    say({ t: "who", list: await Promise.all(faces), n: wrote.length });
     for (const c of list) {
       const n = c.unread ?? 0, was = old?.chats?.[c.id] ?? 0;
       if (n) next.chats[c.id] = n;
@@ -113,6 +149,7 @@
     const counts = d.counts ?? await get("/notifications/summary");
     count(counts.messages | 0, GROUPS.reduce((s, g) => s + (counts[g] | 0), 0));
     me ??= (await get("/auth/me")).id;
+    if (told === "" || told === "out") hello().catch(() => {});
     const key = "spaceten-desktop:" + me;
     let old = null;
     try { old = JSON.parse(localStorage.getItem(key)); } catch {}
@@ -120,7 +157,7 @@
     const keep = [];
     if (counts.messages || Object.keys(old?.chats ?? {}).length) {
       keep.push(chats(old, next).catch(() => { next.chats = old?.chats ?? {}; }));
-    }
+    } else say({ t: "who", list: [], n: 0 });
     for (const g of GROUPS) {
       if (counts[g]) keep.push(news(g, old, next).catch(() => {}));
       else say({ t: "gone", group: g });
@@ -152,6 +189,7 @@
   }
 
   // peek into the socket the site opens anyway. no extra connections, no extra load
+  let live = false;
   const Base = window.WebSocket;
   window.WebSocket = class WebSocket extends Base {
     constructor(u, ...p) {
@@ -159,7 +197,9 @@
       if (new URL(this.url).pathname !== "/api/v1/chat/ws") return;
       // new socket, could be a different account already
       me = null;
+      told = "";
       last = "";
+      live = true;
       this.addEventListener("message", e => {
         try {
           const d = JSON.parse(e.data);
@@ -182,5 +222,10 @@
   }, 4000);
 
   // logged out, nothing to count
-  setInterval(() => { if (/^\/(login|signup|banned)/.test(location.pathname)) count(0, 0); }, 3000);
+  setInterval(() => {
+    if (!/^\/(login|signup|banned)/.test(location.pathname)) return;
+    live = false;
+    count(0, 0);
+    out();
+  }, 3000);
 })();

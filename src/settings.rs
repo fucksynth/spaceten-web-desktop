@@ -1,7 +1,8 @@
-//! settings. you flip them from the tray menu
+//! settings. you flip them in the app or from the tray menu
 
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
@@ -19,9 +20,31 @@ pub struct Settings {
     /// the site's own beeps, on top of the main volume
     pub sounds: f64,
     pub theme: String,
+    /// themes you made yourself
+    pub mine: Vec<Value>,
     /// plugins that are on, and the exact version you agreed to run
     pub plugins: BTreeMap<String, String>,
     pub zoom: f64,
+    /// "ru", "en" or nothing, then it's whatever windows speaks
+    pub lang: String,
+    /// the panel: icons only, all sections open, the "who wrote" row
+    pub slim: bool,
+    pub more: bool,
+    pub news: bool,
+    /// the player in the panel, and whether it takes the cover's color
+    pub player: bool,
+    pub tint: bool,
+    /// put the current song into your mood. off until you say so, it writes to your profile
+    pub mood: bool,
+    pub template: String,
+    /// where the music comes from, see media.rs
+    pub sources: BTreeSet<String>,
+    /// do not disturb: "off", "until" a moment, or "hours" every day
+    pub quiet: String,
+    pub until: u64,
+    /// minutes since midnight
+    pub from: u32,
+    pub to: u32,
     pub max: bool,
     /// the last version we updated to. if we're still not it, something's off and we don't try again
     pub tried: String,
@@ -31,11 +54,51 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { notify: true, text: true, sound: true, tip: false, tray: true, volume: 1.0, sounds: 1.0, theme: "day".into(), plugins: BTreeMap::new(), zoom: 1.0, max: false, tried: String::new(), place: None }
+        Settings {
+            notify: true,
+            text: true,
+            sound: true,
+            tip: false,
+            tray: true,
+            volume: 1.0,
+            sounds: 1.0,
+            theme: "day".into(),
+            mine: vec![],
+            plugins: BTreeMap::new(),
+            zoom: 1.0,
+            lang: String::new(),
+            slim: false,
+            more: false,
+            news: true,
+            player: true,
+            tint: true,
+            mood: false,
+            template: String::new(),
+            // browsers are off, you never know what's a song there
+            sources: ["spotify", "yandex", "apple", "players"].map(String::from).into(),
+            quiet: "off".into(),
+            until: 0,
+            from: 23 * 60,
+            to: 8 * 60,
+            max: false,
+            tried: String::new(),
+            place: None,
+        }
     }
 }
 
 impl Settings {
+    /// should we shut up right now? `now` is unix time, `clock` is minutes since midnight
+    pub fn hushed(&self, now: u64, clock: u32) -> bool {
+        match self.quiet.as_str() {
+            "until" => now < self.until,
+            // 23:00 to 8:00 goes over midnight, so it's two pieces
+            "hours" if self.from > self.to => clock >= self.from || clock < self.to,
+            "hours" => clock >= self.from && clock < self.to,
+            _ => false,
+        }
+    }
+
     pub fn load() -> Self {
         std::fs::read_to_string(crate::dir().join("settings.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
     }
@@ -46,5 +109,29 @@ impl Settings {
         if serde_json::to_string_pretty(self).is_ok_and(|s| std::fs::write(&tmp, s).is_ok()) {
             let _ = std::fs::rename(tmp, p);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quiet() {
+        let mut s = Settings::default();
+        assert!(!s.hushed(0, 0));
+        s.quiet = "hours".into();
+        assert!(s.hushed(0, 23 * 60) && s.hushed(0, 0) && s.hushed(0, 479) && !s.hushed(0, 480) && !s.hushed(0, 720));
+        (s.from, s.to) = (600, 660);
+        assert!(s.hushed(0, 600) && !s.hushed(0, 660) && !s.hushed(0, 0));
+        (s.quiet, s.until) = ("until".into(), 100);
+        assert!(s.hushed(99, 0) && !s.hushed(100, 0));
+    }
+
+    /// settings from 0.2.0 have to open without losing anything
+    #[test]
+    fn old() {
+        let s: Settings = serde_json::from_str(r#"{"theme":"oled","volume":0.5,"plugins":{"wide":"x"},"tip":true}"#).unwrap();
+        assert!(s.theme == "oled" && s.plugins.len() == 1 && s.player && !s.mood && s.sources.len() == 4);
     }
 }

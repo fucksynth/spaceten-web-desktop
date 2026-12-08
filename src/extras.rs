@@ -18,6 +18,22 @@ fn color(v: &Value) -> bool {
     v.as_str().is_some_and(|s| s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit()))
 }
 
+/// a theme you made or got from a friend. takes the colors and the name, nothing else gets in
+pub fn own(v: &Value) -> Option<Value> {
+    let id = v["id"].as_str().filter(|s| s.starts_with("my-") && clean(s))?;
+    let name: String = v["name"].as_str()?.trim().chars().filter(|c| !c.is_control()).take(40).collect();
+    if name.is_empty() || !COLORS.iter().all(|c| color(&v[c])) {
+        return None;
+    }
+    let mut t = json!({"id": id, "name": name});
+    for c in COLORS {
+        t[c] = json!(v[c].as_str()?.to_lowercase());
+    }
+    let [r, g, b] = crate::side::rgb(t["bg"].as_str()?);
+    t["dark"] = json!(r * 0.3 + g * 0.59 + b * 0.11 < 0.5);
+    Some(t)
+}
+
 /// does it look like our index and not like some error page
 fn good(v: &Value) -> bool {
     let id = |x: &Value| x["id"].as_str().is_some_and(clean);
@@ -93,6 +109,13 @@ mod tests {
             assert!(code(p["id"].as_str().unwrap(), p["sha256"].as_str().unwrap()).is_some(), "{} changed, run tools/pack.py", p["id"]);
         }
         assert!(code("../settings", "").is_none());
+        let mut t = v["themes"][0].clone();
+        assert!(own(&t).is_none(), "only my- themes can be yours");
+        (t["id"], t["name"], t["css"]) = (json!("my-1"), json!(" mine "), json!("body{}"));
+        let o = own(&t).unwrap();
+        assert!(o["name"] == "mine" && o["css"].is_null() && o["dark"].is_boolean());
+        t["link"] = json!("red;}");
+        assert!(own(&t).is_none());
         assert!(!good(&json!({"format": 1, "themes": [{"id": "x", "bg": "red;}"}], "plugins": []})));
     }
 }

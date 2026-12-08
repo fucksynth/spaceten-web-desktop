@@ -7,7 +7,7 @@
 [spaceten](https://144.31.192.138/) in its own window. close it and it keeps living in
 the tray, sending notifications straight to windows. no more pinned tab.
 
-![spaceten web desktop window with settings open](docs/screen-en.png)
+![spaceten web desktop window with the panel on the left](docs/screen-en.png)
 
 ## how to get it
 
@@ -28,11 +28,18 @@ sign in once, same as on the site, and it remembers you.
 - muted chats stay quiet. read it on your phone and it's gone here too
 - **tray**: the x hides the window, music and connection stay on. got something new?
   there's an orange dot on the icon
-- **settings**: the little strip on the right edge or `ctrl` + `,`. one volume for
-  everything, another for site sounds, themes, plugins, zoom, notifications, autostart
-- **themes**: night, oled black, dark blue, red, green, purple, paper. profiles with
-  their own style stay the way their owners made them
-- **plugins**: full width, big pictures, hotkeys, no music autoplay, no letter counters
+- **panel on the left** instead of the site's top bar: pages, counters, who wrote, your
+  profile. in a narrow window it shrinks to icons, or keep it that way
+- **player** at the bottom of the panel: shows what's playing on your pc, with back,
+  pause, next and seek. don't need it? turn it off
+- **song in your mood**: the track shows up in your profile and changes when the song
+  does. pause or quit and your old mood comes back. off until you turn it on
+- **settings**: the button in the panel or `ctrl` + `,`. volume, zoom, language,
+  autostart, do not disturb for an hour, until morning or on schedule
+- **themes**: 12 ready-made, or make your own right in the app and send friends the
+  code. profiles with their own style stay the way their owners made them
+- **plugins**: full width, big pictures, hotkeys, drafts, clean links, dense chat, big
+  text, no animations, no music autoplay, no letter counters
 - **updates itself**. like, really itself: sees a new version, downloads it, checks it,
   restarts on the same page. it waits if you're typing or there's music on
 - no internet or the site is down? it waits and opens by itself
@@ -43,8 +50,9 @@ sign in once, same as on the site, and it remembers you.
 - your login token is encrypted on disk, and windows ties the key to your account.
   copying the folder to another pc won't log anyone in. it won't save you from a virus
   on your own pc though, same as any browser
-- the app only reads what the site already shows you: it doesn't post, like or
-  mark anything as read
+- the app doesn't post, like or mark anything as read. the one thing it can change is
+  your mood, and only if you turn that on
+- what's playing comes from windows itself, no logging into spotify or anything
 - everything lives in `%LOCALAPPDATA%\spaceten-web-desktop`. to wipe it, turn off
   autostart, quit, delete that folder and the exe
 

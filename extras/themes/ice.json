@@ -1,0 +1,16 @@
+{
+  "order": 8,
+  "name": {
+    "ru": "лёд",
+    "en": "ice"
+  },
+  "dark": false,
+  "bg": "#dfe8ee",
+  "card": "#f4f8fa",
+  "raised": "#e4edf2",
+  "line": "#bccdd7",
+  "text": "#17252e",
+  "muted": "#526773",
+  "accent": "#1f6f94",
+  "link": "#14607f"
+}

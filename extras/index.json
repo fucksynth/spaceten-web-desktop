@@ -1,5 +1,5 @@
 {
- "rev": 1796658115,
+ "rev": 1796729488,
  "format": 1,
  "themes": [
   {
@@ -113,9 +113,101 @@
    "muted": "#7b6f59",
    "accent": "#8a5a2b",
    "link": "#7a4517"
+  },
+  {
+   "id": "ice",
+   "name": {
+    "ru": "лёд",
+    "en": "ice"
+   },
+   "dark": false,
+   "bg": "#dfe8ee",
+   "card": "#f4f8fa",
+   "raised": "#e4edf2",
+   "line": "#bccdd7",
+   "text": "#17252e",
+   "muted": "#526773",
+   "accent": "#1f6f94",
+   "link": "#14607f"
+  },
+  {
+   "id": "rose",
+   "name": {
+    "ru": "розовая",
+    "en": "rose"
+   },
+   "dark": false,
+   "bg": "#f3e1e6",
+   "card": "#fdf5f7",
+   "raised": "#f6e7eb",
+   "line": "#dfc1ca",
+   "text": "#38202a",
+   "muted": "#7c5965",
+   "accent": "#b03a64",
+   "link": "#9c2c55"
+  },
+  {
+   "id": "coffee",
+   "name": {
+    "ru": "кофе",
+    "en": "coffee"
+   },
+   "dark": true,
+   "bg": "#17120f",
+   "card": "#211a16",
+   "raised": "#2d241f",
+   "line": "#473a32",
+   "text": "#eee4dc",
+   "muted": "#b09f92",
+   "accent": "#9a6036",
+   "link": "#e5b28a"
+  },
+  {
+   "id": "terminal",
+   "name": {
+    "ru": "терминал",
+    "en": "terminal"
+   },
+   "dark": true,
+   "bg": "#050805",
+   "card": "#0a0f0a",
+   "raised": "#111a11",
+   "line": "#213521",
+   "text": "#b6efb6",
+   "muted": "#6fa66f",
+   "accent": "#1c7a36",
+   "link": "#6dff8e"
+  },
+  {
+   "id": "contrast",
+   "name": {
+    "ru": "контраст",
+    "en": "contrast"
+   },
+   "dark": true,
+   "bg": "#000000",
+   "card": "#000000",
+   "raised": "#1c1c1c",
+   "line": "#8a8a8a",
+   "text": "#ffffff",
+   "muted": "#d0d0d0",
+   "accent": "#0a57ff",
+   "link": "#ffe45c"
   }
  ],
  "plugins": [
+  {
+   "id": "big",
+   "name": {
+    "ru": "крупный текст",
+    "en": "big text"
+   },
+   "about": {
+    "ru": "сообщения, записи и комментарии читаются издалека",
+    "en": "messages, posts and comments you can read from across the room"
+   },
+   "sha256": "c3fb5e3a08c7494e46185e6e9ea6c3b28f066bad6b1d678ab5e78eaf457594ab"
+  },
   {
    "id": "clean",
    "name": {
@@ -129,6 +221,30 @@
    "sha256": "59067362c3379df8381a2f0ec22dc0febe238911f5a9d2676547bb0d3712ca4f"
   },
   {
+   "id": "dense",
+   "name": {
+    "ru": "плотный чат",
+    "en": "dense chat"
+   },
+   "about": {
+    "ru": "больше сообщений на экране, кнопки видны при наведении",
+    "en": "more messages on the screen, buttons show up when you hover"
+   },
+   "sha256": "7ddfeeb3ce3ef4cbe82681e1c7329261c235f6e7382275cbab102e5a385f72fd"
+  },
+  {
+   "id": "drafts",
+   "name": {
+    "ru": "черновики",
+    "en": "drafts"
+   },
+   "about": {
+    "ru": "недописанное сообщение не пропадёт, если уйти из чата",
+    "en": "a message you didn't finish stays there when you leave the chat"
+   },
+   "sha256": "75a6ae32788588813dc1bb8489d9ab275a27f50934fb49c4427873927ca96745"
+  },
+  {
    "id": "hotkeys",
    "name": {
     "ru": "быстрые клавиши",
@@ -139,6 +255,18 @@
     "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people, ctrl+k search"
    },
    "sha256": "540e687faca1d75650bc7583006f2aeb1c17f3ffc2a296e4f9ab23ddfa4389a1"
+  },
+  {
+   "id": "links",
+   "name": {
+    "ru": "чистые ссылки",
+    "en": "clean links"
+   },
+   "about": {
+    "ru": "отрезает от ссылок метки слежки вроде utm и fbclid",
+    "en": "cuts tracking junk like utm and fbclid off links"
+   },
+   "sha256": "4dbcbcbd076fc77bdef79a403a1948d06ac97a39e933ea0df7f15498cc1783e5"
   },
   {
    "id": "pictures",
@@ -163,6 +291,18 @@
     "en": "players on other people's profiles stay quiet until you press play"
    },
    "sha256": "2ab90b456f8100d4739f41b75703d8a88822690482f92af92f5f22f202fa2acf"
+  },
+  {
+   "id": "still",
+   "name": {
+    "ru": "без анимаций",
+    "en": "no animations"
+   },
+   "about": {
+    "ru": "гифки на сайте стоят, пока не наведёшь мышь. профили со своим оформлением не трогает",
+    "en": "gifs on the site stand still until you point at them. profiles with a custom look stay as they are"
+   },
+   "sha256": "2004ce2945fd0729ea74eb3099267e57957b5ad84d4b832c55ceada34af16e29"
   },
   {
    "id": "wide",

@@ -1,0 +1,16 @@
+{
+  "order": 11,
+  "name": {
+    "ru": "терминал",
+    "en": "terminal"
+  },
+  "dark": true,
+  "bg": "#050805",
+  "card": "#0a0f0a",
+  "raised": "#111a11",
+  "line": "#213521",
+  "text": "#b6efb6",
+  "muted": "#6fa66f",
+  "accent": "#1c7a36",
+  "link": "#6dff8e"
+}

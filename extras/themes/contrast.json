@@ -1,0 +1,16 @@
+{
+  "order": 12,
+  "name": {
+    "ru": "контраст",
+    "en": "contrast"
+  },
+  "dark": true,
+  "bg": "#000000",
+  "card": "#000000",
+  "raised": "#1c1c1c",
+  "line": "#8a8a8a",
+  "text": "#ffffff",
+  "muted": "#d0d0d0",
+  "accent": "#0a57ff",
+  "link": "#ffe45c"
+}

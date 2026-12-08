@@ -1,0 +1,16 @@
+{
+  "order": 9,
+  "name": {
+    "ru": "розовая",
+    "en": "rose"
+  },
+  "dark": false,
+  "bg": "#f3e1e6",
+  "card": "#fdf5f7",
+  "raised": "#f6e7eb",
+  "line": "#dfc1ca",
+  "text": "#38202a",
+  "muted": "#7c5965",
+  "accent": "#b03a64",
+  "link": "#9c2c55"
+}

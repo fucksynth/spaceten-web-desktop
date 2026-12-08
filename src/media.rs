@@ -1,0 +1,340 @@
+//! what's playing on this computer. windows knows it already, that's the same thing you see when you touch the volume keys
+
+use crate::pic::{self, Pic};
+use crate::{extras::hash, tell, win, Msg};
+use std::collections::BTreeSet;
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
+use std::time::{Duration, Instant, SystemTime};
+use windows::core::Result;
+use windows::Foundation::TimeSpan;
+use windows::Media::Control::*;
+use windows::Media::MediaPlaybackType;
+use windows::Storage::Streams::DataReader;
+
+/// the groups you can switch on and off
+pub const SOURCES: [&str; 5] = ["spotify", "yandex", "apple", "players", "browsers"];
+/// how often we compare the mood with the track
+const BEAT: Duration = Duration::from_secs(5);
+
+#[derive(Clone)]
+pub struct Track {
+    pub source: &'static str,
+    pub title: String,
+    pub artist: String,
+    pub playing: bool,
+    pub len: f64,
+    pos: f64,
+    at: Instant,
+    rate: f64,
+    pub seek: bool,
+    pub next: bool,
+    pub prev: bool,
+    pub cover: Option<Pic>,
+    pub color: Option<[u8; 3]>,
+}
+
+impl Track {
+    /// where the song is right now, without asking anyone
+    pub fn now(&self) -> f64 {
+        let gone = if self.playing { self.at.elapsed().as_secs_f64() * self.rate } else { 0.0 };
+        (self.pos + gone).clamp(0.0, self.len.max(0.0))
+    }
+
+    /// you dragged the slider. show it there right away, the player catches up in a moment
+    pub fn jump(&mut self, to: f64) {
+        (self.pos, self.at) = (to, Instant::now());
+    }
+
+    fn same(&self, o: &Track) -> bool {
+        (self.source, &self.title, &self.artist, self.playing) == (o.source, &o.title, &o.artist, o.playing)
+            && (self.seek, self.next, self.prev, self.len as i64) == (o.seek, o.next, o.prev, o.len as i64)
+            && self.cover == o.cover
+            && (self.now() - o.now()).abs() < 1.5
+    }
+
+    #[cfg(test)]
+    pub fn sample(title: &str, artist: &str, cover: Option<Pic>) -> Track {
+        let color = cover.as_ref().and_then(Pic::color);
+        Track { source: "spotify", title: title.into(), artist: artist.into(), playing: false, len: 214.0, pos: 97.0, at: Instant::now(), rate: 1.0, seek: true, next: true, prev: true, cover, color }
+    }
+}
+
+#[derive(Debug)]
+pub enum Cmd {
+    /// listen to these sources. empty means leave me alone
+    Use(BTreeSet<String>),
+    Toggle,
+    Next,
+    Prev,
+    Seek(f64),
+}
+
+/// who's playing, going by the name windows gives the app. not on the list means it's not music: games, calls, video players
+fn source(id: &str) -> Option<&'static str> {
+    let id = id.to_lowercase();
+    let has = |l: &[&str]| l.iter().any(|x| id.contains(x));
+    if has(&[crate::ID, "webview"]) {
+        None
+    } else if has(&["spotify"]) {
+        Some("spotify")
+    } else if has(&["yandex.desktop.music", "yandexmusic", "yandex.music", "yandex music", "яндекс музыка", "яндекс.музыка"]) {
+        Some("yandex")
+    } else if has(&["applemusic", "itunes"]) {
+        Some("apple")
+    } else if has(&["aimp", "foobar2000", "winamp", "musicbee", "mediamonkey", "zunemusic", "tidal", "deezer", "youtube-music", "youtube music", "ytmdesktop", "cider", "qobuz", "strawberry", "clementine", "dopamine"]) {
+        Some("players")
+    } else if has(&["chrome", "msedge", "microsoftedge", "firefox", "mozilla", "308046b0af4a39cb", "opera", "brave", "vivaldi", "yandex", "browser", "thorium", "librewolf", "zen"]) {
+        Some("browsers")
+    } else {
+        None
+    }
+}
+
+/// a song or just some video. real players don't lie about it. in a browser a song comes with an album, a youtube video doesn't
+fn music(source: &str, artist: &str, album: &str, video: bool) -> bool {
+    !video && (source != "browsers" || (!artist.trim().is_empty() && !album.trim().is_empty()))
+}
+
+fn secs(t: TimeSpan) -> f64 {
+    t.Duration as f64 / 1e7
+}
+
+type Session = GlobalSystemMediaTransportControlsSession;
+
+struct Watch {
+    manager: Option<GlobalSystemMediaTransportControlsSessionManager>,
+    /// the one we're showing
+    now: Option<(String, Session)>,
+    /// cover we already decoded: song, hash of the file, picture
+    cover: (String, String, Option<Pic>),
+    /// the cover often shows up a bit later than the title, so we look a few more times
+    looks: u32,
+    last: Option<Track>,
+}
+
+impl Watch {
+    /// everything about one player. none if it's not music
+    fn read(s: &Session, source: &'static str) -> Result<Option<(Track, GlobalSystemMediaTransportControlsSessionMediaProperties)>> {
+        let p = s.TryGetMediaPropertiesAsync()?.get()?;
+        let (title, artist, album) = (p.Title()?.to_string(), p.Artist()?.to_string(), p.AlbumTitle()?.to_string());
+        let info = s.GetPlaybackInfo()?;
+        let video = info.PlaybackType().and_then(|t| t.Value()).is_ok_and(|t| t == MediaPlaybackType::Video);
+        if title.trim().is_empty() || !music(source, &artist, &album, video) {
+            return Ok(None);
+        }
+        let playing = info.PlaybackStatus()? == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+        let rate = info.PlaybackRate().and_then(|r| r.Value()).ok().filter(|r| *r > 0.0).unwrap_or(1.0);
+        let can = info.Controls()?;
+        let t = s.GetTimelineProperties()?;
+        let start = secs(t.StartTime()?);
+        let len = secs(t.EndTime()?) - start;
+        // the player said where it was some time ago, the rest is on us
+        let ago = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()) - (t.LastUpdatedTime()?.UniversalTime as f64 / 1e7 - 11_644_473_600.0);
+        let ago = if playing && (0.0..86_400.0).contains(&ago) { ago * rate } else { 0.0 };
+        let pos = (secs(t.Position()?) - start + ago).clamp(0.0, len.max(0.0));
+        let clean = |s: String| s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
+        Ok(Some((
+            Track {
+                source,
+                title: clean(title),
+                artist: clean(artist),
+                playing,
+                len,
+                pos,
+                at: Instant::now(),
+                rate,
+                seek: can.IsPlaybackPositionEnabled()? && len > 1.0,
+                next: can.IsNextEnabled()?,
+                prev: can.IsPreviousEnabled()?,
+                cover: None,
+                color: None,
+            },
+            p,
+        )))
+    }
+
+    fn picture(p: &GlobalSystemMediaTransportControlsSessionMediaProperties) -> Result<Vec<u8>> {
+        let s = p.Thumbnail()?.OpenReadAsync()?.get()?;
+        let n = s.Size()?.min(8_000_000) as u32;
+        let r = DataReader::CreateDataReader(&s)?;
+        r.LoadAsync(n)?.get()?;
+        let mut b = vec![0; r.UnconsumedBufferLength()? as usize];
+        r.ReadBytes(&mut b)?;
+        Ok(b)
+    }
+
+    /// test builds read the song from a file, there are no players on a server
+    fn fake(on: &BTreeSet<String>) -> Option<Track> {
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(crate::dir().join("song.json")).ok()?).ok()?;
+        let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
+        let src = source(&s("app")).filter(|x| on.contains(*x))?;
+        if !music(src, &s("artist"), &s("album"), v["video"] == true) {
+            return None;
+        }
+        let cover = std::fs::read(s("cover")).ok().and_then(|b| pic::load(&b, src == "spotify"));
+        let color = cover.as_ref().and_then(Pic::color);
+        let pos = v["pos"].as_f64().unwrap_or(0.0);
+        let gone = v["at"].as_f64().map_or(0.0, |t| SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()) - t);
+        let playing = v["playing"] != false;
+        Some(Track { source: src, title: s("title"), artist: s("artist"), playing, len: 214.0, pos: pos + if playing { gone } else { 0.0 }, at: Instant::now(), rate: 1.0, seek: true, next: true, prev: true, cover, color })
+    }
+
+    fn look(&mut self, on: &BTreeSet<String>) -> Result<Option<Track>> {
+        if crate::TEST {
+            return Ok(Self::fake(on));
+        }
+        if self.manager.is_none() {
+            self.manager = Some(GlobalSystemMediaTransportControlsSessionManager::RequestAsync()?.get()?);
+        }
+        let was = self.now.take().map(|n| n.0);
+        let mut best: Option<(u8, String, Session, Track, _)> = None;
+        for s in self.manager.as_ref().unwrap().GetSessions()? {
+            let id = s.SourceAppUserModelId()?.to_string();
+            let Some(src) = source(&id).filter(|s| on.contains(*s)) else { continue };
+            // one broken player shouldn't hide the others
+            let Ok(Some((t, p))) = Self::read(&s, src) else { continue };
+            // playing beats paused, and the one you were listening to beats the rest
+            let score = 1 + t.playing as u8 * 2 + (was.as_deref() == Some(&id)) as u8;
+            if best.as_ref().map_or(true, |b| score > b.0) {
+                best = Some((score, id, s, t, p));
+            }
+        }
+        let Some((_, id, s, mut t, p)) = best else { return Ok(None) };
+        self.now = Some((id, s));
+        let song = format!("{}\n{}\n{}", t.source, t.title, t.artist);
+        if self.cover.0 != song {
+            self.cover = (song, String::new(), None);
+            self.looks = 5;
+        }
+        if self.looks > 0 {
+            self.looks -= 1;
+            if let Ok(b) = Self::picture(&p) {
+                let h = hash(&b);
+                if self.cover.1 != h {
+                    self.cover.2 = pic::load(&b, t.source == "spotify");
+                    self.cover.1 = h;
+                }
+            }
+        }
+        t.cover = self.cover.2.clone();
+        t.color = t.cover.as_ref().and_then(Pic::color);
+        Ok(Some(t))
+    }
+
+    fn obey(&self, c: &Cmd) -> Result<()> {
+        if crate::TEST {
+            win::log(&format!("player {c:?}"));
+        }
+        let Some((_, s)) = &self.now else { return Ok(()) };
+        match c {
+            Cmd::Toggle => s.TryTogglePlayPauseAsync()?.get()?,
+            Cmd::Next => s.TrySkipNextAsync()?.get()?,
+            Cmd::Prev => s.TrySkipPreviousAsync()?.get()?,
+            Cmd::Seek(to) => s.TryChangePlaybackPositionAsync((to * 1e7) as i64)?.get()?,
+            Cmd::Use(_) => true,
+        };
+        Ok(())
+    }
+}
+
+fn run(rx: Receiver<Cmd>) {
+    let mut w = Watch { manager: None, now: None, cover: Default::default(), looks: 0, last: None };
+    let mut on = BTreeSet::new();
+    let mut beat = Instant::now();
+    let mut moaned = false;
+    loop {
+        // nothing to listen to, so just sleep until someone asks
+        let c = if on.is_empty() { rx.recv().map_err(|_| RecvTimeoutError::Disconnected) } else { rx.recv_timeout(Duration::from_secs(1)) };
+        match c {
+            Ok(Cmd::Use(s)) => on = s,
+            Ok(c) => {
+                let _ = w.obey(&c);
+                // give the player a moment to actually do it
+                std::thread::sleep(Duration::from_millis(250));
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+        let t = if on.is_empty() {
+            w.now = None;
+            None
+        } else {
+            w.look(&on).unwrap_or_else(|e| {
+                if !moaned {
+                    win::log(&format!("music: {e}"));
+                }
+                moaned = true;
+                w.manager = None;
+                None
+            })
+        };
+        let same = match (&w.last, &t) {
+            (Some(a), Some(b)) => a.same(b),
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        if !same {
+            w.last = t.clone();
+            tell(Msg::Track(t.map(Box::new)));
+        }
+        if beat.elapsed() >= BEAT {
+            beat = Instant::now();
+            tell(Msg::Beat);
+        }
+    }
+}
+
+pub fn start() -> Sender<Cmd> {
+    let (tx, rx) = channel();
+    std::thread::spawn(move || run(rx));
+    tx
+}
+
+/// the site gives a mood 60 characters, so long ones get cut
+pub fn mood(template: &str, title: &str, artist: &str) -> String {
+    // nobody told us the artist? then don't leave a lonely dash
+    let t = if artist.is_empty() && (template.contains("{артист}") || template.contains("{artist}")) { "♪ {track}" } else { template };
+    let mut s = t.to_string();
+    for (k, v) in [("{артист}", "\u{1}"), ("{artist}", "\u{1}"), ("{трек}", "\u{2}"), ("{track}", "\u{2}")] {
+        s = s.replace(k, v);
+    }
+    let s = s.replace('\u{1}', artist).replace('\u{2}', title);
+    let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    // the site counts like javascript does, an emoji is two
+    if s.encode_utf16().count() <= 60 {
+        return s;
+    }
+    let mut n = 1;
+    let cut: String = s.chars().take_while(|c| { n += c.len_utf16(); n <= 60 }).collect();
+    cut.trim_end().to_string() + "…"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sources() {
+        for (id, s) in [("Spotify.exe", Some("spotify")), ("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", Some("spotify")), ("ru.yandex.desktop.music", Some("yandex")), ("Yandex.ABCDEF", Some("browsers")), ("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", Some("apple")), ("AIMP.exe", Some("players")), ("Chrome", Some("browsers")), ("MSEdge", Some("browsers")), ("308046B0AF4A39CB", Some("browsers")), ("vlc.exe", None), ("Discord", None), (crate::ID, None)] {
+            assert_eq!(source(id), s, "{id}");
+        }
+    }
+
+    #[test]
+    fn not_every_video_is_a_song() {
+        assert!(music("spotify", "", "", false));
+        assert!(music("browsers", "artist", "album", false));
+        assert!(!music("browsers", "some channel", "", false));
+        assert!(!music("players", "a", "b", true));
+    }
+
+    #[test]
+    fn moods() {
+        assert_eq!(mood("♪ {артист} — {трек}", "song", "band"), "♪ band — song");
+        assert_eq!(mood("♪ {artist} - {track}", "song", ""), "♪ song");
+        assert_eq!(mood("{track} {artist}", "{artist}", "x"), "{artist} x");
+        for t in ["я".repeat(200), "😀".repeat(50)] {
+            let m = mood("♪ {artist} — {track}", &t, "band");
+            assert!(m.encode_utf16().count() <= 60 && m.ends_with('…'));
+        }
+    }
+}

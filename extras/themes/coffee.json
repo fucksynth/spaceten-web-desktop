@@ -1,0 +1,16 @@
+{
+  "order": 10,
+  "name": {
+    "ru": "кофе",
+    "en": "coffee"
+  },
+  "dark": true,
+  "bg": "#17120f",
+  "card": "#211a16",
+  "raised": "#2d241f",
+  "line": "#473a32",
+  "text": "#eee4dc",
+  "muted": "#b09f92",
+  "accent": "#9a6036",
+  "link": "#e5b28a"
+}

@@ -14,30 +14,35 @@ mod extras;
 mod icon;
 #[cfg(target_env = "gnu")]
 mod loader;
+mod media;
 mod net;
+mod pic;
 mod settings;
+mod side;
 mod toast;
 mod tray;
 mod update;
 mod win;
 
+use base64::Engine;
 use serde_json::{json, Value};
 use settings::Settings;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
-use tao::window::{Icon, Theme, Window, WindowBuilder};
+use tao::window::{Fullscreen, Icon, Theme, Window, WindowBuilder};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::{AddScriptToExecuteOnDocumentCreatedCompletedHandler, NavigationCompletedEventHandler, ProcessFailedEventHandler};
+use webview2_com::{AddScriptToExecuteOnDocumentCreatedCompletedHandler, ContainsFullScreenElementChangedEventHandler, MoveFocusRequestedEventHandler, NavigationCompletedEventHandler, ProcessFailedEventHandler};
 use windows::core::{Interface, HSTRING};
 use wry::http::Response;
-use wry::{MemoryUsageLevel, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
+use wry::{MemoryUsageLevel, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
 /// you can point it at another address, but only at build time, to poke at a fake copy of the site. that build has its own name and folder and never touches the real one
 pub const TEST: bool = option_env!("SPACETEN_SITE").is_some();
@@ -50,6 +55,12 @@ pub const NAME: &str = if TEST { "spaceten web desktop (test)" } else { "spacete
 /// how often we wake up, and how often that means asking for a new version
 const TICK: Duration = Duration::from_secs(if TEST { 2 } else { 20 });
 const LOOK_EVERY: Duration = Duration::from_secs(if TEST { 6 } else { 1200 });
+/// you paused the song. wait a bit before putting the old mood back, maybe it's just a phone call
+const PAUSE: Duration = Duration::from_secs(if TEST { 6 } else { 20 });
+/// the site didn't take the mood, don't nag it
+const SULK: Duration = Duration::from_secs(if TEST { 6 } else { 60 });
+/// colors of the site itself, for the panel
+const DAY: [&str; 8] = ["#f3f3f3", "#ffffff", "#ebebeb", "#d9d9d9", "#151515", "#666666", "#1751d5", "#1751d5"];
 /// our own pages: "opening" and "the site is down"
 const OWN: &str = "http://spaceten.localhost/";
 
@@ -71,6 +82,18 @@ pub enum Msg {
     Plugin(String, String, bool),
     /// time to think about updates
     Tick,
+    /// clicked something in the panel
+    Side(side::Act),
+    /// tab went out of the page
+    Tab,
+    /// a video wants the whole screen, or doesn't anymore
+    Full(bool),
+    /// another song, or it stopped, or someone moved the slider
+    Track(Option<Box<media::Track>>),
+    /// time to compare the mood with the song
+    Beat,
+    /// waited long enough, just close
+    Leave,
     /// looked for a new version. found one, found nothing, or it broke
     Update(Result<Option<update::Ready>, String>),
 }
@@ -149,7 +172,7 @@ fn engine() -> bool {
     wry::webview_version().is_ok()
 }
 
-fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8)) -> wry::Result<WebView> {
+fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect) -> wry::Result<WebView> {
     let js = |s: &str| s.replace("{SITE}", SITE);
     // edge basically freezes timers of hidden pages after a few minutes, and the site would keep losing its connection. we live in the background, so no thanks
     let args = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling,CalculateNativeWinOcclusion \
@@ -163,6 +186,7 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8)) -> wry::Resul
         .with_initialization_script_for_main_only(include_str!("../web/frame.js"), false)
         .with_initialization_script_for_main_only(&js(include_str!("../web/core.js")), false)
         .with_initialization_script_for_main_only(&js(include_str!("../web/site.js")), false)
+        .with_initialization_script_for_main_only(include_str!("../web/mood.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/theme.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/panel.js"), false)
         .with_background_color(bg)
@@ -189,7 +213,8 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8)) -> wry::Resul
                 tell(Msg::Page(rq.body().clone()));
             }
         })
-        .build(w)?;
+        .with_bounds(at)
+        .build_as_child(w)?;
     let _ = watch(&view);
     Ok(view)
 }
@@ -234,6 +259,27 @@ fn watch(view: &WebView) -> windows::core::Result<()> {
                 Ok(())
             })),
             &mut token,
+        )?;
+        core.add_ContainsFullScreenElementChanged(
+            &ContainsFullScreenElementChangedEventHandler::create(Box::new(|core, _| {
+                let mut on = Default::default();
+                if let Some(c) = core {
+                    c.ContainsFullScreenElement(&mut on)?;
+                }
+                tell(Msg::Full(on.as_bool()));
+                Ok(())
+            })),
+            &mut token,
+        )?;
+        view.controller().add_MoveFocusRequested(
+            &MoveFocusRequestedEventHandler::create(Box::new(|_, args| {
+                if let Some(a) = args {
+                    a.SetHandled(true)?;
+                }
+                tell(Msg::Tab);
+                Ok(())
+            })),
+            &mut token,
         )
     }
 }
@@ -269,6 +315,19 @@ struct App {
     /// the folder won't let us update
     stuck: bool,
     looked: Option<Instant>,
+    /// a theme you're still making
+    draft: Option<Value>,
+    full: bool,
+    music: Sender<media::Cmd>,
+    track: Option<media::Track>,
+    /// when the song stopped
+    silent: Option<Instant>,
+    /// what the site has in your mood because of us. the outer none means we don't know yet
+    mood: Option<Option<String>>,
+    /// last time we asked, and how long to leave it alone after that
+    nagged: Option<(Instant, Duration)>,
+    /// closing, just putting the old mood back first
+    leaving: bool,
     quit: bool,
 }
 
@@ -303,7 +362,114 @@ impl App {
     }
 
     fn theme(&self) -> Option<&Value> {
-        find(&self.index["themes"], &self.set.theme)
+        self.draft.as_ref().or_else(|| self.set.mine.iter().find(|t| t["id"] == json!(self.set.theme))).or_else(|| find(&self.index["themes"], &self.set.theme))
+    }
+
+    /// splits the window: panel on the left, site gets the rest
+    fn fit(&self) {
+        let s = self.window.inner_size();
+        if s.width == 0 || s.height == 0 {
+            return;
+        }
+        let w = if self.full { 0 } else { side_width(&self.window, &self.set) };
+        side::place(w as i32, s.height as i32);
+        let _ = self.view.set_bounds(rest(&self.window, w));
+    }
+
+    /// the page went full screen, so do we
+    fn fill(&mut self, on: bool) {
+        self.full = on;
+        self.window.set_fullscreen(on.then_some(Fullscreen::Borderless(None)));
+        self.fit();
+    }
+
+    /// what to listen to, going by the settings
+    fn tune(&self) {
+        let on = if self.set.player || self.set.mood { self.set.sources.clone() } else { Default::default() };
+        let _ = self.music.send(media::Cmd::Use(on));
+    }
+
+    fn played(&mut self, t: Option<media::Track>) {
+        let on = t.as_ref().is_some_and(|t| t.playing);
+        self.silent = if on { None } else { self.silent.or_else(|| Some(Instant::now())) };
+        self.track = t;
+        self.show();
+        // settings show what's playing right now
+        self.tell_page();
+    }
+
+    /// hands the panel everything that depends on settings
+    fn show(&self) {
+        let t = self.track.clone().filter(|_| self.set.player);
+        let s = &self.set;
+        side::edit(|d| (d.track, d.tint, d.more, d.news) = (t, s.tint, s.more, s.news));
+    }
+
+    fn template(&self) -> &str {
+        if self.set.template.trim().is_empty() { tr!("♪ {артист} — {трек}", "♪ {artist} — {track}") } else { &self.set.template }
+    }
+
+    /// is the mood what it should be? if not, ask the page to change it. the page knows your account, we don't
+    fn beat(&mut self) {
+        if self.leaving || self.nagged.is_some_and(|(t, wait)| t.elapsed() < wait) {
+            return;
+        }
+        let want = match &self.track {
+            Some(t) if self.set.mood && t.playing => Some(media::mood(self.template(), &t.title, &t.artist)),
+            _ if self.set.mood && self.silent.is_some_and(|t| t.elapsed() < PAUSE) => return,
+            _ => None,
+        };
+        if self.mood.as_ref() != Some(&want) {
+            self.nagged = Some((Instant::now(), Duration::from_secs(20)));
+            self.run(&format!("window.__st?.mood&&__st.mood({})", json!(want)));
+        }
+    }
+
+    /// the page says how it went
+    fn moody(&mut self, v: &Value) {
+        if self.leaving {
+            return self.leave();
+        }
+        if v["ok"] == true {
+            self.mood = Some(v["text"].as_str().map(String::from));
+            self.nagged = None;
+        } else {
+            self.nagged = Some((Instant::now(), SULK));
+        }
+    }
+
+    /// a click in the panel
+    fn side(&mut self, a: side::Act) {
+        use media::Cmd;
+        match a {
+            side::Act::Go(p) => {
+                self.run("window.__st?.close&&__st.close()");
+                self.go(&p);
+                let _ = self.view.focus();
+            }
+            side::Act::Search => {
+                let _ = self.view.focus();
+                self.run("window.__st?.find&&__st.find()");
+            }
+            side::Act::Settings => {
+                let _ = self.view.focus();
+                self.run("window.__st?.toggle&&__st.toggle()");
+            }
+            side::Act::More => {
+                self.set.more = !self.set.more;
+                self.set.save();
+                self.show();
+            }
+            side::Act::Leave => drop(self.view.focus()),
+            side::Act::Toggle => drop(self.music.send(Cmd::Toggle)),
+            side::Act::Next => drop(self.music.send(Cmd::Next)),
+            side::Act::Prev => drop(self.music.send(Cmd::Prev)),
+            side::Act::Seek(to) => drop(self.music.send(Cmd::Seek(to))),
+        }
+    }
+
+    fn tell_page(&self) {
+        self.run(&format!("window.__st?.state&&__st.state({})", self.state()));
     }
 
     /// everything the settings panel needs to draw itself
@@ -311,17 +477,26 @@ impl App {
         let mut z = self.set.zoom;
         let _ = unsafe { self.view.controller().ZoomFactor(&mut z) };
         let list = |k: &str| self.index[k].as_array().cloned().unwrap_or_default();
-        let mut themes = vec![json!({"id": "day", "name": {"ru": "день", "en": "day"}, "colors": ["#e5e5e5", "#ffffff", "#1751d5"]})];
-        themes.extend(list("themes").iter().map(|t| json!({"id": t["id"], "name": t["name"], "colors": [t["bg"], t["raised"], t["accent"]]})));
+        let colors = |t: &Value| extras::COLORS.map(|c| t[c].clone());
+        let mut themes = vec![json!({"id": "day", "name": {"ru": "день", "en": "day"}, "colors": DAY})];
+        themes.extend(list("themes").iter().chain(&self.set.mine).map(|t| json!({"id": t["id"], "name": t["name"], "colors": colors(t)})));
         let plugins: Vec<Value> = list("plugins").iter().map(|p| {
             let id = p["id"].as_str().unwrap_or("");
             let mine = self.set.plugins.get(id);
             json!({"id": id, "name": p["name"], "about": p["about"], "on": mine.is_some(), "update": mine.is_some_and(|s| p["sha256"] != json!(s)), "state": self.busy.get(id)})
         }).collect();
         let s = &self.set;
+        let (now, clock) = win::now();
+        // "until 14:30", but only while it lasts
+        let quiet = if s.quiet == "until" && !s.hushed(now, clock) { "off" } else { &s.quiet };
+        let until = (clock as u64 * 60 + s.until.saturating_sub(now)) / 60 % 1440;
+        let song = self.track.as_ref();
         json!({
+            "slim": s.slim, "news": s.news, "speak": s.lang, "player": s.player, "tint": s.tint, "mood": s.mood, "template": self.template(), "sources": s.sources,
+            "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist)})),
+            "quiet": quiet, "until": until, "from": s.from, "to": s.to,
             "lang": tr!("ru", "en"), "version": update::VERSION, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
-            "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "zoom": z,
+            "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
             "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "auto": win::auto(), "allowed": toast::allowed(),
         })
     }
@@ -378,13 +553,15 @@ impl App {
     fn changed(&mut self) {
         self.set.save();
         tray::update(self.messages, self.other, &self.set);
-        self.run(&format!("window.__st&&__st.state({})", self.state()));
+        self.show();
+        self.tell_page();
         self.inject();
     }
 
     fn look(&self) {
         let t = self.theme();
         dress(t);
+        paint(&self.window, t);
         self.window.set_theme(t.map(|t| if t["dark"] == true { Theme::Dark } else { Theme::Light }));
         let _ = self.view.set_background_color(back(t));
         self.run(&format!("window.__st&&__st.theme({})", t.unwrap_or(&Value::Null)));
@@ -400,6 +577,32 @@ impl App {
             ("text", Some(on), _) => s.text = on,
             ("sound", Some(on), _) => s.sound = on,
             ("tray", Some(on), _) => s.tray = on,
+            ("news", Some(on), _) => s.news = on,
+            ("player", Some(on), _) => s.player = on,
+            ("tint", Some(on), _) => s.tint = on,
+            ("mood", Some(on), _) => s.mood = on,
+            ("slim", Some(on), _) => s.slim = on,
+            ("lang", ..) => {
+                s.lang = v.as_str().filter(|l| ["ru", "en"].contains(l)).unwrap_or("").into();
+                win::speak(&s.lang);
+            }
+            ("template", ..) => s.template = v.as_str().unwrap_or("").chars().filter(|c| !c.is_control()).take(60).collect(),
+            ("quiet", ..) => {
+                let (now, clock) = win::now();
+                let wait = match v.as_str() {
+                    Some("hour") => 3600,
+                    // the next 8 in the morning
+                    Some("morning") => ((8 * 60 + 1440 - clock as u64 - 1) % 1440 + 1) * 60,
+                    _ => 0,
+                };
+                (s.quiet, s.until) = if wait > 0 { ("until".into(), now + wait) } else { (v.as_str().filter(|q| *q == "hours").unwrap_or("off").into(), 0) };
+            }
+            ("from", _, Some(n)) => s.from = n.clamp(0.0, 1439.0) as u32,
+            ("to", _, Some(n)) => s.to = n.clamp(0.0, 1439.0) as u32,
+            (k, Some(on), _) if k.strip_prefix("source.").is_some_and(|k| media::SOURCES.contains(&k)) => {
+                let k = k["source.".len()..].to_string();
+                if on { s.sources.insert(k) } else { s.sources.remove(&k) };
+            }
             ("auto", Some(on), _) => win::set_auto(on),
             ("windows", ..) => win::open_url("ms-settings:notifications"),
             ("volume", _, Some(n)) => s.volume = n.clamp(0.0, 1.0),
@@ -410,6 +613,7 @@ impl App {
             }
             ("theme", ..) => {
                 s.theme = v.as_str().unwrap_or("day").into();
+                self.draft = None;
                 self.look();
             }
             _ => return,
@@ -417,6 +621,50 @@ impl App {
         if key == "volume" || key == "sounds" {
             self.run(&format!("window.__stv&&__stv({},{})", self.set.volume, self.set.sounds));
         }
+        if key == "slim" {
+            self.fit();
+        }
+        if ["player", "mood"].contains(&key) || key.starts_with("source.") {
+            self.tune();
+        }
+        if ["mood", "template"].contains(&key) {
+            self.nagged = None;
+            self.beat();
+        }
+        self.changed();
+    }
+
+    /// the theme editor. nothing is saved until you say so, but the whole window already looks like it
+    fn make(&mut self, v: &Value) {
+        let t = extras::own(&v["theme"]);
+        match v["do"].as_str() {
+            Some("try") => {
+                // the page already painted itself
+                self.draft = t;
+                let t = self.theme();
+                dress(t);
+                return paint(&self.window, t);
+            }
+            Some("save") => {
+                let Some(t) = t else { return };
+                self.set.theme = t["id"].as_str().unwrap_or("").into();
+                match self.set.mine.iter().position(|m| m["id"] == t["id"]) {
+                    Some(i) => self.set.mine[i] = t,
+                    None if self.set.mine.len() < 50 => self.set.mine.push(t),
+                    None => return,
+                }
+                self.draft = None;
+            }
+            Some("drop") => {
+                self.set.mine.retain(|m| m["id"] != v["id"]);
+                if v["id"] == json!(self.set.theme) {
+                    self.set.theme = "day".into();
+                }
+                self.draft = None;
+            }
+            _ => self.draft = None,
+        }
+        self.look();
         self.changed();
     }
 
@@ -466,6 +714,7 @@ impl App {
     }
 
     fn tick(&mut self) {
+        self.beat();
         if self.ready.is_some() {
             // restarting in the middle of a song is rude
             let mut loud = windows::Win32::Foundation::BOOL(0);
@@ -486,7 +735,7 @@ impl App {
         match r {
             Ok(Some(r)) => {
                 self.ready = Some(r);
-                self.run(&format!("window.__st&&__st.state({})", self.state()));
+                self.tell_page();
                 self.tick();
             }
             Ok(None) => {}
@@ -529,6 +778,24 @@ impl App {
     }
 
     fn bye(&mut self) {
+        if self.leaving {
+            return;
+        }
+        // your profile says you're listening to something, and in a second nobody will be there to fix it
+        if matches!(self.mood, Some(Some(_))) || self.nagged.is_some() && self.set.mood {
+            self.leaving = true;
+            self.window.set_visible(false);
+            self.run("window.__st?.mood&&__st.mood(null)");
+            std::thread::spawn(|| {
+                std::thread::sleep(Duration::from_secs(3));
+                tell(Msg::Leave);
+            });
+            return;
+        }
+        self.leave();
+    }
+
+    fn leave(&mut self) {
         // leaving anyway, so next time you open it, it's already new
         if !self.swap() {
             self.keep();
@@ -559,7 +826,7 @@ impl App {
     }
 
     fn place(&mut self) {
-        if !self.window.is_visible() || self.window.is_minimized() {
+        if !self.window.is_visible() || self.window.is_minimized() || self.full {
             return;
         }
         self.set.max = self.window.is_maximized();
@@ -573,6 +840,7 @@ impl App {
 
     fn count(&mut self, messages: u64, other: u64) {
         (self.messages, self.other) = (messages, other);
+        side::edit(|d| (d.messages, d.other) = (messages, other));
         let n = messages + other;
         self.window.set_title(&if n > 0 { format!("({n}) {NAME}") } else { NAME.into() });
         let dot = (n > 0).then(|| Icon::from_rgba(badge(), 16, 16).ok()).flatten();
@@ -589,13 +857,36 @@ impl App {
             Some("set") => self.change(v["key"].as_str().unwrap_or(""), &v["value"]),
             Some("plugin") => self.switch(v["id"].as_str().unwrap_or(""), v["on"] == true),
             Some("free") if v["ok"] == true && self.ready.is_some() => self.upgrade(v["at"].as_str().unwrap_or("/")),
+            Some("mood") => self.moody(&v),
+            Some("theme") => self.make(&v),
+            Some("at") => side::edit(|d| d.at = v["path"].as_str().unwrap_or("").into()),
+            Some("view") => side::edit(|d| d.settings = v["open"] == true),
+            Some("me") => {
+                let me = v["name"].as_str().map(|n| person(&v, n));
+                if me.is_none() {
+                    // somebody logged out. the next one has their own mood
+                    self.mood = None;
+                }
+                let mood = v["mood"].as_str().unwrap_or("").to_string();
+                side::edit(|d| (d.me, d.mood) = (me, mood));
+            }
+            Some("who") => {
+                let who = v["list"].as_array().into_iter().flatten().filter_map(|p| Some(person(p, p["name"].as_str()?))).collect();
+                let n = v["n"].as_u64().unwrap_or(0);
+                side::edit(|d| (d.who, d.chats) = (who, n));
+            }
             Some("panel") => {
-                self.run(&format!("window.__st&&__st.state({})", self.state()));
+                self.tell_page();
                 if self.asked.elapsed() > Duration::from_secs(if self.github { 1800 } else { 60 }) {
                     self.refresh();
                 }
             }
-            Some("toast" | "many") if self.set.notify => toast::show(&v, &self.set),
+            Some("toast" | "many") if self.set.notify => {
+                let (now, clock) = win::now();
+                if !self.set.hushed(now, clock) {
+                    toast::show(&v, &self.set);
+                }
+            }
             _ => {}
         }
     }
@@ -603,6 +894,33 @@ impl App {
 
 fn find<'a>(list: &'a Value, id: &str) -> Option<&'a Value> {
     list.as_array()?.iter().find(|x| x["id"] == json!(id))
+}
+
+/// someone with a face, as the page describes them
+fn person(v: &Value, name: &str) -> side::Person {
+    let pic = v["image"].as_str().and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()).and_then(|b| pic::load(&b, false));
+    side::Person { name: name.chars().take(80).collect(), path: v["path"].as_str().and_then(path).unwrap_or("/home".into()), pic }
+}
+
+/// how wide the panel is, in real pixels. a narrow window needs the space more than we do
+fn side_width(w: &Window, set: &Settings) -> u32 {
+    let k = w.scale_factor();
+    let wide = !set.slim && w.inner_size().width as f64 / k >= 900.0;
+    ((if wide { side::WIDE } else { side::SLIM }) as f64 * k).round() as u32
+}
+
+/// the part of the window that's left for the site
+fn rest(w: &Window, side: u32) -> Rect {
+    let s = w.inner_size();
+    Rect { position: PhysicalPosition::new(side as i32, 0).into(), size: PhysicalSize::new(s.width.saturating_sub(side).max(1), s.height.max(1)).into() }
+}
+
+/// the panel and the title bar in the theme's colors
+fn paint(w: &Window, t: Option<&Value>) {
+    let i = |i: usize| t.and_then(|t| t[extras::COLORS[i]].as_str()).unwrap_or(DAY[i]);
+    let c = std::array::from_fn(|n| side::rgb(i(n)));
+    win::caption(w.hwnd(), c[0], c[4]);
+    side::edit(|d| d.colors = c);
 }
 
 /// background of a theme. shows for a moment before the page does
@@ -647,8 +965,9 @@ fn main() {
     toast::sweep();
 
     let set = Settings::load();
+    win::speak(&set.lang);
     let index = extras::load();
-    let theme = find(&index["themes"], &set.theme).cloned();
+    let theme = set.mine.iter().find(|t| t["id"] == json!(set.theme)).or_else(|| find(&index["themes"], &set.theme)).cloned();
     dress(theme.as_ref());
     let events = EventLoopBuilder::<Msg>::with_user_event().build();
     let _ = PROXY.set(Mutex::new(events.create_proxy()));
@@ -665,7 +984,7 @@ fn main() {
         .with_background_color(back(theme.as_ref()))
         .with_theme(theme.as_ref().map(|t| if t["dark"] == true { Theme::Dark } else { Theme::Light }))
         .with_min_inner_size(LogicalSize::new(380, 480))
-        .with_inner_size(LogicalSize::new(1100, 800));
+        .with_inner_size(LogicalSize::new(1180, 800));
     // the old spot is only good if that monitor is still plugged in
     if let Some([x, y, w, h]) = set.place {
         let seen = events.available_monitors().any(|m| {
@@ -680,10 +999,14 @@ fn main() {
         Ok(w) => w,
         Err(e) => return win::message(&e.to_string()),
     };
+    if let Err(e) = side::start(window.hwnd()) {
+        win::log(&format!("panel: {e}"));
+    }
+    paint(&window, theme.as_ref());
     let mut ctx = WebContext::new(Some(dir().join("engine")));
     let mut tries = 0;
     let view = loop {
-        match webview(&mut ctx, &window, back(theme.as_ref())) {
+        match webview(&mut ctx, &window, back(theme.as_ref()), rest(&window, side_width(&window, &set))) {
             Ok(v) => break v,
             Err(_) if tries < 4 && has("--restart") => {
                 tries += 1;
@@ -696,7 +1019,10 @@ fn main() {
     tray::start(&set);
 
     let grow = hidden && set.max;
-    let mut app = App { window, view, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), scripts: vec![], waiting: 0, again: false, start: to.or(at).or(Some("/".into())), ready: None, stuck: false, looked: None, quit: false };
+    let mut app = App { window, view, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), scripts: vec![], waiting: 0, again: false, start: to.or(at).or(Some("/".into())), ready: None, stuck: false, looked: None, draft: None, full: false, music: media::start(), track: None, silent: None, mood: None, nagged: None, leaving: false, quit: false };
+    app.fit();
+    app.show();
+    app.tune();
     app.inject();
     app.refresh();
     if hidden {
@@ -731,8 +1057,13 @@ fn main() {
             Event::WindowEvent { event: WindowEvent::Resized(_) | WindowEvent::Moved(_), .. } => {
                 let on = app.window.is_visible() && !app.window.is_minimized();
                 app.wake(on);
+                app.fit();
                 app.place();
+                // dropdowns and such need to know the window moved
+                let _ = unsafe { app.view.controller().NotifyParentWindowPositionChanged() };
             }
+            // clicked the title bar or came back with alt+tab, keep typing where you were
+            Event::WindowEvent { event: WindowEvent::Focused(true), .. } if app.awake => drop(app.view.focus()),
             Event::UserEvent(m) => match m {
                 Msg::Open(p) => {
                     app.open();
@@ -745,6 +1076,13 @@ fn main() {
                 Msg::Script(id) => app.script(id),
                 Msg::Extras(v) => app.fresh(v),
                 Msg::Tick => app.tick(),
+                Msg::Beat => app.beat(),
+                Msg::Side(a) => app.side(a),
+                Msg::Tab => side::focus(),
+                Msg::Full(on) => app.fill(on),
+                Msg::Track(t) => app.played(t.map(|t| *t)),
+                Msg::Leave if app.leaving => app.leave(),
+                Msg::Leave => {}
                 Msg::Update(r) => app.found(r),
                 Msg::Plugin(id, _, false) => {
                     app.busy.insert(id, "bad");
@@ -772,7 +1110,7 @@ fn main() {
                     }
                     tray::SETTINGS => {
                         app.open();
-                        app.run("window.__st&&__st.open()");
+                        app.run("window.__st?.open&&__st.open()");
                     }
                     tray::NOTIFY if app.set.notify && !toast::allowed() => app.change("windows", &json!(true)),
                     tray::NOTIFY => app.change("notify", &json!(!app.set.notify)),

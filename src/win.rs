@@ -1,20 +1,49 @@
 //! all the windows stuff: single instance, registry, autostart, links
 
 use crate::{dir, tray, ID, NAME};
+use std::sync::atomic::{AtomicU8, Ordering::SeqCst};
+use std::time::SystemTime;
 use windows::core::{s, w, HSTRING, PCSTR, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Globalization::GetUserDefaultUILanguage;
+use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::System::Registry::*;
+use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Shell::{SetCurrentProcessExplicitAppUserModelID, ShellExecuteW};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
+/// 0 is whatever windows speaks, 1 russian, 2 english
+static LANG: AtomicU8 = AtomicU8::new(0);
+
+pub fn speak(lang: &str) {
+    LANG.store(match lang { "ru" => 1, "en" => 2, _ => 0 }, SeqCst);
+}
+
 pub fn en() -> bool {
-    unsafe { GetUserDefaultUILanguage() & 0x3ff != 0x19 }
+    match LANG.load(SeqCst) {
+        0 => unsafe { GetUserDefaultUILanguage() & 0x3ff != 0x19 },
+        n => n == 2,
+    }
+}
+
+/// unix time and minutes since midnight where you live
+pub fn now() -> (u64, u32) {
+    let t = unsafe { GetLocalTime() };
+    (SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs()), t.wHour as u32 * 60 + t.wMinute as u32)
+}
+
+/// paints the title bar like the panel. windows 10 doesn't know this trick and just ignores it
+pub fn caption(h: isize, bg: [f32; 3], text: [f32; 3]) {
+    for (what, c) in [(DWMWA_CAPTION_COLOR, bg), (DWMWA_TEXT_COLOR, text)] {
+        let [r, g, b] = c.map(|v| (v * 255.0).round() as u32);
+        let c = COLORREF(b << 16 | g << 8 | r);
+        let _ = unsafe { DwmSetWindowAttribute(HWND(h as _), what, &c as *const _ as _, 4) };
+    }
 }
 
 pub fn message(text: &str) {

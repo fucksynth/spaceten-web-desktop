@@ -1,158 +1,434 @@
-// the settings panel that slides out from the right. lives in a closed shadow root, so the site's css can't mess it up and it can't mess up the site
+// settings and the theme editor. they live in a closed shadow root, so the site's css can't mess them up and they can't mess up the site.
+// the panel on the left is not here, the app draws it itself
 (() => {
   const st = window.__st;
   if (!st) return;
 
   const T = {
-    ru: { open: "настройки (ctrl+,)", title: "настройки", close: "закрыть", sound: "звук", volume: "громкость", beeps: "звуки сайта", theme: "тема", plugins: "плагины", none: "пока пусто", update: "обновить", wait: "качаю…", bad: "не скачался, попробуй позже",
-      alerts: "уведомления", notify: "показывать", text: "текст сообщений", chime: "со звуком", blocked: "выключены в windows, включить", window: "окно", zoom: "масштаб", auto: "запускать вместе с windows", tray: "крестик прячет в трей", github: "темы и плагины с github", inside: "github не ответил, список из программы", soon: "есть новая версия, поставлю, как отвлечёшься", stuck: "не могу обновиться в этой папке" },
-    en: { open: "settings (ctrl+,)", title: "settings", close: "close", sound: "sound", volume: "volume", beeps: "site sounds", theme: "theme", plugins: "plugins", none: "nothing here yet", update: "update", wait: "downloading…", bad: "didn't download, try later",
-      alerts: "notifications", notify: "show them", text: "message text", chime: "with sound", blocked: "off in windows, turn on", window: "window", zoom: "zoom", auto: "start with windows", tray: "x hides to tray", github: "themes and plugins from github", inside: "github didn't answer, using the built-in list", soon: "got a new version, i'll install it once you're idle", stuck: "can't update in this folder" },
+    ru: {
+      title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления",
+      side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
+      speak: "язык", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей",
+      site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
+      player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в mood профиля", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний mood",
+      how: "как писать", tint: "плеер в цвет обложки", from: "откуда брать", spotify: "spotify", yandex: "яндекс музыка", apple: "apple music и itunes", players: "другие плееры", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer и похожие",
+      browsers: "браузеры", browsers2: "только вкладки, где есть артист и альбом. иногда проскочит и обычное видео", now: "сейчас играет", artist: "{артист}", track: "{трек}", sample: ["северный порт", "ночной трамвай"],
+      mine: "мои", ready: "готовые", create: "создать свою", file: "открыть файл", paste: "вставить код", edit: "изменить", drop: "удалить", sure: "точно удалить?", badcode: "это не похоже на тему", shared: "от друга",
+      none: "пока пусто", update: "обновить", wait: "качаю…", bad: "не скачался, попробуй позже", on: "включено",
+      notify: "показывать", text: "текст сообщений", text2: "если выключить, будет видно только имя", chime: "со звуком", blocked: "выключены в windows, включить", quiet: "не беспокоить", quiet2: "счётчики в панели останутся",
+      off: "выключено", hour: "на час", morning: "до утра", hours: "по расписанию", until: "до", hours2: "с какого и до какого времени",
+      github: "темы и плагины с github", inside: "github не ответил, список из программы", soon: "есть новая версия, поставлю, как отвлечёшься", stuck: "не могу обновиться в этой папке",
+      own: "своя тема", name: "название", my: "моя тема", save: "сохранить", cancel: "отмена", copy: "скопировать код темы", copied: "скопировал, кидай друзьям", colors: ["фон", "карточки", "поля и выделение", "линии", "текст", "второй текст", "заголовки", "ссылки"],
+      fine: "всё читается", badtext: "текст плохо видно на фоне", badmuted: "второй текст плохо видно", badlink: "ссылки плохо видно",
+    },
+    en: {
+      title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications",
+      side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
+      speak: "language", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray",
+      site: "site", help: "help", support: "support spaceten", logout: "log out",
+      player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your mood", mood2: "changes with the song. when you pause or quit, your old mood comes back",
+      how: "how to write it", tint: "player takes the cover's color", from: "where to look", spotify: "spotify", yandex: "yandex music", apple: "apple music and itunes", players: "other players", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer and the like",
+      browsers: "browsers", browsers2: "only tabs that have an artist and an album. a regular video can still slip through", now: "playing now", artist: "{artist}", track: "{track}", sample: ["north harbor", "night tram"],
+      mine: "mine", ready: "ready-made", create: "make your own", file: "open a file", paste: "paste a code", edit: "edit", drop: "delete", sure: "delete for real?", badcode: "that doesn't look like a theme", shared: "from a friend",
+      none: "nothing here yet", update: "update", wait: "downloading…", bad: "didn't download, try later", on: "turned on",
+      notify: "show them", text: "message text", text2: "turn it off and you'll only see the name", chime: "with sound", blocked: "off in windows, turn on", quiet: "do not disturb", quiet2: "counters in the panel stay",
+      off: "off", hour: "for an hour", morning: "until morning", hours: "on schedule", until: "until", hours2: "from when to when",
+      github: "themes and plugins from github", inside: "github didn't answer, using the built-in list", soon: "got a new version, i'll install it once you're idle", stuck: "can't update in this folder",
+      own: "your theme", name: "name", my: "my theme", save: "save", cancel: "cancel", copy: "copy the theme code", copied: "copied, send it to friends", colors: ["background", "cards", "fields and selection", "lines", "text", "quiet text", "headings", "links"],
+      fine: "everything is readable", badtext: "text is hard to see", badmuted: "quiet text is hard to see", badlink: "links are hard to see",
+    },
   };
-  const LIGHT = { dark: false, bg: "#f3f3f3", card: "#ffffff", raised: "#f0f0f0", line: "#dcdcdc", text: "#111111", muted: "#6b6b6b", accent: "#1751d5" };
+  const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
+  const TABS = ["general", "music", "themes", "plugins", "alerts"];
   const CSS = `
 :host{all:initial}
-*{box-sizing:border-box}
-#tab{position:fixed;right:0;top:50%;width:9px;height:54px;margin-top:-27px;padding:0;border:1px solid var(--line);border-right:0;background:var(--card);cursor:pointer;z-index:2147483646;opacity:.55;transition:width .12s,opacity .12s}
-#tab::before{content:"";position:absolute;left:3px;top:17px;bottom:17px;width:1px;background:var(--muted)}
-#tab:hover,#tab:focus-visible{width:18px;opacity:1}
-#tab[hidden],#veil[hidden]{display:none}
-#veil{position:fixed;inset:0;z-index:2147483646}
-aside{position:fixed;right:0;top:0;bottom:0;width:min(300px,100vw);display:flex;flex-direction:column;background:var(--card);color:var(--text);border-left:1px solid var(--line);font:13px/1.45 system-ui,"Segoe UI",sans-serif;text-align:left;z-index:2147483647;transform:translateX(100%);visibility:hidden;transition:transform .16s ease-out,visibility 0s .16s;color-scheme:light}
-aside.dark{color-scheme:dark}
-aside.on{transform:none;visibility:visible;transition:transform .16s ease-out}
-@media(prefers-reduced-motion:reduce){aside,aside.on,#tab{transition:none}}
-header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;padding:0 16px;height:44px;border-bottom:1px solid var(--line)}
-footer{height:auto;padding:9px 16px;border:0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
-main{flex:1;min-height:0;overflow:auto;padding:4px 16px 20px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-h2{font:inherit;color:var(--muted);margin:16px 0 4px}
-button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;cursor:pointer;text-align:left}
-button:hover{text-decoration:underline;text-underline-offset:3px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+#set,#edit{position:fixed;top:0;right:0;bottom:0;z-index:2147483647;background:var(--card);color:var(--text);font:12px/1.45 Verdana,Tahoma,sans-serif;text-align:left;color-scheme:light}
+#set.dark,#edit.dark{color-scheme:dark}
+#set{left:0;display:grid;grid-template-columns:170px 1fr;outline:0}
+button,input,select{font:inherit;color:inherit;border-radius:0}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:1px solid var(--text);outline-offset:2px}
-.f{display:flex;align-items:center;gap:10px;min-height:28px}
-.f>span:first-child{flex:1;min-width:0}
-label.f{cursor:pointer}
-input[type=range]{width:118px;height:18px;margin:0;appearance:none;background:none;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--muted)}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:7px;height:15px;margin-top:-7px;background:var(--text)}
-input[type=checkbox]{margin:0;width:14px;height:14px;accent-color:var(--text);flex:none;cursor:inherit}
-output{width:30px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.t{display:flex;align-items:center;gap:10px;width:100%;min-height:28px}
-.t i{display:flex;width:36px;height:16px;flex:none;border:1px solid var(--line)}
-.t i b{flex:1}
-.t[aria-checked=true]{text-decoration:underline;text-underline-offset:3px}
-.p{padding:5px 0}
-.p small{display:block;font-size:12px;color:var(--muted);margin-right:24px}
-.p button{font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-.off{opacity:.45}
-.z button{width:22px;text-align:center}
-.z output{width:40px;text-align:center;color:inherit}`;
+h1{font:700 16px/1.3 Verdana,Tahoma,sans-serif;margin:0;flex:1}
+h2{font:700 12px/1.4 Verdana,Tahoma,sans-serif;margin:24px 0 4px}
+small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.tabs{border-right:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column}
+.tabs button{height:34px;padding:0 20px;color:var(--muted)}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:var(--text);font-weight:700}
+.ver{margin-top:auto;padding:0 20px;color:var(--muted);font-size:11px}
+.body{padding:18px 28px 28px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;margin-bottom:12px}
+.lnk{color:var(--link)}
+.lnk:hover,.quiet:hover{text-decoration:underline;text-underline-offset:3px}
+.quiet{color:var(--muted)}
+.row{display:flex;align-items:center;gap:20px;min-height:46px;padding:7px 0;border-bottom:1px solid var(--line);max-width:640px}
+.row>div:first-child{flex:1}
+label.row{cursor:pointer}
+label.row:hover{border-bottom-color:var(--muted)}
+.dim{opacity:.45}
+input[type=checkbox]{appearance:none;width:16px;height:16px;margin:0;border:1px solid var(--muted);flex:none;cursor:inherit;display:grid;place-items:center}
+input[type=checkbox]:checked{background:var(--text);border-color:var(--text)}
+input[type=checkbox]:checked::after{content:"";width:8px;height:4px;border:solid var(--card);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+input[type=range]{appearance:none;background:none;height:16px;width:170px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--text) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:5px;height:13px;margin-top:-5px;background:var(--text)}
+output{width:34px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.txt{background:var(--bg);border:1px solid var(--line);padding:6px 9px;width:220px;height:32px}
+.txt:hover{border-color:var(--muted)}
+select.txt{width:180px}
+input[type=time].txt{width:auto}
+.hint{display:flex;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 14px;margin-top:8px}
+.th{display:block;width:100%}
+.pv{display:grid;grid-template-columns:30% 1fr;height:84px;border:1px solid var(--line);outline:2px solid transparent;outline-offset:2px}
+.th:hover .pv{border-color:var(--muted)}
+.th[aria-checked=true] .pv{outline-color:var(--text)}
+.pv i{padding:9px 8px}
+.pv b{display:block;height:3px;margin-bottom:6px}
+.pv i+i b:first-child{height:9px}
+.th span.n{display:block;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act{display:flex;gap:12px;font-size:11px;margin-top:2px}
+#edit{width:290px;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+#edit .in{flex:1;padding:16px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#edit h1{font-size:14px;margin-bottom:12px}
+#edit .txt{width:100%;margin-bottom:8px}
+.c{display:flex;align-items:center;gap:10px;height:37px;border-bottom:1px solid var(--line);cursor:pointer}
+.c span{flex:1}
+.c code{font:12px Consolas,monospace;color:var(--muted)}
+.c input{width:26px;height:20px;padding:0;border:1px solid var(--muted);background:none;cursor:pointer}
+.c input::-webkit-color-swatch-wrapper{padding:0}
+.c input::-webkit-color-swatch{border:0;border-radius:0}
+#edit p{color:var(--muted);margin:12px 0}
+#edit footer{display:flex;gap:18px;padding:13px 18px;border-top:1px solid var(--line)}
+#edit footer button:first-child{font-weight:700}
+@media(max-width:640px){#set{grid-template:auto 1fr/1fr}.tabs{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border:0;border-bottom:1px solid var(--line)}.tabs button{padding:0 8px;height:28px}.ver{display:none}.body{padding:14px 16px}.row{gap:12px;flex-wrap:wrap}}`;
 
-  let root, box, tab, veil, state = null, open = false;
+  let root, set, edit, state = null, tab = "general", open = false, note = "", sure = "";
+  // the theme you're making
+  let draft = null;
 
   // tiny helper so we don't write createElement fifty times
   function el(tag, props = {}, ...kids) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) k in e && k !== "list" ? (e[k] = v) : e.setAttribute(k, v);
-    e.append(...kids.filter(x => x !== null && x !== undefined));
+    e.append(...kids.flat(9).filter(x => x !== null && x !== undefined && x !== false));
     return e;
   }
-  const set = (key, value) => st.say({ t: "set", key, value });
+  const btn = (text, f, cls = "lnk") => {
+    const b = el("button", { type: "button", className: cls }, text);
+    b.onclick = f;
+    return b;
+  };
+  const send = (key, value) => st.say({ t: "set", key, value });
+  const words = () => T[state?.lang] ?? T.en;
+  const name = x => typeof x === "string" ? x : x?.[state.lang] ?? x?.en ?? "";
+  const find = id => state.themes.find(t => t.id === id);
+
+  // the site's own top bar is gone, the panel does its job. profiles with a custom look keep theirs, and so do pages with the "hide theme" button
+  const bar = new CSSStyleSheet();
+  bar.replaceSync(`.site-navigation:not(:has(.has-theme-view)),.legacy-messenger>.messenger-topbar{display:none!important}
+html[data-spaceten-edit] body{padding-right:290px!important}
+html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!important}`);
+  if (st.site) document.adoptedStyleSheets.push(bar);
+
+  const lum = h => {
+    const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    return v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722;
+  };
+  const contrast = (a, b) => {
+    [a, b] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  };
+  const dark = c => [1, 3, 5].reduce((s, i, n) => s + parseInt(c.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][n], 0) < 127.5;
+  const palette = c => ({ ...Object.fromEntries(KEYS.map((k, i) => [k, c[i]])), dark: dark(c[0]) });
 
   function colors() {
-    const p = st.palette?.() ?? LIGHT;
-    for (const k of ["bg", "card", "raised", "line", "text", "muted", "accent"]) {
-      box.style.setProperty("--" + k, p[k]);
-      tab.style.setProperty("--" + k, p[k]);
+    const c = draft?.colors ?? (find(state.theme) ?? state.themes[0]).colors;
+    for (const box of [set, edit]) {
+      KEYS.forEach((k, i) => box.style.setProperty("--" + k, c[i]));
+      box.classList.toggle("dark", dark(c[0]));
     }
-    box.classList.toggle("dark", !!p.dark);
   }
 
-  function draw() {
-    if (!state || !box) return;
-    const w = T[state.lang] ?? T.en, name = x => x?.[state.lang] ?? x?.en ?? "";
-    const slider = (key, title) => {
-      const out = el("output", {}, String(Math.round(state[key] * 100)));
-      const r = el("input", { type: "range", min: 0, max: 100, value: Math.round(state[key] * 100), ariaLabel: title });
-      r.oninput = () => {
-        out.value = r.value;
-        state[key] = r.value / 100;
-        // you hear it right away, the app saves it once you let go
-        window.__stv?.(state.volume, state.sounds);
-      };
-      r.onchange = () => set(key, state[key]);
-      return el("label", { className: "f" }, el("span", {}, title), r, out);
+  // ---- rows
+  const label = (title, about) => el("div", {}, title, about && el("small", {}, about));
+  function check(key, title, about, on = state[key], off = false) {
+    const c = el("input", { type: "checkbox", checked: !!on, disabled: off });
+    c.onchange = () => send(key, c.checked);
+    return el("label", { className: "row" + (off ? " dim" : "") }, label(title, about), c);
+  }
+  function pick(title, about, value, options, f) {
+    const s = el("select", { className: "txt", ariaLabel: title }, options.map(([v, t]) => el("option", { value: v, selected: v === value }, t)));
+    s.onchange = () => f(s.value);
+    return el("label", { className: "row" }, label(title, about), s);
+  }
+  function slider(key, title) {
+    const out = el("output", {}), r = el("input", { type: "range", min: 0, max: 100, value: Math.round(state[key] * 100), ariaLabel: title });
+    const show = () => {
+      out.value = r.value;
+      r.style.setProperty("--p", r.value + "%");
     };
-    const check = (key, title, off) => {
-      const c = el("input", { type: "checkbox", checked: state[key], disabled: !!off });
-      c.onchange = () => set(key, c.checked);
-      return el("label", { className: "f" + (off ? " off" : "") }, el("span", {}, title), c);
+    show();
+    r.oninput = () => {
+      show();
+      state[key] = r.value / 100;
+      // you hear it right away, the app saves it once you let go
+      window.__stv?.(state.volume, state.sounds);
     };
-    const themes = state.themes.map(t => {
-      const b = el("button", { className: "t", role: "radio", ariaChecked: String(t.id === state.theme) }, el("i", {}, ...t.colors.map(c => {
-        const x = el("b");
-        x.style.background = c;
-        return x;
-      })), name(t.name));
-      b.onclick = () => set("theme", t.id);
-      return b;
-    });
-    const plugins = state.plugins.map(p => {
-      const c = el("input", { type: "checkbox", checked: p.on, disabled: p.state === "wait" });
-      c.onchange = () => st.say({ t: "plugin", id: p.id, on: c.checked });
-      let note = null;
-      if (p.state) note = el("small", {}, w[p.state]);
-      else if (p.update) {
-        note = el("button", {}, w.update);
-        note.onclick = () => st.say({ t: "plugin", id: p.id, on: true });
-      }
-      return el("div", { className: "p" }, el("label", { className: "f" }, el("span", {}, name(p.name)), c), el("small", {}, name(p.about)), note);
-    });
-    const blocked = el("button", { className: "f" }, w.blocked);
-    blocked.onclick = () => set("windows", true);
-    const minus = el("button", { ariaLabel: w.zoom + " −" }, "−"), plus = el("button", { ariaLabel: w.zoom + " +" }, "+");
-    minus.onclick = () => set("zoom", state.zoom - 0.1);
-    plus.onclick = () => set("zoom", state.zoom + 0.1);
-    const close = el("button", {}, w.close);
-    close.onclick = () => toggle(false);
+    r.onchange = () => send(key, state[key]);
+    return el("label", { className: "row" }, label(title), r, out);
+  }
+  const head = (title, ...more) => el("div", { className: "top" }, el("h1", {}, title), ...more, btn(words().close, () => toggle(false), "quiet"));
+  const time = m => String(m / 60 | 0).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
-    // redrawing throws away focus and scroll, so put them back
-    const old = box.querySelector("main"), at = old?.scrollTop ?? 0;
-    const spot = [...box.querySelectorAll("button,input")].indexOf(root.activeElement);
-    box.replaceChildren(
-      el("header", {}, el("span", {}, w.title), close),
-      el("main", {},
-        el("h2", {}, w.sound), slider("volume", w.volume), slider("sounds", w.beeps),
-        el("h2", {}, w.theme), el("div", { role: "radiogroup", ariaLabel: w.theme }, ...themes),
-        el("h2", {}, w.plugins), ...(plugins.length ? plugins : [el("small", {}, w.none)]),
-        el("h2", {}, w.alerts), state.notify && !state.allowed ? blocked : check("notify", w.notify), check("text", w.text, !state.notify), check("sound", w.chime, !state.notify),
-        el("h2", {}, w.window), el("div", { className: "f z" }, el("span", {}, w.zoom), minus, el("output", {}, Math.round(state.zoom * 100) + "%"), plus), check("auto", w.auto), check("tray", w.tray)),
-      el("footer", {}, el("span", {}, state.update ? w[state.update] : state.github ? w.github : w.inside), el("span", {}, state.version)));
-    box.querySelector("main").scrollTop = at;
-    if (spot >= 0) box.querySelectorAll("button,input")[spot]?.focus();
-    box.setAttribute("aria-label", w.title);
-    tab.title = w.open;
-    tab.ariaLabel = w.open;
+  // ---- pages
+  const pages = {
+    general(w) {
+      const z = Math.round(state.zoom * 100), steps = [...new Set([75, 90, 100, 110, 125, 150, 175, 200, z])].sort((a, b) => a - b);
+      const site = st.site && [el("h2", {}, w.site), el("div", { className: "row" }, el("div", { className: "hint" },
+        btn(w.help, () => visit("/help")), btn(w.support, () => visit("/support")), btn(w.logout, logout)))];
+      return [head(w.general),
+        pick(w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
+        check("news", w.news, w.news2),
+        pick(w.speak, "", state.speak, [["", w.system], ["ru", "русский"], ["en", "english"]], v => send("lang", v)),
+        pick(w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
+        slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), site || null];
+    },
+    music(w) {
+      const song = state.song, [artist, track] = song ? [song.artist, song.title] : w.sample;
+      const show = el("small", {}), text = el("input", { className: "txt", value: state.template, maxLength: 60, ariaLabel: w.how, spellcheck: false });
+      const fill = () => {
+        const s = (text.value.trim() || `♪ ${w.artist} — ${w.track}`).replace(/\{(артист|artist|трек|track)\}/g, (_, k) => /^(а|a)/.test(k) ? artist : track);
+        show.textContent = [...s].length > 60 ? [...s].slice(0, 59).join("") + "…" : s;
+      };
+      fill();
+      text.oninput = fill;
+      text.onchange = () => send("template", text.value);
+      const src = (k, about) => check("source." + k, w[k], song?.source === k && song.playing ? w.now : about, state.sources.includes(k), !state.player && !state.mood);
+      return [head(w.music), check("player", w.player, w.player2), check("tint", w.tint, "", state.tint, !state.player), check("mood", w.mood, w.mood2),
+        el("label", { className: "row" + (state.mood ? "" : " dim") }, el("div", {}, w.how, show), text),
+        el("h2", {}, w.from), src("spotify"), src("yandex"), src("apple"), src("players", w.players2), src("browsers", w.browsers2)];
+    },
+    themes(w) {
+      const card = t => {
+        const c = t.colors, line = (n, width) => {
+          const b = el("b");
+          b.style.cssText = `background:${c[n]};width:${width}%`;
+          return b;
+        };
+        const left = el("i", {}, line(4, 100), line(5, 100), line(5, 100), line(5, 100)), right = el("i", {}, line(6, 100), line(4, 100), line(4, 80), line(7, 45));
+        left.style.background = c[0];
+        right.style.background = c[1];
+        const b = el("button", { type: "button", className: "th", role: "radio", ariaChecked: String(t.id === state.theme) }, el("span", { className: "pv" }, left, right), el("span", { className: "n" }, name(t.name)));
+        b.onclick = () => send("theme", t.id);
+        if (!t.id.startsWith("my-")) return b;
+        return el("div", {}, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] })), btn(sure === t.id ? w.sure : w.drop, () => {
+          if (sure !== t.id) {
+            sure = t.id;
+            return draw();
+          }
+          sure = "";
+          st.say({ t: "theme", do: "drop", id: t.id });
+        }, "quiet")));
+      };
+      const mine = state.themes.filter(t => t.id.startsWith("my-")), rest = state.themes.filter(t => !t.id.startsWith("my-"));
+      const file = el("input", { type: "file", accept: ".json,.txt", hidden: true });
+      file.onchange = async () => file.files[0] && file.files[0].size < 100000 && take(await file.files[0].text());
+      const grid = (l, title) => el("div", { className: "grid", role: "radiogroup", ariaLabel: title }, l.map(card));
+      return [head(w.themes, btn(w.create, () => make({ id: fresh(), name: w.my, colors: [...(find(state.theme) ?? rest[0]).colors] })),
+        btn(w.paste, async () => take(await navigator.clipboard.readText().catch(() => ""))), btn(w.file, () => file.click()), file),
+      note && el("small", { role: "status" }, note), mine.length ? [el("h2", {}, w.mine), grid(mine, w.mine), el("h2", {}, w.ready)] : null, grid(rest, w.ready)];
+    },
+    plugins(w) {
+      const rows = state.plugins.map(p => {
+        const c = el("input", { type: "checkbox", checked: p.on, disabled: p.state === "wait" });
+        c.onchange = () => st.say({ t: "plugin", id: p.id, on: c.checked });
+        const row = el("label", { className: "row" }, label(name(p.name), name(p.about)), c);
+        if (p.state) row.firstChild.append(el("small", { role: "status" }, w[p.state]));
+        else if (p.update) row.insertBefore(btn(w.update, e => {
+          e.preventDefault();
+          st.say({ t: "plugin", id: p.id, on: true });
+        }), c);
+        return row;
+      });
+      return [head(w.plugins, el("span", { className: "quiet" }, w.on + " " + state.plugins.filter(p => p.on).length)), rows.length ? rows : w.none];
+    },
+    alerts(w) {
+      const off = !state.notify, clock = key => {
+        const i = el("input", { type: "time", className: "txt", value: time(state[key]), required: true, ariaLabel: w.hours2 });
+        i.onchange = () => i.value && send(key, i.value.split(":").reduce((h, m) => h * 60 + +m, 0));
+        return i;
+      };
+      const blocked = state.notify && !state.allowed && el("div", { className: "row" }, btn(w.blocked, () => send("windows", true)));
+      // "until 14:30" is not something you pick, it's what you picked
+      const modes = [["off", w.off], state.quiet === "until" && ["until", w.until + " " + time(state.until)], ["hour", w.hour], ["morning", w.morning], ["hours", w.hours]].filter(Boolean);
+      return [head(w.alerts), blocked || null, check("notify", w.notify), check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
+        pick(w.quiet, w.quiet2, state.quiet, modes, v => v !== "until" && send("quiet", v)),
+        state.quiet === "hours" && el("div", { className: "row" }, label(w.hours, w.hours2), clock("from"), "—", clock("to"))];
+    },
+  };
+
+  const visit = p => {
+    toggle(false);
+    window.__go(p);
+  };
+  async function logout() {
+    // your profile shouldn't keep playing a song after you left
+    await st.calm?.();
+    await fetch("/api/v1/auth/logout", { method: "POST", credentials: "same-origin", headers: { "X-SpaceTen-Request": "1" } }).catch(() => {});
+    location.assign("/login");
+  }
+
+  // ---- themes people send each other: a name and eight colors, or our json file
+  const fresh = () => "my-" + Date.now().toString(36);
+  function parse(s) {
+    const hex = /^#[0-9a-f]{6}$/i;
+    try {
+      const v = JSON.parse(s), c = KEYS.map(k => v[k]);
+      if (c.every(x => hex.test(x))) return { name: name(v.name), colors: c };
+    } catch {}
+    const c = s.match(/#[0-9a-f]{6}\b/gi) ?? [];
+    return c.length === 8 ? { name: s.slice(0, s.indexOf("#")), colors: c } : null;
+  }
+  function take(s) {
+    const t = parse(s);
+    note = t ? "" : words().badcode;
+    if (!t) return draw();
+    make({ id: fresh(), name: t.name.trim().slice(0, 40) || words().shared, colors: t.colors.map(c => c.toLowerCase()) });
+  }
+
+  // ---- editor. sits on the side, the rest of the window shows what you're doing
+  function make(t) {
+    draft = t;
+    toggle(false);
+    document.documentElement.toggleAttribute("data-spaceten-edit", true);
+    sketch();
+    edit.hidden = false;
+    attempt();
+    edit.querySelector("input").focus();
+  }
+  function done(what) {
+    if (what === "save") {
+      draft.name = draft.name.trim() || words().my;
+      st.say({ t: "theme", do: "save", theme: { id: draft.id, name: draft.name, ...palette(draft.colors) } });
+    } else st.say({ t: "theme", do: "cancel" });
+    draft = null;
+    edit.hidden = true;
+    document.documentElement.removeAttribute("data-spaceten-edit");
+    tab = "themes";
+    toggle(true);
+  }
+  let later = 0;
+  function attempt() {
+    clearTimeout(later);
+    // repainting the whole site on every pixel of the color picker is a bit much
+    later = setTimeout(() => {
+      if (!draft) return;
+      const p = palette(draft.colors);
+      st.theme(p);
+      st.say({ t: "theme", do: "try", theme: { id: draft.id, name: draft.name.trim() || "?", ...p } });
+    }, 70);
+  }
+  function sketch() {
+    const w = words(), c = draft.colors;
+    const verdict = el("p", { role: "status" }), judge = () => {
+      const on = i => Math.min(contrast(c[i], c[0]), contrast(c[i], c[1]));
+      verdict.textContent = on(4) < 4.5 ? w.badtext : on(5) < 3 ? w.badmuted : on(7) < 3 ? w.badlink : w.fine;
+    };
+    const title = el("input", { className: "txt", value: draft.name, maxLength: 40, ariaLabel: w.name, spellcheck: false });
+    title.oninput = () => { draft.name = title.value; };
+    const rows = w.colors.map((n, i) => {
+      const code = el("code", {}, c[i]), pick = el("input", { type: "color", value: c[i], ariaLabel: n });
+      pick.oninput = () => {
+        c[i] = code.textContent = pick.value;
+        colors();
+        judge();
+        attempt();
+      };
+      return el("label", { className: "c" }, el("span", {}, n), code, pick);
+    });
+    const copy = btn(w.copy, async () => {
+      await navigator.clipboard.writeText([draft.name.trim() || w.my, ...c].join(" "));
+      copy.textContent = w.copied;
+    });
+    judge();
+    colors();
+    edit.replaceChildren(el("div", { className: "in" }, el("h1", {}, w.own), title, rows, verdict, copy), el("footer", {}, btn(w.save, () => done("save"), ""), btn(w.cancel, () => done(), "quiet")));
+    edit.setAttribute("aria-label", w.own);
+  }
+
+  // ---- drawing
+  let stale = false;
+  function draw() {
+    if (!state || !set) return;
+    const w = words(), busy = root.activeElement;
+    // don't pull the field from under your fingers
+    if (open && set.contains(busy) && busy.matches("select,input.txt")) {
+      stale = true;
+      return;
+    }
+    stale = false;
+    const at = set.querySelector(".body"), scroll = at?.dataset.tab === tab ? at.scrollTop : 0;
+    const spot = [...set.querySelectorAll("button,input,select")].indexOf(busy);
+    const tabs = el("div", { className: "tabs", role: "tablist" }, TABS.map(t => {
+      const b = btn(w[t], () => {
+        [tab, note, sure] = [t, "", ""];
+        draw();
+      }, "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(t === tab));
+      return b;
+    }), el("div", { className: "ver" }, state.update ? w[state.update] : ["themes", "plugins"].includes(tab) ? state.github ? w.github : w.inside : "", el("div", {}, state.version)));
+    const body = el("div", { className: "body", role: "tabpanel" }, pages[tab](w));
+    body.dataset.tab = tab;
+    set.replaceChildren(tabs, body);
+    body.scrollTop = scroll;
+    // redrawing throws away focus, so put it back
+    if (spot >= 0) set.querySelectorAll("button,input,select")[spot]?.focus({ preventScroll: true });
+    set.setAttribute("aria-label", w.title);
   }
 
   function toggle(on = !open) {
-    if (!box) return;
+    if (!set || (draft && on)) return;
     open = on;
-    if (on) st.say({ t: "panel" });
-    box.classList.toggle("on", on);
-    tab.hidden = on;
-    veil.hidden = !on;
-    if (on) setTimeout(() => box.querySelector("header button")?.focus({ preventScroll: true }), 170);
+    set.hidden = !on;
+    // tab shouldn't wander off into the site behind
+    document.body.inert = on;
+    document.documentElement.toggleAttribute("data-spaceten-set", on);
+    if (on) {
+      st.say({ t: "panel" });
+      draw();
+      set.focus({ preventScroll: true });
+    } else [note, sure] = ["", ""];
+    st.say({ t: "view", open: on });
   }
 
   // the app sends this every time something changes
   st.state = s => {
     state = s;
-    if (!box) return;
+    if (!set) return;
+    // the page reloaded while you were making a theme
+    if (s.draft && !draft && !edit.childElementCount) return make({ id: s.draft.id, name: s.draft.name, colors: KEYS.map(k => s.draft[k]) });
     colors();
-    draw();
+    if (open) draw();
   };
   st.open = () => toggle(true);
+  st.close = () => toggle(false);
+  st.toggle = () => toggle();
+
+  // search lives on its own page, just bring you there and put the cursor in
+  st.find = async () => {
+    if (!st.site) return;
+    toggle(false);
+    if (!/^\/search/.test(location.pathname)) window.__go("/search");
+    for (let i = 0; i < 40; i++) {
+      const q = document.querySelector("main input[name=q]");
+      if (q && /^\/search/.test(location.pathname)) return q.focus(), q.select();
+      await new Promise(r => setTimeout(r, 50));
+    }
+  };
 
   function build() {
     const host = document.createElement("spaceten-settings");
@@ -160,25 +436,26 @@ output{width:30px;text-align:right;color:var(--muted);font-variant-numeric:tabul
     const s = new CSSStyleSheet();
     s.replaceSync(CSS);
     root.adoptedStyleSheets = [s];
-    box = el("aside", { role: "dialog" });
-    tab = el("button", { id: "tab" });
-    tab.onclick = () => toggle(true);
-    // catches clicks outside, so closing the panel doesn't also press whatever was under it
-    veil = el("div", { id: "veil", hidden: true });
-    veil.onclick = () => toggle(false);
-    root.append(tab, veil, box);
+    set = el("div", { id: "set", role: "dialog", hidden: true, tabIndex: -1 });
+    edit = el("div", { id: "edit", role: "dialog", hidden: true });
+    root.append(set, edit);
     document.documentElement.append(host);
-    colors();
-    draw();
+    set.addEventListener("focusout", () => setTimeout(() => { if (stale && open) draw(); }));
     // typing in here is none of the site's business
-    for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, e => e.key === "Escape" && t === "keydown" ? toggle(false) : e.stopPropagation());
-    addEventListener("keydown", e => {
-      if (e.ctrlKey && !e.altKey && e.code === "Comma") {
-        e.preventDefault();
-        toggle();
-      } else if (e.key === "Escape" && open) toggle(false);
-    }, true);
+    for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, e => {
+      if (e.key !== "Escape") return e.stopPropagation();
+      if (t === "keydown") draft ? done() : toggle(false);
+    });
+    if (state) st.state(state);
     st.say({ t: "panel" });
   }
+  addEventListener("keydown", e => {
+    if (!e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (e.code === "Comma") toggle();
+    else if (e.code === "KeyK" && st.site) st.find();
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
   document.readyState === "loading" ? addEventListener("DOMContentLoaded", build) : build();
 })();

@@ -1,0 +1,1016 @@
+//! the panel on the left: sections, who wrote, the player, you. drawn by hand with direct2d, the web engine has nothing to do with it,
+//! so it's there even when the site is down
+
+use crate::media::Track;
+use crate::pic::Pic;
+use crate::{tell, win, Msg, ID};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::time::Instant;
+use windows::core::{w, Interface, Result, HSTRING, PCWSTR, PWSTR};
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Direct2D::Common::*;
+use windows::Win32::Graphics::Direct2D::*;
+use windows::Win32::Graphics::DirectWrite::*;
+use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
+use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, InvalidateRect, HDC, PAINTSTRUCT};
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::Controls::*;
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::Input::KeyboardAndMouse::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+pub const WIDE: f32 = 220.0;
+pub const SLIM: f32 = 56.0;
+
+/// what you clicked
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Item {
+    News,
+    Search,
+    Nav(usize),
+    More,
+    Cover,
+    Prev,
+    Play,
+    Next,
+    Seek,
+    Me,
+    Gear,
+}
+
+/// what the app should do about it
+#[derive(Debug)]
+pub enum Act {
+    Go(String),
+    Search,
+    Settings,
+    More,
+    Toggle,
+    Next,
+    Prev,
+    Seek(f64),
+    /// tab went past the last item, the page is next
+    Leave,
+}
+
+/// section: icon, russian, english, address. the first four are always there, the rest hide under "more"
+const NAV: [(&str, &str, &str, &str); 9] = [
+    ("M3 8.5 9 3.5l6 5V15h-4v-4H7v4H3z", "домой", "home", "/home"),
+    ("M2.5 3.5h13v9H8l-3.5 3v-3h-2z", "сообщения", "messages", "/messenger"),
+    ("M4.5 12V8a4.5 4.5 0 0 1 9 0v4l1.5 1.5H3zM7.5 15.5h3", "активность", "activity", "/activity"),
+    ("M6.5 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM2 15v-1.5A3 3 0 0 1 5 10.5h3a3 3 0 0 1 3 3V15M12 4a2.3 2.3 0 0 1 0 4.4M13.5 10.8A3 3 0 0 1 16 13.6V15", "люди", "people", "/browse"),
+    ("M3.5 14.5 4 11.5 12 3.5 14.5 6 6.5 14zM10.5 5 13 7.5", "блог", "blog", "/blog"),
+    ("M3 7v4h2.5L13 14.5v-11L5.5 7zM6 11l1 4", "бюллетени", "bulletins", "/bulletins"),
+    ("M3 4.5h12M3 9h12M3 13.5h7", "форум", "forum", "/forum"),
+    ("M3 3.5h12v11H3zM3 7h12M7.5 7v7.5", "лейауты", "layouts", "/layouts"),
+    ("M9 3l1.8 4 4.2.4-3.2 2.8 1 4.3L9 12.2 5.2 14.5l1-4.3L3 7.4 7.2 7z", "избранное", "favs", "/favs"),
+];
+const MAIN: usize = 4;
+const DOWN: &str = "M5 7l4 4 4-4";
+const UP: &str = "M5 11l4-4 4 4";
+const FIND: &str = "M8 13A5 5 0 1 0 8 3a5 5 0 0 0 0 10zM11.7 11.7 15.5 15.5";
+const GEAR: &str = "M3 5h7M14 5h1M3 13h1M8 13h7M10 3.2h4v3.6h-4zM4 11.2h4v3.6H4z";
+const FACE: &str = "M9 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 15.5a5.5 4 0 0 1 11 0";
+const NOTE: &str = "M6.5 13.5V4.5l7-1.5v9M6.5 13.5a2 1.6 0 1 1-4 0 2 1.6 0 0 1 4 0zM13.5 12a2 1.6 0 1 1-4 0 2 1.6 0 0 1 4 0z";
+const PREV: &str = "M2 2h2v10H2zM12 2v10L5 7z";
+const NEXT: &str = "M10 2h2v10h-2zM2 2v10l7-5z";
+const PLAY: &str = "M3 1.5v11L12 7z";
+const PAUSE: &str = "M3 2h3v10H3zM8 2h3v10H8z";
+
+pub type Rgb = [f32; 3];
+
+/// "#rrggbb" or black
+pub fn rgb(s: &str) -> Rgb {
+    let n = s.get(1..).and_then(|s| u32::from_str_radix(s, 16).ok()).unwrap_or(0);
+    [n >> 16, n >> 8, n].map(|v| (v & 255) as f32 / 255.0)
+}
+
+fn mix(a: Rgb, b: Rgb, k: f32) -> Rgb {
+    [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * k)
+}
+
+fn lum(c: Rgb) -> f32 {
+    let [r, g, b] = c.map(|v| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) });
+    r * 0.2126 + g * 0.7152 + b * 0.0722
+}
+
+fn contrast(a: Rgb, b: Rgb) -> f32 {
+    let (a, b) = (lum(a), lum(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+#[derive(Clone)]
+pub struct Person {
+    pub name: String,
+    pub path: String,
+    pub pic: Option<Pic>,
+}
+
+/// everything the panel knows
+pub struct Data {
+    /// theme colors: bg, card, raised, line, text, muted, accent, link
+    pub colors: [Rgb; 8],
+    /// the "who wrote" row on top
+    pub news: bool,
+    /// paint the player with the cover's color
+    pub tint: bool,
+    pub more: bool,
+    pub settings: bool,
+    pub at: String,
+    pub messages: u64,
+    pub other: u64,
+    pub who: Vec<Person>,
+    /// how many chats have something new, could be more than we have faces for
+    pub chats: u64,
+    pub me: Option<Person>,
+    pub mood: String,
+    pub track: Option<Track>,
+}
+
+impl Default for Data {
+    fn default() -> Self {
+        Data { colors: [[0.0; 3]; 8], news: true, tint: true, more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None }
+    }
+}
+
+impl Data {
+    fn bg(&self) -> Rgb {
+        self.colors[0]
+    }
+
+    fn dark(&self) -> bool {
+        lum(self.bg()) < 0.2
+    }
+
+    /// the cover's color, or just the theme's one
+    fn tone(&self) -> Rgb {
+        let cover = self.track.as_ref().filter(|_| self.tint).and_then(|t| t.color);
+        cover.map_or(self.colors[6], |c| c.map(|v| v as f32 / 255.0))
+    }
+
+    /// which section is open
+    fn section(&self) -> Option<usize> {
+        let at = self.at.split(['?', '#']).next().unwrap_or("");
+        if self.settings {
+            return None;
+        }
+        NAV.iter().position(|n| at == n.3 || at.strip_prefix(n.3).is_some_and(|r| r.starts_with('/'))).or((at == "/").then_some(0))
+    }
+
+    fn count(&self, i: usize) -> u64 {
+        match i {
+            1 => self.messages,
+            2 => self.other,
+            _ => 0,
+        }
+    }
+
+    fn wrote(&self) -> (String, String) {
+        let names: Vec<&str> = self.who.iter().map(|p| p.name.as_str()).collect();
+        let rest = self.chats.saturating_sub(2);
+        let who = match names[..] {
+            [] => String::new(),
+            [a] => a.into(),
+            [a, b, ..] if rest == 0 => format!("{a} {} {b}", tr!("и", "and")),
+            [a, b, ..] => format!("{a}, {b} {} {rest}", tr!("и ещё", "and")),
+        };
+        (who, if self.chats > 1 { tr!("написали тебе", "wrote to you") } else { tr!("новое сообщение", "new message") }.into())
+    }
+}
+
+fn clock(s: f64) -> String {
+    let s = s.max(0.0) as u64;
+    if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
+}
+
+fn r(x: f32, y: f32, w: f32, h: f32) -> D2D_RECT_F {
+    D2D_RECT_F { left: x, top: y, right: x + w, bottom: y + h }
+}
+
+fn p(x: f32, y: f32) -> D2D_POINT_2F {
+    D2D_POINT_2F { x, y }
+}
+
+/// svg path to a list of letters and numbers
+fn words(d: &str) -> Vec<String> {
+    let mut words: Vec<String> = vec![];
+    let mut num = false;
+    for c in d.chars() {
+        if c.is_ascii_alphabetic() {
+            words.push(c.into());
+            num = false;
+        } else if c == ' ' {
+            num = false;
+        } else {
+            // ".4.4" is two numbers, and so is "1-2"
+            if !num || c == '-' || (c == '.' && words.last().is_some_and(|w| w.contains('.'))) {
+                words.push(String::new());
+            }
+            words.last_mut().unwrap().push(c);
+            num = true;
+        }
+    }
+    words
+}
+
+/// svg path to a direct2d shape. knows only what our icons use
+fn shape(f: &ID2D1Factory, d: &str) -> Result<ID2D1PathGeometry> {
+    let words = words(d);
+    unsafe {
+        let g = f.CreatePathGeometry()?;
+        let s = g.Open()?;
+        let (mut i, mut cmd, mut open) = (0, ' ', false);
+        let (mut x, mut y, mut sx, mut sy) = (0f32, 0f32, 0f32, 0f32);
+        while i < words.len() {
+            if words[i].as_bytes()[0].is_ascii_alphabetic() {
+                cmd = words[i].as_bytes()[0] as char;
+                i += 1;
+            } else if cmd == 'M' {
+                cmd = 'L';
+            }
+            let mut n = || {
+                i += 1;
+                words.get(i - 1).and_then(|w| w.parse::<f32>().ok()).unwrap_or(0.0)
+            };
+            let (ox, oy) = if cmd.is_ascii_lowercase() { (x, y) } else { (0.0, 0.0) };
+            match cmd.to_ascii_uppercase() {
+                'M' => {
+                    if open {
+                        s.EndFigure(D2D1_FIGURE_END_OPEN);
+                    }
+                    (x, y) = (ox + n(), oy + n());
+                    (sx, sy, open) = (x, y, true);
+                    s.BeginFigure(p(x, y), D2D1_FIGURE_BEGIN_FILLED);
+                    continue;
+                }
+                'L' => (x, y) = (ox + n(), oy + n()),
+                'H' => x = ox + n(),
+                'V' => y = oy + n(),
+                'A' => {
+                    let (rx, ry, turn, big, sweep) = (n(), n(), n(), n(), n());
+                    (x, y) = (ox + n(), oy + n());
+                    s.AddArc(&D2D1_ARC_SEGMENT {
+                        point: p(x, y),
+                        size: D2D_SIZE_F { width: rx, height: ry },
+                        rotationAngle: turn,
+                        sweepDirection: if sweep > 0.0 { D2D1_SWEEP_DIRECTION_CLOCKWISE } else { D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE },
+                        arcSize: if big > 0.0 { D2D1_ARC_SIZE_LARGE } else { D2D1_ARC_SIZE_SMALL },
+                    });
+                    continue;
+                }
+                _ => {
+                    if open {
+                        s.EndFigure(D2D1_FIGURE_END_CLOSED);
+                    }
+                    (x, y, open) = (sx, sy, false);
+                    continue;
+                }
+            }
+            s.AddLine(p(x, y));
+        }
+        if open {
+            s.EndFigure(D2D1_FIGURE_END_OPEN);
+        }
+        s.Close()?;
+        Ok(g)
+    }
+}
+
+/// things that don't depend on the window
+struct Tools {
+    d2d: ID2D1Factory,
+    /// normal, bold, small
+    fonts: [IDWriteTextFormat; 3],
+    stroke: ID2D1StrokeStyle,
+    shapes: HashMap<&'static str, ID2D1PathGeometry>,
+}
+
+impl Tools {
+    fn new() -> Result<Tools> {
+        unsafe {
+            let d2d: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
+            let dw: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
+            let font = |weight, size| -> Result<IDWriteTextFormat> {
+                // same font the site uses, so the two look like one thing
+                let f = dw.CreateTextFormat(w!("Verdana"), None, weight, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, w!(""))?;
+                f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+                f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+                let dots = dw.CreateEllipsisTrimmingSign(&f)?;
+                f.SetTrimming(&DWRITE_TRIMMING { granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER, delimiter: 0, delimiterCount: 0 }, &dots)?;
+                Ok(f)
+            };
+            let fonts = [font(DWRITE_FONT_WEIGHT_NORMAL, 12.0)?, font(DWRITE_FONT_WEIGHT_BOLD, 12.0)?, font(DWRITE_FONT_WEIGHT_NORMAL, 11.0)?];
+            let round = D2D1_STROKE_STYLE_PROPERTIES { startCap: D2D1_CAP_STYLE_ROUND, endCap: D2D1_CAP_STYLE_ROUND, dashCap: D2D1_CAP_STYLE_ROUND, lineJoin: D2D1_LINE_JOIN_ROUND, miterLimit: 10.0, dashStyle: D2D1_DASH_STYLE_SOLID, dashOffset: 0.0 };
+            let stroke = d2d.CreateStrokeStyle(&round, None)?;
+            let mut shapes = HashMap::new();
+            for d in NAV.iter().map(|n| n.0).chain([DOWN, UP, FIND, GEAR, FACE, NOTE, PREV, NEXT, PLAY, PAUSE]) {
+                shapes.insert(d, shape(&d2d, d)?);
+            }
+            Ok(Tools { d2d, fonts, stroke, shapes })
+        }
+    }
+}
+
+/// where the mouse is and what moves
+#[derive(Default)]
+struct Feel {
+    hover: Option<Item>,
+    since: Option<Instant>,
+    down: Option<Item>,
+    /// picked with the keyboard
+    key: Option<Item>,
+    /// dragging the slider, 0 to 1
+    drag: Option<f32>,
+    scroll: f32,
+    /// the last color of the player, to slide from it to the new one
+    tone: Option<(Rgb, Rgb, Instant)>,
+}
+
+type Hits = Vec<(D2D_RECT_F, Item, String)>;
+
+/// one frame. draws and remembers what's where, so clicks land on what you see
+struct Pen<'a> {
+    t: &'a ID2D1RenderTarget,
+    tools: &'a Tools,
+    brush: ID2D1SolidColorBrush,
+    hits: Hits,
+}
+
+const LEFT: DWRITE_TEXT_ALIGNMENT = DWRITE_TEXT_ALIGNMENT_LEADING;
+const RIGHT: DWRITE_TEXT_ALIGNMENT = DWRITE_TEXT_ALIGNMENT_TRAILING;
+const CENTER: DWRITE_TEXT_ALIGNMENT = DWRITE_TEXT_ALIGNMENT_CENTER;
+
+impl Pen<'_> {
+    fn ink(&self, c: Rgb) -> &ID2D1SolidColorBrush {
+        unsafe { self.brush.SetColor(&D2D1_COLOR_F { r: c[0], g: c[1], b: c[2], a: 1.0 }) };
+        &self.brush
+    }
+
+    fn fill(&self, b: D2D_RECT_F, c: Rgb) {
+        unsafe { self.t.FillRectangle(&b, self.ink(c)) };
+    }
+
+    fn text(&self, s: &str, b: D2D_RECT_F, font: usize, c: Rgb, side: DWRITE_TEXT_ALIGNMENT) {
+        let s: Vec<u16> = s.encode_utf16().collect();
+        let f = &self.tools.fonts[font];
+        unsafe {
+            let _ = f.SetTextAlignment(side);
+            self.t.DrawText(&s, f, &b, self.ink(c), D2D1_DRAW_TEXT_OPTIONS_CLIP | D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, DWRITE_MEASURING_MODE_NATURAL);
+        }
+    }
+
+    fn icon(&self, d: &str, x: f32, y: f32, c: Rgb, solid: bool) {
+        let Some(g) = self.tools.shapes.get(d) else { return };
+        unsafe {
+            let mut m = windows::Foundation::Numerics::Matrix3x2::identity();
+            (m.M31, m.M32) = (x, y);
+            self.t.SetTransform(&m);
+            if solid {
+                self.t.FillGeometry(g, self.ink(c), None);
+            } else {
+                self.t.DrawGeometry(g, self.ink(c), 1.5, &self.tools.stroke);
+            }
+            self.t.SetTransform(&windows::Foundation::Numerics::Matrix3x2::identity());
+        }
+    }
+
+    fn pic(&self, pic: Option<&Pic>, none: &str, b: D2D_RECT_F, back: Rgb, c: Rgb) {
+        let img = pic.and_then(|p| unsafe {
+            let f = D2D1_BITMAP_PROPERTIES { pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED }, dpiX: 96.0, dpiY: 96.0 };
+            self.t.CreateBitmap(D2D_SIZE_U { width: p.n, height: p.n }, Some(p.px.as_ptr() as _), p.n * 4, &f).ok()
+        });
+        self.fill(b, back);
+        match img {
+            Some(i) => unsafe { self.t.DrawBitmap(&i, Some(&b), 1.0, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None) },
+            None => self.icon(none, (b.left + b.right) / 2.0 - 9.0, (b.top + b.bottom) / 2.0 - 9.0, c, false),
+        }
+    }
+
+    fn spot(&mut self, b: D2D_RECT_F, i: Item, tip: impl Into<String>) {
+        self.hits.push((b, i, tip.into()));
+    }
+}
+
+fn ease(k: f32) -> f32 {
+    1.0 - (1.0 - k.clamp(0.0, 1.0)).powi(3)
+}
+
+fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
+    let [bg, card, raised, line, text, muted, _, link] = d.colors;
+    let wide = w > 100.0;
+    let pad = if wide { 16.0 } else { 19.0 };
+    let glow = f.since.map_or(1.0, |t| ease(t.elapsed().as_secs_f32() / 0.14));
+    let (over, key) = (f.hover, f.key);
+    let hot = |i: Item| if over == Some(i) { glow } else if key == Some(i) { 1.0 } else { 0.0 };
+    pen.fill(r(0.0, 0.0, w, h), bg);
+
+    // the bottom first: whatever's left goes to the sections
+    let to = d.tone();
+    let (a, b, t) = *f.tone.get_or_insert((to, to, Instant::now()));
+    let now = mix(a, b, ease(t.elapsed().as_secs_f32() / 0.35));
+    if b != to {
+        f.tone = Some((now, to, Instant::now()));
+    }
+    let playing = d.track.is_some();
+    let (low, edge) = if playing { (mix(bg, now, if d.dark() { 0.17 } else { 0.22 }), mix(bg, now, if d.dark() { 0.38 } else { 0.46 })) } else { (bg, raised) };
+    // whatever the cover is, you should still see the slider
+    let mut bar = now;
+    for _ in 0..12 {
+        if contrast(bar, low) >= 3.0 {
+            break;
+        }
+        bar = mix(bar, text, 0.15);
+    }
+    let me = if wide { 52.0 } else { 96.0 };
+    let deck = if !playing { 0.0 } else if wide { 114.0 } else { 88.0 };
+    let top = h - me - deck;
+
+    // who wrote
+    let mut y = 0.0;
+    if d.news && !d.who.is_empty() {
+        let b = r(0.0, 0.0, w, 60.0);
+        pen.fill(b, mix(bg, card, hot(Item::News)));
+        let (who, what) = d.wrote();
+        let x = if wide { 16.0 } else { 13.0 };
+        pen.pic(d.who[0].pic.as_ref(), FACE, r(x, 15.0, 30.0, 30.0), raised, muted);
+        let mut tx = 56.0;
+        if wide && d.who.len() > 1 {
+            pen.fill(r(x + 20.0, 15.0, 2.0, 30.0), bg);
+            pen.pic(d.who[1].pic.as_ref(), FACE, r(x + 22.0, 15.0, 30.0, 30.0), raised, muted);
+            tx += 22.0;
+        }
+        if wide {
+            pen.text(&who, r(tx, 14.0, w - tx - 10.0, 16.0), 1, text, LEFT);
+            pen.text(&what, r(tx, 31.0, w - tx - 10.0, 16.0), 2, muted, LEFT);
+        }
+        pen.spot(b, Item::News, format!("{who}\n{what}"));
+        y = 60.0;
+    }
+
+    let find = mix(muted, text, hot(Item::Search));
+    pen.icon(FIND, pad, y + 13.0, find, false);
+    if wide {
+        pen.text(tr!("поиск людей", "find people"), r(46.0, y, w - 100.0, 44.0), 0, find, LEFT);
+        pen.text("ctrl+k", r(w - 66.0, y, 50.0, 44.0), 2, muted, RIGHT);
+    }
+    pen.spot(r(0.0, y, w, 44.0), Item::Search, if wide { "" } else { tr!("поиск людей", "find people") });
+    y += 44.0;
+    pen.fill(r(0.0, y, w, 1.0), line);
+
+    // sections. they scroll if the window is tiny
+    let (from, room) = (y + 1.0, (top - y - 1.0).max(0.0));
+    let shown = if d.more { NAV.len() } else { MAIN };
+    let tall = 8.0 + (shown + 1) as f32 * 36.0;
+    f.scroll = f.scroll.clamp(0.0, (tall - room).max(0.0));
+    // walking down with the keyboard brings the row along
+    if let Some(n) = match key {
+        Some(Item::Nav(n)) => Some(if n < MAIN { n } else { n + 1 }),
+        Some(Item::More) => Some(MAIN),
+        _ => None,
+    } {
+        let at = 4.0 + n as f32 * 36.0;
+        f.scroll = f.scroll.clamp((at + 36.0 - room).max(0.0), at.max((at + 36.0 - room).max(0.0)));
+    }
+    let here = d.section();
+    unsafe { pen.t.PushAxisAlignedClip(&r(0.0, from, w, room), D2D1_ANTIALIAS_MODE_ALIASED) };
+    let mut y = from + 4.0 - f.scroll;
+    for i in (0..MAIN).map(Item::Nav).chain([Item::More]).chain((MAIN..shown).map(Item::Nav)) {
+        let k = hot(i);
+        let (icon, name, on, n) = match i {
+            Item::Nav(n) => (NAV[n].0, if win::en() { NAV[n].2 } else { NAV[n].1 }, here == Some(n), d.count(n)),
+            _ if d.more => (UP, tr!("свернуть", "less"), false, 0),
+            // a section from the hidden part is open, keep a hint
+            _ => (DOWN, tr!("ещё", "more"), here.is_some_and(|n| n >= MAIN), 0),
+        };
+        pen.fill(r(0.0, y, w, 36.0), if on { raised } else { mix(bg, card, k) });
+        pen.icon(icon, pad + if wide { k * 2.0 } else { 0.0 }, y + 9.0, if on { link } else { muted }, false);
+        if wide {
+            pen.text(name, r(46.0, y, w - 96.0, 36.0), on as usize, if i == Item::More && !on { muted } else { text }, LEFT);
+            if n > 0 {
+                pen.text(&n.min(999).to_string(), r(w - 60.0, y, 44.0, 36.0), 1, link, RIGHT);
+            }
+        } else if n > 0 {
+            pen.text(&n.min(99).to_string(), r(30.0, y + 1.0, 26.0, 14.0), 2, link, CENTER);
+        }
+        // keyboard needs the ones you can't see too, the mouse doesn't
+        let seen = (y.max(from), (y + 36.0).min(from + room));
+        pen.spot(r(0.0, seen.0, w, (seen.1 - seen.0).max(0.0)), i, if wide { String::new() } else if n > 0 { format!("{name}: {n}") } else { name.into() });
+        y += 36.0;
+    }
+    unsafe { pen.t.PopAxisAlignedClip() };
+
+    // the player
+    pen.fill(r(0.0, top, w, deck + me), low);
+    if let Some(t) = &d.track {
+        let full = if t.artist.is_empty() { t.title.clone() } else { format!("{}\n{}", t.title, t.artist) };
+        let button = |pen: &mut Pen, i: Item, icon: &str, x: f32, y: f32, on: bool, tip: &str| {
+            if on {
+                pen.fill(r(x, y, 26.0, 26.0), mix(low, edge, hot(i)));
+                pen.spot(r(x, y, 26.0, 26.0), i, tip);
+            }
+            pen.icon(icon, x + 6.0, y + 6.0, mix(low, text, if on { 1.0 } else { 0.35 }), true);
+        };
+        let play = if t.playing { PAUSE } else { PLAY };
+        let word = if t.playing { tr!("пауза", "pause") } else { tr!("играть", "play") };
+        if wide {
+            pen.pic(t.cover.as_ref(), NOTE, r(16.0, top + 14.0, 48.0, 48.0), edge, text);
+            let dy = if t.artist.is_empty() { 9.0 } else { 0.0 };
+            pen.text(&t.title, r(74.0, top + 19.0 + dy, w - 90.0, 18.0), 1, text, LEFT);
+            pen.text(&t.artist, r(74.0, top + 38.0, w - 90.0, 16.0), 2, text, LEFT);
+            pen.spot(r(0.0, top + 8.0, w, 56.0), Item::Cover, full);
+            let at = f.drag.map_or(t.now(), |k| k as f64 * t.len);
+            let (x, y, long) = (16.0, top + 74.0, w - 32.0);
+            if t.len > 0.0 {
+                let k = (at / t.len) as f32 * long;
+                pen.fill(r(x, y, long, 3.0), edge);
+                pen.fill(r(x, y, k, 3.0), bar);
+                if t.seek {
+                    let up = if f.drag.is_some() { 1.0 } else { hot(Item::Seek) };
+                    pen.fill(r((x + k - 2.0).clamp(x, x + long - 4.0), y - 4.0 - up, 4.0, 11.0 + up * 2.0), bar);
+                    pen.spot(r(x - 6.0, y - 8.0, long + 12.0, 17.0), Item::Seek, "");
+                }
+                pen.text(&clock(at), r(x, y + 9.0, 60.0, 26.0), 2, text, LEFT);
+                pen.text(&clock(t.len), r(w - 76.0, y + 9.0, 60.0, 26.0), 2, text, RIGHT);
+            }
+            let (c, y) = (w / 2.0 - 13.0, top + 83.0);
+            button(pen, Item::Prev, PREV, c - 30.0, y, t.prev, tr!("назад", "previous"));
+            button(pen, Item::Play, play, c, y, true, word);
+            button(pen, Item::Next, NEXT, c + 30.0, y, t.next, tr!("вперёд", "next"));
+        } else {
+            pen.pic(t.cover.as_ref(), NOTE, r(8.0, top + 10.0, 40.0, 40.0), edge, text);
+            pen.spot(r(0.0, top + 4.0, w, 50.0), Item::Cover, full);
+            button(pen, Item::Play, play, 15.0, top + 56.0, true, word);
+        }
+    } else {
+        pen.fill(r(0.0, top, w, 1.0), line);
+    }
+
+    // you and the settings
+    let y = h - me;
+    let (gear, you) = if wide { (r(w - 48.0, y, 48.0, 52.0), r(0.0, y, w - 48.0, 52.0)) } else { (r(0.0, y, w, 48.0), r(0.0, y + 48.0, w, 48.0)) };
+    let k = if d.settings { 1.0 } else { hot(Item::Gear) };
+    // the line above stays visible
+    pen.fill(D2D_RECT_F { top: gear.top + if playing { 0.0 } else { 1.0 }, ..gear }, mix(low, edge, k));
+    pen.icon(GEAR, (gear.left + gear.right) / 2.0 - 9.0, (gear.top + gear.bottom) / 2.0 - 9.0, text, false);
+    let (name, sub) = match &d.me {
+        Some(p) => (p.name.as_str(), d.mood.as_str()),
+        None => (tr!("войти", "log in"), ""),
+    };
+    let x = if wide { 16.0 } else { 13.0 };
+    pen.pic(d.me.as_ref().and_then(|p| p.pic.as_ref()), FACE, r(x, you.top + 10.0, 30.0, 30.0), edge, text);
+    if wide {
+        let w = you.right - 60.0;
+        let c = mix(text, link, hot(Item::Me));
+        if sub.is_empty() {
+            pen.text(name, r(56.0, you.top, w, 51.0), 1, c, LEFT);
+        } else {
+            pen.text(name, r(56.0, you.top + 9.0, w, 17.0), 1, c, LEFT);
+            pen.text(sub, r(56.0, you.top + 26.0, w, 16.0), 2, mix(low, text, 0.8), LEFT);
+        }
+    }
+    let tip = if sub.is_empty() { name.to_string() } else { format!("{name}\n{sub}") };
+    pen.spot(you, Item::Me, tip);
+    pen.spot(gear, Item::Gear, tr!("настройки (ctrl+,)", "settings (ctrl+,)"));
+
+    // the line between us and the site
+    pen.fill(r(w - 1.0, 0.0, 1.0, if wide { top } else { h }), line);
+    // keyboard people need to see where they are
+    if let Some((b, ..)) = pen.hits.iter().find(|h| key == Some(h.1)) {
+        let b = D2D_RECT_F { left: b.left + 1.5, top: b.top + 1.5, right: b.right - 1.5, bottom: b.bottom - 1.5 };
+        unsafe { pen.t.DrawRectangle(&b, pen.ink(text), 1.0, None) };
+    }
+}
+
+fn frame(t: &ID2D1RenderTarget, tools: &Tools, d: &Data, f: &mut Feel, w: f32, h: f32) -> Result<Hits> {
+    unsafe {
+        let brush = t.CreateSolidColorBrush(&D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }, None)?;
+        let mut pen = Pen { t, tools, brush, hits: vec![] };
+        t.BeginDraw();
+        draw(&mut pen, d, f, w, h);
+        t.EndDraw(None, None)?;
+        Ok(pen.hits)
+    }
+}
+
+struct Side {
+    hwnd: HWND,
+    tip: HWND,
+    tools: Tools,
+    target: Option<ID2D1DCRenderTarget>,
+    data: Data,
+    feel: Feel,
+    hits: Hits,
+    /// windows reads the tooltip text whenever it wants, so keep it around
+    words: Vec<u16>,
+}
+
+thread_local!(static SIDE: RefCell<Option<Side>> = const { RefCell::new(None) });
+
+const MOVE: usize = 1;
+const SONG: usize = 2;
+
+impl Side {
+    fn size(&self) -> (i32, i32, f32) {
+        let mut b = RECT::default();
+        unsafe {
+            let _ = GetClientRect(self.hwnd, &mut b);
+            (b.right, b.bottom, GetDpiForWindow(self.hwnd).max(96) as f32 / 96.0)
+        }
+    }
+
+    fn again(&self) {
+        let _ = unsafe { InvalidateRect(self.hwnd, None, false) };
+    }
+
+    /// something's moving, redraw for a bit
+    fn stir(&self) {
+        unsafe { SetTimer(self.hwnd, MOVE, 15, None) };
+        self.again();
+    }
+
+    fn paint(&mut self, dc: HDC) -> Result<()> {
+        let (w, h, k) = self.size();
+        if w == 0 || h == 0 {
+            return Ok(());
+        }
+        unsafe {
+            let t = match &self.target {
+                Some(t) => t.clone(),
+                None => {
+                    // a strip this small doesn't need the video card. and without it there's nothing to break when the driver restarts
+                    let soft = D2D1_RENDER_TARGET_PROPERTIES {
+                        r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+                        pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_IGNORE },
+                        ..Default::default()
+                    };
+                    let t = self.tools.d2d.CreateDCRenderTarget(&soft)?;
+                    self.target = Some(t.clone());
+                    t
+                }
+            };
+            t.BindDC(dc, &RECT { left: 0, top: 0, right: w, bottom: h })?;
+            t.SetDpi(96.0 * k, 96.0 * k);
+            self.hits = frame(&t.cast()?, &self.tools, &self.data, &mut self.feel, w as f32 / k, h as f32 / k)?;
+        }
+        Ok(())
+    }
+
+    fn at(&self, l: LPARAM) -> (f32, f32) {
+        let k = self.size().2;
+        (l.0 as i16 as f32 / k, (l.0 >> 16) as i16 as f32 / k)
+    }
+
+    fn find(&self, x: f32, y: f32) -> Option<Item> {
+        self.hits.iter().rev().find(|(b, ..)| x >= b.left && x < b.right && y >= b.top && y < b.bottom).map(|h| h.1)
+    }
+
+    fn tool(&self) -> TTTOOLINFOW {
+        TTTOOLINFOW {
+            // without the last field, old versions of windows controls don't know it
+            cbSize: (std::mem::size_of::<TTTOOLINFOW>() - std::mem::size_of::<usize>()) as u32,
+            uFlags: TTF_IDISHWND | TTF_SUBCLASS,
+            hwnd: self.hwnd,
+            uId: self.hwnd.0 as usize,
+            lpszText: PWSTR(self.words.as_ptr() as _),
+            ..Default::default()
+        }
+    }
+
+    fn slide(&mut self, x: f32) {
+        let (w, _, k) = self.size();
+        self.feel.drag = Some(((x - 16.0) / (w as f32 / k - 32.0)).clamp(0.0, 1.0));
+        self.again();
+    }
+
+    fn press(&self, i: Item) -> Option<Act> {
+        Some(match i {
+            Item::News => Act::Go(match &self.data.who[..] {
+                [a] => a.path.clone(),
+                _ => "/messenger".into(),
+            }),
+            Item::Search => Act::Search,
+            Item::Nav(n) => Act::Go(NAV[n].3.into()),
+            Item::More => Act::More,
+            Item::Play => Act::Toggle,
+            Item::Next => Act::Next,
+            Item::Prev => Act::Prev,
+            Item::Me => Act::Go(self.data.me.as_ref().map_or("/login".into(), |p| p.path.clone())),
+            Item::Gear => Act::Settings,
+            Item::Cover | Item::Seek => return None,
+        })
+    }
+
+    /// arrows and enter. tab walks out to the page
+    fn key(&mut self, k: VIRTUAL_KEY) -> Option<Act> {
+        let list: Vec<Item> = self.hits.iter().map(|h| h.1).filter(|i| *i != Item::Cover).collect();
+        let n = list.iter().position(|i| self.feel.key == Some(*i));
+        let to = match k {
+            VK_DOWN => n.map_or(0, |n| (n + 1).min(list.len() - 1)),
+            VK_UP => n.map_or(0, |n| n.saturating_sub(1)),
+            VK_HOME => 0,
+            VK_END => list.len().saturating_sub(1),
+            VK_LEFT | VK_RIGHT if self.feel.key == Some(Item::Seek) => {
+                let t = self.data.track.as_mut()?;
+                let to = (t.now() + if k == VK_LEFT { -5.0 } else { 5.0 }).clamp(0.0, t.len);
+                t.jump(to);
+                self.again();
+                return Some(Act::Seek(to));
+            }
+            VK_RETURN | VK_SPACE => return self.feel.key.and_then(|i| self.press(i)),
+            VK_TAB | VK_ESCAPE => return Some(Act::Leave),
+            _ => return None,
+        };
+        self.feel.key = list.get(to).copied();
+        self.again();
+        None
+    }
+
+    /// only count seconds when there's something to count
+    fn song(&self) {
+        unsafe {
+            if self.data.track.as_ref().is_some_and(|t| t.playing && t.len > 0.0) {
+                SetTimer(self.hwnd, SONG, 1000, None);
+            } else {
+                let _ = KillTimer(self.hwnd, SONG);
+            }
+        }
+    }
+}
+
+/// runs f on the panel, but only if nobody else is in the middle of that. windows loves to call us from inside our own calls
+fn with<T>(f: impl FnOnce(&mut Side) -> T) -> Option<T> {
+    SIDE.with(|s| s.try_borrow_mut().ok()?.as_mut().map(f))
+}
+
+/// the mouse is over something else now
+fn hover(i: Option<Item>) {
+    let tip = with(|s| {
+        if s.feel.hover == i {
+            return None;
+        }
+        s.feel.hover = i;
+        s.feel.since = Some(Instant::now());
+        let tip = s.hits.iter().find(|h| Some(h.1) == i).map(|h| h.2.clone()).unwrap_or_default();
+        s.words = tip.encode_utf16().chain([0]).collect();
+        s.stir();
+        Some((s.tip, s.tool()))
+    });
+    if let Some((h, t)) = tip.flatten() {
+        unsafe {
+            SendMessageW(h, TTM_POP, WPARAM(0), LPARAM(0));
+            SendMessageW(h, TTM_UPDATETIPTEXTW, WPARAM(0), LPARAM(&t as *const _ as isize));
+        }
+    }
+}
+
+unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    match msg {
+        WM_PAINT | WM_PRINTCLIENT => {
+            let mut ps = PAINTSTRUCT::default();
+            let dc = if msg == WM_PAINT { BeginPaint(h, &mut ps) } else { HDC(wp.0 as _) };
+            with(|s| {
+                if s.paint(dc).is_err() {
+                    s.target = None;
+                    if let Err(e) = s.paint(dc) {
+                        win::log(&format!("panel: {e}"));
+                    }
+                }
+            });
+            if msg == WM_PAINT {
+                let _ = EndPaint(h, &ps);
+            }
+        }
+        WM_ERASEBKGND => return LRESULT(1),
+        WM_SIZE => drop(with(|s| s.again())),
+        WM_TIMER if wp.0 == MOVE => {
+            with(|s| {
+                let done = |t: Option<Instant>, ms| t.map_or(true, |t| t.elapsed().as_millis() > ms);
+                if done(s.feel.since, 160) && done(s.feel.tone.map(|t| t.2), 400) {
+                    let _ = KillTimer(h, MOVE);
+                }
+                s.again();
+            });
+        }
+        WM_TIMER if wp.0 == SONG => drop(with(|s| s.again())),
+        WM_MOUSEMOVE => {
+            let i = with(|s| {
+                let (x, y) = s.at(lp);
+                if s.feel.drag.is_some() {
+                    s.slide(x);
+                    return Some(Item::Seek);
+                }
+                s.find(x, y)
+            });
+            let _ = TrackMouseEvent(&mut TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 });
+            hover(i.flatten());
+        }
+        WM_MOUSELEAVE => hover(None),
+        WM_SETCURSOR if lp.0 as u32 & 0xffff == HTCLIENT => {
+            let hand = with(|s| s.feel.hover.is_some_and(|i| i != Item::Cover)).unwrap_or(false);
+            SetCursor(LoadCursorW(None, if hand { IDC_HAND } else { IDC_ARROW }).unwrap_or_default());
+            return LRESULT(1);
+        }
+        WM_LBUTTONDOWN => {
+            let grab = with(|s| {
+                let (x, y) = s.at(lp);
+                s.feel.down = s.find(x, y);
+                if s.feel.down == Some(Item::Seek) {
+                    s.slide(x);
+                }
+                s.feel.down.is_some()
+            });
+            if grab == Some(true) {
+                SetCapture(h);
+            }
+        }
+        WM_LBUTTONUP => {
+            let act = with(|s| {
+                let (x, y) = s.at(lp);
+                let was = s.feel.down.take();
+                if let Some(k) = s.feel.drag.take() {
+                    let t = s.data.track.as_mut()?;
+                    let to = k as f64 * t.len;
+                    t.jump(to);
+                    s.again();
+                    return Some(Act::Seek(to));
+                }
+                was.filter(|i| s.find(x, y) == Some(*i)).and_then(|i| s.press(i))
+            });
+            let _ = ReleaseCapture();
+            if let Some(a) = act.flatten() {
+                tell(Msg::Side(a));
+            }
+        }
+        WM_CAPTURECHANGED => {
+            with(|s| {
+                (s.feel.drag, s.feel.down) = (None, None);
+                s.again();
+            });
+        }
+        WM_MOUSEWHEEL => {
+            with(|s| {
+                s.feel.scroll -= (wp.0 >> 16) as i16 as f32 / 120.0 * 48.0;
+                s.again();
+            });
+        }
+        WM_SETFOCUS => {
+            with(|s| {
+                s.feel.key = s.hits.first().map(|h| h.1);
+                s.again();
+            });
+        }
+        WM_KILLFOCUS => {
+            with(|s| {
+                s.feel.key = None;
+                s.again();
+            });
+        }
+        WM_KEYDOWN => {
+            let k = VIRTUAL_KEY(wp.0 as u16);
+            let ctrl = GetKeyState(VK_CONTROL.0 as i32) < 0;
+            // the page's own hotkeys don't reach us here, so do them too
+            let act = match k {
+                VK_OEM_COMMA if ctrl => Some(Act::Settings),
+                VK_K if ctrl => Some(Act::Search),
+                _ => with(|s| s.key(k)).flatten(),
+            };
+            if let Some(a) = act {
+                tell(Msg::Side(a));
+            }
+        }
+        _ => return DefWindowProcW(h, msg, wp, lp),
+    }
+    LRESULT(0)
+}
+
+pub fn start(parent: isize) -> Result<()> {
+    unsafe {
+        let class = HSTRING::from(format!("{ID}-side"));
+        let inst: HINSTANCE = GetModuleHandleW(None)?.into();
+        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: PCWSTR(class.as_ptr()), ..Default::default() });
+        let hwnd = CreateWindowExW(Default::default(), &class, w!(""), WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP, 0, 0, 0, 0, HWND(parent as _), None, inst, None)?;
+        let tip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, None, WS_POPUP | WINDOW_STYLE(TTS_NOPREFIX | TTS_ALWAYSTIP), 0, 0, 0, 0, hwnd, None, inst, None).unwrap_or_default();
+        let s = Side { hwnd, tip, tools: Tools::new()?, target: None, data: Data::default(), feel: Feel::default(), hits: vec![], words: vec![0] };
+        SendMessageW(tip, TTM_ADDTOOLW, WPARAM(0), LPARAM(&s.tool() as *const _ as isize));
+        // lets a tip have more than one line
+        SendMessageW(tip, TTM_SETMAXTIPWIDTH, WPARAM(0), LPARAM(420));
+        SIDE.with(|x| *x.borrow_mut() = Some(s));
+        Ok(())
+    }
+}
+
+/// change something, the panel redraws itself
+pub fn edit(f: impl FnOnce(&mut Data)) {
+    with(|s| {
+        f(&mut s.data);
+        s.song();
+        s.stir();
+    });
+}
+
+/// give it its place in the window, in real pixels. zero width hides it
+pub fn place(w: i32, h: i32) {
+    let Some(hwnd) = with(|s| s.hwnd) else { return };
+    unsafe {
+        let _ = SetWindowPos(hwnd, None, 0, 0, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
+/// tab from the page lands here
+pub fn focus() {
+    if let Some(h) = with(|s| s.hwnd) {
+        let _ = unsafe { SetFocus(h) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pic;
+    use windows::Win32::Graphics::Imaging::*;
+    use windows::Win32::System::Com::*;
+
+    /// draws the panel into a png, no window needed. look at them in target/side
+    fn shot(name: &str, d: &Data, w: u32, h: u32, f: &mut Feel) -> Hits {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let wic: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER).unwrap();
+            let b = wic.CreateBitmap(w * 2, h * 2, &GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad).unwrap();
+            let tools = Tools::new().unwrap();
+            let t = tools.d2d.CreateWicBitmapRenderTarget(&b, &D2D1_RENDER_TARGET_PROPERTIES::default()).unwrap();
+            t.SetDpi(192.0, 192.0);
+            let hits = frame(&t, &tools, d, f, w as f32, h as f32).unwrap();
+            let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/side");
+            std::fs::create_dir_all(&dir).unwrap();
+            let s = wic.CreateStream().unwrap();
+            s.InitializeFromFilename(&HSTRING::from(dir.join(format!("{name}.png")).as_os_str()), GENERIC_WRITE.0).unwrap();
+            let e = wic.CreateEncoder(&GUID_ContainerFormatPng, std::ptr::null()).unwrap();
+            e.Initialize(&s, WICBitmapEncoderNoCache).unwrap();
+            let mut fr = None;
+            e.CreateNewFrame(&mut fr, std::ptr::null_mut()).unwrap();
+            let fr = fr.unwrap();
+            fr.Initialize(None).unwrap();
+            fr.WriteSource(&b, std::ptr::null()).unwrap();
+            fr.Commit().unwrap();
+            e.Commit().unwrap();
+            hits
+        }
+    }
+
+    fn themes() -> Vec<serde_json::Value> {
+        let v: serde_json::Value = serde_json::from_str(include_str!("../extras/index.json")).unwrap();
+        v["themes"].as_array().unwrap().clone()
+    }
+
+    fn data(theme: &str) -> Data {
+        let t = themes().into_iter().find(|t| t["id"] == theme).unwrap();
+        let face = pic::load(include_bytes!("../docs/icon.png"), false);
+        let p = |n: &str| Person { name: n.into(), path: format!("/{n}"), pic: face.clone() };
+        Data { colors: crate::extras::COLORS.map(|c| rgb(t[c].as_str().unwrap())), at: "/messenger/1".into(), messages: 3, other: 120, who: vec![p("marta"), p("lowtide")], chats: 2, me: Some(p("synth")), mood: "♪ band — a song with a really long name".into(), track: Some(Track::sample("a song with a really long name", "band", face.clone())), ..Default::default() }
+    }
+
+    #[test]
+    fn panel() {
+        // you can actually click it, not just walk to it with the keyboard
+        let has = |h: &Hits, i: Item| h.iter().any(|x| x.1 == i && x.0.bottom > x.0.top);
+        let h = shot("night", &data("night"), 220, 728, &mut Feel { hover: Some(Item::Nav(0)), ..Default::default() });
+        assert!([Item::News, Item::Search, Item::Nav(3), Item::More, Item::Seek, Item::Play, Item::Me, Item::Gear].iter().all(|i| has(&h, *i)));
+        assert!(!has(&h, Item::Nav(5)));
+        let h = shot("paper", &Data { more: true, at: "/forum".into(), track: None, ..data("paper") }, 220, 728, &mut Feel { key: Some(Item::Nav(1)), ..Default::default() });
+        assert!(has(&h, Item::Nav(8)) && !has(&h, Item::Play));
+        let h = shot("slim", &data("dark-blue"), 56, 728, &mut Feel::default());
+        assert!(has(&h, Item::Play) && !has(&h, Item::Seek));
+        // nobody's logged in
+        let h = shot("out", &Data { me: None, who: vec![], mood: String::new(), track: None, messages: 0, other: 0, at: "/".into(), settings: true, ..data("oled") }, 220, 480, &mut Feel::default());
+        assert!(!has(&h, Item::News));
+        // tiny window, everything open: sections scroll and never cover the player
+        let mut f = Feel { scroll: 9999.0, ..Default::default() };
+        let h = shot("tiny", &Data { more: true, ..data("dark-green") }, 220, 440, &mut f);
+        assert!(f.scroll > 0.0 && f.scroll < 400.0 && has(&h, Item::Nav(8)) && !has(&h, Item::Nav(0)));
+        let top = h.iter().find(|x| x.1 == Item::Cover).unwrap().0.top;
+        assert!(h.iter().filter(|x| matches!(x.1, Item::Nav(_)) && x.0.bottom > x.0.top).all(|x| x.0.bottom <= top));
+    }
+
+    #[test]
+    fn sections() {
+        let at = |s: &str| Data { at: s.into(), ..Default::default() }.section();
+        assert_eq!([at("/"), at("/messenger/ab?x=1"), at("/activity?category=friends"), at("/blogger"), at("/profile/x")], [Some(0), Some(1), Some(2), None, None]);
+        assert_eq!([clock(0.0), clock(97.9), clock(3700.0)], ["0:00", "1:37", "1:01:40"]);
+        assert_eq!(words("M6 1l1.8-.4.4z"), ["M", "6", "1", "l", "1.8", "-.4", ".4", "z"]);
+    }
+
+    /// text has to be readable on the player, whatever the cover and the theme are
+    #[test]
+    fn readable() {
+        for t in themes() {
+            let c = crate::extras::COLORS.map(|c| rgb(t[c].as_str().unwrap()));
+            let d = Data { colors: c, ..Default::default() };
+            for cover in [[255, 0, 0], [0, 255, 0], [255, 255, 0], [0, 0, 255], [20, 20, 60], [250, 240, 200]] {
+                let low = mix(d.bg(), cover.map(|v| v as f32 / 255.0), if d.dark() { 0.17 } else { 0.22 });
+                assert!(contrast(c[4], low) > 4.5, "{} {cover:?}", t["id"]);
+            }
+            assert!(contrast(c[5], c[0]) > 3.0, "{} muted", t["id"]);
+        }
+    }
+}
