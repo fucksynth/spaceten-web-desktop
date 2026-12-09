@@ -8,7 +8,7 @@
     ru: {
       title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
-      speak: "язык", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей",
+      speak: "язык", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
       player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в mood профиля", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний mood",
       how: "как писать", tint: "плеер в цвет обложки", from: "откуда брать", spotify: "spotify", yandex: "яндекс музыка", apple: "apple music и itunes", players: "другие плееры", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer и похожие",
@@ -30,7 +30,7 @@
     en: {
       title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
-      speak: "language", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray",
+      speak: "language", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
       player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your mood", mood2: "changes with the song. when you pause or quit, your old mood comes back",
       how: "how to write it", tint: "player takes the cover's color", from: "where to look", spotify: "spotify", yandex: "yandex music", apple: "apple music and itunes", players: "other players", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer and the like",
@@ -228,6 +228,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       return [head(w.general),
         pick(w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
         check("news", w.news, w.news2),
+        check("fresh", w.live, w.live2),
         pick(w.speak, "", state.speak, [["", w.system], ["ru", "русский"], ["en", "english"]], v => send("lang", v)),
         pick(w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
         slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), site || null];
@@ -461,6 +462,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     else if (m.do === "broken") say(m.text);
   };
   st.design = design;
+  // the page is a draft right now, nobody refreshes it under you
+  st.editing = () => !!pd;
 
   // a line at the bottom of the page, sometimes with buttons
   let hush = 0;

@@ -40,7 +40,7 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::{Fullscreen, Icon, Theme, Window, WindowBuilder};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::{AddScriptToExecuteOnDocumentCreatedCompletedHandler, ContainsFullScreenElementChangedEventHandler, MoveFocusRequestedEventHandler, NavigationCompletedEventHandler, ProcessFailedEventHandler};
+use webview2_com::{AddScriptToExecuteOnDocumentCreatedCompletedHandler, ContainsFullScreenElementChangedEventHandler, HistoryChangedEventHandler, MoveFocusRequestedEventHandler, NavigationCompletedEventHandler, ProcessFailedEventHandler};
 use windows::core::{Interface, HSTRING};
 use wry::http::Response;
 use wry::{MemoryUsageLevel, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
@@ -102,6 +102,10 @@ pub enum Msg {
     Reply(String, String, String),
     /// the theme editor said something
     Studio(String),
+    /// studio needs something from the site: number, path
+    Pull(u64, String),
+    /// a page can go back now, or forward: account, back, forward
+    History(String, bool, bool),
 }
 
 /// colors of our own pages: background, text, quiet text, links
@@ -242,10 +246,22 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
 
 /// the engine telling on itself: a page didn't open, or it crashed
 fn watch(view: &WebView, acct: &str) -> windows::core::Result<()> {
-    let (a, b) = (acct.to_string(), acct.to_string());
+    let (a, b, c) = (acct.to_string(), acct.to_string(), acct.to_string());
     unsafe {
         let core = view.controller().CoreWebView2()?;
         let mut token = Default::default();
+        core.add_HistoryChanged(
+            &HistoryChangedEventHandler::create(Box::new(move |core, _| {
+                let (mut back, mut forth) = (Default::default(), Default::default());
+                if let Some(core) = core {
+                    core.CanGoBack(&mut back)?;
+                    core.CanGoForward(&mut forth)?;
+                }
+                tell(Msg::History(c.clone(), back.as_bool(), forth.as_bool()));
+                Ok(())
+            })),
+            &mut token,
+        )?;
         core.add_NavigationCompleted(
             &NavigationCompletedEventHandler::create(Box::new(move |core, args| {
                 let (Some(core), Some(args)) = (core, args) else { return Ok(()) };
@@ -326,6 +342,9 @@ struct Tab {
     who: Vec<side::Person>,
     chats: u64,
     at: String,
+    /// somewhere to go back or forward to
+    back: bool,
+    forth: bool,
 }
 
 impl Tab {
@@ -333,7 +352,7 @@ impl Tab {
         let mut ctx = WebContext::new(Some(engine_dir(id)));
         let view = webview(&mut ctx, w, bg, rest(w, side_width(w, set)), id)?;
         let _ = view.zoom(set.zoom);
-        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), who: vec![], chats: 0, at: String::new() })
+        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), who: vec![], chats: 0, at: String::new(), back: false, forth: false })
     }
 }
 
@@ -524,6 +543,17 @@ impl App {
     }
 
     /// the page → the editor
+    /// studio asked for something from the site. the page of the account it works for fetches it
+    fn pull(&self, id: u64, path: &str) {
+        let k = studio::who().and_then(|w| self.tab(&w.acct)).unwrap_or(self.cur);
+        let v = &self.tabs[k].view;
+        // our own "opening" page can't, only the site
+        if !v.url().is_ok_and(|u| u.starts_with(SITE)) {
+            return studio::pulled(id, None);
+        }
+        let _ = v.evaluate_script(&format!("window.__st?.pull?__st.pull({id},{p}):window.ipc.postMessage(JSON.stringify({{t:'pulled',id:{id},ok:false,status:-1}}))", p = json!(path)));
+    }
+
     fn pane_call(&self, js: &str) {
         if let Some(p) = self.pane.as_ref().filter(|p| p.open) {
             let _ = p.view.evaluate_script(&format!("window.__desk&&{js}"));
@@ -566,6 +596,7 @@ impl App {
             (d.track, d.tint, d.more, d.news) = (t, s.tint, s.more, s.news);
             (d.me, d.mood, d.who, d.chats, d.at, d.messages, d.other) = (tab.me.clone(), tab.mood.clone(), tab.who.clone(), tab.chats, tab.at.clone(), tab.messages, tab.other);
             d.next = next;
+            (d.back, d.forth) = (tab.back, tab.forth);
         });
     }
 
@@ -620,6 +651,15 @@ impl App {
                 self.run("window.__st?.toggle&&__st.toggle()");
             }
             side::Act::Swap => self.turn((self.cur + 1) % self.tabs.len()),
+            side::Act::Back | side::Act::Forth => {
+                let d = if matches!(a, side::Act::Back) { -1 } else { 1 };
+                self.run(&format!("window.__nav?__nav({d}):history.go({d})"));
+                let _ = self.view().focus();
+            }
+            side::Act::Again => {
+                let _ = unsafe { self.view().controller().CoreWebView2().and_then(|c| c.Reload()) };
+                let _ = self.view().focus();
+            }
             side::Act::More => {
                 self.set.more = !self.set.more;
                 self.set.save();
@@ -662,13 +702,13 @@ impl App {
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
             "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
-            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "auto": win::auto(), "allowed": toast::allowed(),
+            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "auto": win::auto(), "allowed": toast::allowed(),
             "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
         })
     }
 
     fn boot(&self) -> String {
-        format!("window.__stv&&__stv({},{});window.__st&&(__st.theme({}),__st.state({}))", self.set.volume, self.set.sounds, self.theme().unwrap_or(&Value::Null), self.state())
+        format!("window.__stv&&__stv({},{});window.__st&&(__st.keepup={},__st.theme({}),__st.state({}))", self.set.volume, self.set.sounds, self.set.fresh, self.theme().unwrap_or(&Value::Null), self.state())
     }
 
     fn plugin(&self, id: &str, sha: &str) -> Option<String> {
@@ -832,6 +872,7 @@ impl App {
             ("sound", Some(on), _) => s.sound = on,
             ("tray", Some(on), _) => s.tray = on,
             ("news", Some(on), _) => s.news = on,
+            ("fresh", Some(on), _) => s.fresh = on,
             ("player", Some(on), _) => s.player = on,
             ("tint", Some(on), _) => s.tint = on,
             ("mood", Some(on), _) => s.mood = on,
@@ -879,6 +920,9 @@ impl App {
         }
         if key == "slim" {
             self.fit();
+        }
+        if key == "fresh" {
+            self.all(&format!("window.__st&&(__st.keepup={})", self.set.fresh));
         }
         if ["player", "mood"].contains(&key) || key.starts_with("source.") {
             self.tune();
@@ -1152,7 +1196,7 @@ impl App {
         let here = k == self.cur;
         let kind = v["t"].as_str().unwrap_or("").to_string();
         // the accounts in the background only get to say what's new
-        if !here && !["counts", "gone", "toast", "many", "me", "who", "sent"].contains(&kind.as_str()) {
+        if !here && !["counts", "gone", "toast", "many", "me", "who", "sent", "pulled"].contains(&kind.as_str()) {
             return;
         }
         v["acct"] = json!(acct);
@@ -1170,6 +1214,15 @@ impl App {
                 _ => {}
             },
             Some("sent") => self.sent(&v),
+            Some("pulled") => {
+                let status = v["status"].as_i64().unwrap_or(-1);
+                let r = if v["ok"] == true {
+                    Some(Ok(v["body"].as_str().unwrap_or("").as_bytes().to_vec()))
+                } else {
+                    (status >= 0).then_some(Err(status as u16))
+                };
+                studio::pulled(v["id"].as_u64().unwrap_or(0), r);
+            }
             Some("design-open") => self.design(acct, &v),
             Some("design-close") => self.design_shut(),
             Some("design-save") => self.pane_call("__desk.save()"),
@@ -1342,6 +1395,7 @@ fn main() {
     dress(theme.as_ref());
     let events = EventLoopBuilder::<Msg>::with_user_event().build();
     let _ = PROXY.set(Mutex::new(events.create_proxy()));
+    spaceten_studio::set_pull(studio::pull);
     let hidden = has("--hidden") && to.is_none();
     // back from an update: don't jump in front of whatever you're doing
     let still = has("--still") || has("--min");
@@ -1464,6 +1518,15 @@ fn main() {
             Event::WindowEvent { event: WindowEvent::Focused(true), .. } if app.awake => drop(app.view().focus()),
             Event::UserEvent(m) => match m {
                 Msg::Studio(body) => app.studio(&body),
+                Msg::Pull(id, path) => app.pull(id, &path),
+                Msg::History(a, back, forth) => {
+                    if let Some(k) = app.tab(&a) {
+                        (app.tabs[k].back, app.tabs[k].forth) = (back, forth);
+                        if k == app.cur {
+                            app.show();
+                        }
+                    }
+                }
                 Msg::Open(p) => {
                     app.open();
                     if let Some(p) = p {

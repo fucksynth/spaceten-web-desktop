@@ -31,6 +31,8 @@ pub struct Settings {
     pub slim: bool,
     pub more: bool,
     pub news: bool,
+    /// new posts and comments show up on the page by themselves
+    pub fresh: bool,
     /// the player in the panel, and whether it takes the cover's color
     pub player: bool,
     pub tint: bool,
@@ -78,6 +80,7 @@ impl Default for Settings {
             slim: false,
             more: false,
             news: true,
+            fresh: true,
             player: true,
             tint: true,
             mood: false,

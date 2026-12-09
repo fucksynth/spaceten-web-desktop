@@ -3,7 +3,11 @@
 use crate::{dir, tell, Msg, TEST};
 use serde_json::{json, Value};
 use std::borrow::Cow;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{channel, Sender};
 use std::sync::Mutex;
+use std::time::Duration;
 use tao::window::Window;
 use wry::http::{Method, Response};
 use wry::{Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
@@ -36,6 +40,29 @@ pub fn set_who(w: Who) {
 
 pub fn who() -> Option<Who> {
     WHO.lock().unwrap().clone()
+}
+
+type Pulled = Option<Result<Vec<u8>, u16>>;
+static PULLS: Mutex<Option<HashMap<u64, Sender<Pulled>>>> = Mutex::new(None);
+static NEXT: AtomicU64 = AtomicU64::new(1);
+
+/// studio wants something from the site's api: the account's page fetches it, with the login and the connection the site already works over.
+/// runs on studio's own threads, the window never waits for it
+pub fn pull(path: &str) -> Pulled {
+    let (tx, rx) = channel();
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    PULLS.lock().unwrap().get_or_insert_with(HashMap::new).insert(id, tx);
+    tell(Msg::Pull(id, path.into()));
+    let r = rx.recv_timeout(Duration::from_secs(20)).ok().flatten();
+    PULLS.lock().unwrap().get_or_insert_with(HashMap::new).remove(&id);
+    r
+}
+
+/// the page answered
+pub fn pulled(id: u64, r: Pulled) {
+    if let Some(tx) = PULLS.lock().unwrap().get_or_insert_with(HashMap::new).remove(&id) {
+        let _ = tx.send(r);
+    }
 }
 
 /// the profile changed under us: after a save or "put it back"

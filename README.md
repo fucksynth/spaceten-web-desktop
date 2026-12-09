@@ -37,7 +37,11 @@ sign in once, same as on the site, and it remembers you.
   right there, click a widget and its settings open, click the background and you get the background.
   nothing goes up until you hit save, and "put it back" brings back what was there before
 - **panel on the left** instead of the site's top bar: pages, counters, who wrote, your
-  profile. in a narrow window it shrinks to icons, or keep it that way
+  profile, back, forward and reload. in a narrow window it shrinks to icons, or keep it that way
+- **pages that don't flicker**: the old page stays up while the new one loads, then they swap smoothly.
+  back and forward also sit on `alt` + arrows and the side buttons of your mouse
+- **new stuff comes in by itself**: new posts and comments show up on the open page without a reload,
+  your scroll and whatever you're typing stay put. you can turn it off in the settings
 - **player** at the bottom of the panel: shows what's playing on your pc, with back,
   pause, next and seek. panel's slim? point at the cover and it slides out. don't need
   it? turn it off

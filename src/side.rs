@@ -41,6 +41,10 @@ pub enum Item {
     Gear,
     /// the next account
     Swap,
+    /// the page: back, forward, again
+    Back,
+    Forth,
+    Again,
 }
 
 /// what the app should do about it
@@ -55,6 +59,9 @@ pub enum Act {
     Prev,
     Seek(f64),
     Swap,
+    Back,
+    Forth,
+    Again,
     /// tab went past the last item, the page is next
     Leave,
 }
@@ -83,6 +90,9 @@ const NEXT: &str = "M10 2h2v10h-2zM2 2v10l7-5z";
 const PLAY: &str = "M3 1.5v11L12 7z";
 const PAUSE: &str = "M3 2h3v10H3zM8 2h3v10H8z";
 const SWAP: &str = "M3 6h11.5M11.5 3l3 3-3 3M15 12H3.5M6.5 9l-3 3 3 3";
+const BACK: &str = "M8 4 3 9l5 5M3.5 9H15";
+const FORTH: &str = "M10 4l5 5-5 5M14.5 9H3";
+const AGAIN: &str = "M14.5 9a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3";
 
 pub type Rgb = [f32; 3];
 
@@ -134,11 +144,14 @@ pub struct Data {
     pub track: Option<Track>,
     /// there's more than one account: who's next, and do they have something new
     pub next: Option<(String, bool)>,
+    /// is there a page to go back to, or forward
+    pub back: bool,
+    pub forth: bool,
 }
 
 impl Default for Data {
     fn default() -> Self {
-        Data { colors: [[0.0; 3]; 8], news: true, tint: true, more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None }
+        Data { colors: [[0.0; 3]; 8], news: true, tint: true, more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None, back: false, forth: false }
     }
 }
 
@@ -312,7 +325,7 @@ impl Tools {
             let round = D2D1_STROKE_STYLE_PROPERTIES { startCap: D2D1_CAP_STYLE_ROUND, endCap: D2D1_CAP_STYLE_ROUND, dashCap: D2D1_CAP_STYLE_ROUND, lineJoin: D2D1_LINE_JOIN_ROUND, miterLimit: 10.0, dashStyle: D2D1_DASH_STYLE_SOLID, dashOffset: 0.0 };
             let stroke = d2d.CreateStrokeStyle(&round, None)?;
             let mut shapes = HashMap::new();
-            for d in NAV.iter().map(|n| n.0).chain([DOWN, UP, FIND, GEAR, FACE, NOTE, PREV, NEXT, PLAY, PAUSE, SWAP]) {
+            for d in NAV.iter().map(|n| n.0).chain([DOWN, UP, FIND, GEAR, FACE, NOTE, PREV, NEXT, PLAY, PAUSE, SWAP, BACK, FORTH, AGAIN]) {
                 shapes.insert(d, shape(&d2d, d)?);
             }
             Ok(Tools { d2d, fonts, stroke, shapes })
@@ -535,14 +548,30 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         y = 60.0;
     }
 
+    // search, and the page's own buttons: right next to it in the wide panel, under it in the slim one
+    let hops = if wide { 96.0 } else { 0.0 };
     let find = mix(muted, text, f.hot(Item::Search));
+    pen.fill(r(0.0, y, w - hops, 44.0), mix(bg, card, f.hot(Item::Search)));
     pen.icon(FIND, pad, y + 13.0, find, false);
     if wide {
-        pen.text(tr!("поиск", "search"), r(46.0, y, w - 100.0, 44.0), 0, find, LEFT);
-        pen.text("ctrl+k", r(w - 66.0, y, 50.0, 44.0), 2, muted, RIGHT);
+        pen.text(tr!("поиск", "search"), r(46.0, y, w - hops - 50.0, 44.0), 0, find, LEFT);
     }
-    pen.spot(r(0.0, y, w, 44.0), Item::Search, if wide { "" } else { tr!("поиск (ctrl+k)", "search (ctrl+k)") });
-    y += 44.0;
+    pen.spot(r(0.0, y, w - hops, 44.0), Item::Search, tr!("поиск (ctrl+k)", "search (ctrl+k)"));
+    let list = [
+        (Item::Back, BACK, tr!("назад (alt+←)", "back (alt+←)"), d.back),
+        (Item::Forth, FORTH, tr!("вперёд (alt+→)", "forward (alt+→)"), d.forth),
+        (Item::Again, AGAIN, tr!("обновить страницу (f5)", "reload the page (f5)"), true),
+    ];
+    for (n, (i, icon, tip, on)) in list.into_iter().enumerate() {
+        let b = if wide { r(w - hops + n as f32 * 30.0, y + 7.0, 30.0, 30.0) } else { r(0.0, y + 44.0 + n as f32 * 32.0, w, 32.0) };
+        let k = if on { f.hot(i) } else { 0.0 };
+        if on {
+            pen.fill(b, mix(bg, card, k));
+            pen.spot(b, i, tip);
+        }
+        pen.icon(icon, (b.left + b.right) / 2.0 - 9.0, (b.top + b.bottom) / 2.0 - 9.0, if on { mix(muted, text, k) } else { mix(bg, muted, 0.4) }, false);
+    }
+    y += if wide { 44.0 } else { 44.0 + 96.0 };
     pen.fill(r(0.0, y, w, 1.0), line);
 
     // sections. they scroll if the window is tiny
@@ -783,6 +812,9 @@ impl Side {
             Item::Me => Act::Go(self.data.me.as_ref().map_or("/login".into(), |p| p.path.clone())),
             Item::Gear => Act::Settings,
             Item::Swap => Act::Swap,
+            Item::Back => Act::Back,
+            Item::Forth => Act::Forth,
+            Item::Again => Act::Again,
             Item::Cover | Item::Seek => return None,
         })
     }
@@ -1152,7 +1184,7 @@ mod tests {
         let t = themes().into_iter().find(|t| t["id"] == theme).unwrap();
         let face = pic::load(include_bytes!("../docs/icon.png"), false);
         let p = |n: &str| Person { name: n.into(), path: format!("/{n}"), pic: face.clone() };
-        Data { colors: crate::extras::COLORS.map(|c| rgb(t[c].as_str().unwrap())), at: "/messenger/1".into(), messages: 3, other: 120, who: vec![p("marta"), p("lowtide")], chats: 2, me: Some(p("synth")), mood: "♪ band — a song with a really long name".into(), track: Some(Track::sample("a song with a really long name", "band", face.clone())), ..Default::default() }
+        Data { colors: crate::extras::COLORS.map(|c| rgb(t[c].as_str().unwrap())), at: "/messenger/1".into(), messages: 3, other: 120, who: vec![p("marta"), p("lowtide")], chats: 2, me: Some(p("synth")), mood: "♪ band — a song with a really long name".into(), track: Some(Track::sample("a song with a really long name", "band", face.clone())), back: true, ..Default::default() }
     }
 
     #[test]
@@ -1160,14 +1192,14 @@ mod tests {
         // you can actually click it, not just walk to it with the keyboard
         let has = |h: &Hits, i: Item| h.iter().any(|x| x.1 == i && x.0.bottom > x.0.top);
         let h = shot("night", &data("night"), 220, 728, &mut Feel { hover: Some(Item::Nav(0)), ..Default::default() });
-        assert!([Item::News, Item::Search, Item::Nav(3), Item::More, Item::Seek, Item::Play, Item::Me, Item::Gear].iter().all(|i| has(&h, *i)) && !has(&h, Item::Swap));
+        assert!([Item::News, Item::Search, Item::Back, Item::Again, Item::Nav(3), Item::More, Item::Seek, Item::Play, Item::Me, Item::Gear].iter().all(|i| has(&h, *i)) && !has(&h, Item::Swap) && !has(&h, Item::Forth));
         let h = shot("two", &Data { next: Some(("lowtide".into(), true)), ..data("night") }, 220, 728, &mut Feel::default());
         assert!(has(&h, Item::Swap) && has(&h, Item::Me));
         assert!(!has(&h, Item::Nav(5)));
         let h = shot("paper", &Data { more: true, at: "/forum".into(), track: None, ..data("paper") }, 220, 728, &mut Feel { key: Some(Item::Nav(1)), ..Default::default() });
         assert!(has(&h, Item::Nav(8)) && !has(&h, Item::Play));
-        let h = shot("slim", &data("dark-blue"), 56, 728, &mut Feel::default());
-        assert!(has(&h, Item::Play) && !has(&h, Item::Seek));
+        let h = shot("slim", &Data { forth: true, ..data("dark-blue") }, 56, 728, &mut Feel { hover: Some(Item::Back), ..Default::default() });
+        assert!(has(&h, Item::Play) && !has(&h, Item::Seek) && has(&h, Item::Forth));
         // and what slides out of it
         let h = shot_of(card, "card", &data("dark-blue"), CARD.0 as u32, CARD.1 as u32, &mut Feel { hover: Some(Item::Next), ..Default::default() });
         assert!([Item::Prev, Item::Play, Item::Next, Item::Seek].iter().all(|i| has(&h, *i)));

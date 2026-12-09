@@ -33,12 +33,153 @@
   addEventListener("blur", check);
   setInterval(check, 1000);
 
+  // the site wipes the page the moment you click and then builds the new one bit by bit: an empty box, the footer jumps up,
+  // the scrollbar pops in and everything shifts sideways. so we hold up a picture of the old page and swap it for the new one
+  // once it's done loading. a fresh load stays hidden for a moment the same way
+  const look = new CSSStyleSheet();
+  look.replaceSync("html{scrollbar-gutter:stable}html[data-spaceten-load] body{visibility:hidden}::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
+  const hold = () => document.documentElement.setAttribute("data-spaceten-load", "");
+  document.documentElement ? hold() : new MutationObserver((_, o) => document.documentElement && (o.disconnect(), hold())).observe(document, { childList: true });
+
+  // what the page is still waiting for from the site
+  let flying = 0;
+  const POKE = "/api/v1/staff/edit-windows";
+  const fetch0 = window.fetch;
+  window.fetch = function (u, o) {
+    let path = String(u?.url ?? u);
+    if (path.startsWith(location.origin)) path = path.slice(location.origin.length);
+    // our own nudge, see fresh(). it never leaves the page
+    if (path === POKE && o?.method === "NUDGE") return Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } }));
+    const p = fetch0.apply(this, arguments);
+    if (path.startsWith("/api/v1/") && !path.startsWith("/api/v1/media/")) {
+      flying++;
+      const done = () => { flying--; };
+      p.then(done, done);
+    }
+    return p;
+  };
+  // the site's own "loading" bits: an empty route, a busy page, its little spinner
+  const BUSY = ".st-route-pending,main[aria-busy=true],#root .st-daisy";
+  const loading = () => flying > 0 || !document.getElementById("root")?.childElementCount || !!document.querySelector(BUSY);
+  // the new page is ready when nothing's loading and nothing's been redrawn for a moment. or when we've waited enough
+  function settle(max) {
+    return new Promise(done => {
+      const t0 = performance.now();
+      let last = t0;
+      const o = new MutationObserver(() => { last = performance.now(); });
+      o.observe(document, { childList: true, subtree: true, characterData: true });
+      const check = () => {
+        const t = performance.now();
+        if (t - t0 > max || (t - t0 > 40 && t - last > 60 && !loading())) {
+          o.disconnect();
+          done();
+        } else setTimeout(check, 16);
+      };
+      setTimeout(check, 16);
+    });
+  }
+  addEventListener("DOMContentLoaded", () => settle(1500).then(() => document.documentElement.removeAttribute("data-spaceten-load")));
+  setTimeout(() => document.documentElement?.removeAttribute("data-spaceten-load"), 3000);
+
+  let moving = false;
+  function smooth(change) {
+    if (moving || typeof document.startViewTransition !== "function" || real.call(document) !== "visible") return void change();
+    moving = true;
+    try {
+      document.startViewTransition(async () => {
+        try { await change(); } catch {}
+        await settle(1000);
+      }).finished.finally(() => { moving = false; });
+    } catch {
+      moving = false;
+      change();
+    }
+  }
+
+  // a click on a link goes through the picture too. the click itself happens a frame later, once the old page is on the picture
+  let passing = false;
+  addEventListener("click", e => {
+    if (passing || moving || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !e.isTrusted) return;
+    const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
+    if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || /^\/(api|public|assets)\//.test(u.pathname) || /^\/log(out|in)\b/.test(u.pathname)) return;
+    if (u.pathname === location.pathname && u.search === location.search) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    smooth(() => {
+      passing = true;
+      try { a.click(); } finally { passing = false; }
+    });
+  }, true);
+
   // go to a page without reloading, so your music doesn't cut off
   Object.defineProperty(window, "__go", { value: p => {
     if (location.pathname + location.search === p) return;
-    history.pushState(null, "", p);
-    dispatchEvent(new PopStateEvent("popstate", { state: null }));
+    smooth(() => {
+      history.pushState(null, "", p);
+      dispatchEvent(new PopStateEvent("popstate", { state: null }));
+    });
   } });
+
+  // back and forward, from the panel, alt+arrows and the side buttons of the mouse
+  const step = d => smooth(() => new Promise(done => {
+    const t = setTimeout(done, 500);
+    addEventListener("popstate", () => { clearTimeout(t); done(); }, { once: true });
+    history.go(d);
+  }));
+  Object.defineProperty(window, "__nav", { value: d => d ? step(d) : location.reload() });
+  addEventListener("keydown", e => {
+    if (!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    step(e.key === "ArrowLeft" ? -1 : 1);
+  }, true);
+  addEventListener("mouseup", e => {
+    if (e.button !== 3 && e.button !== 4) return;
+    e.preventDefault();
+    step(e.button === 3 ? -1 : 1);
+  }, true);
+
+  // new posts and comments show up by themselves. we nudge the site's own data: it fetches the lists that are on screen again
+  // and redraws them in place, the scroll and what you're typing stay put. nothing extra goes to the server
+  let helper = null, nudged = 0;
+  async function request() {
+    if (helper !== null) return helper;
+    try {
+      const src = [...document.scripts].find(s => /\/assets\/index-[\w-]+\.js$/.test(s.src))?.src;
+      const m = src && await import(src);
+      // only if it still goes through fetch the way we expect, otherwise the nudge can't be caught
+      helper = (m && Object.values(m).find(f => typeof f === "function" && String(f).includes("X-SpaceTen-Request") && String(f).includes('fetch("/api/v1"+'))) || false;
+    } catch { helper = false; }
+    return helper;
+  }
+  async function fresh(soon) {
+    const st = window.__st;
+    if (st?.keepup === false || st?.editing?.() || moving || real.call(document) !== "visible" || Date.now() - nudged < (soon ? 4000 : 20000)) return;
+    if (/^\/(login|signup|banned|edit_|settings)/.test(location.pathname)) return;
+    const f = await request();
+    if (!f) return;
+    nudged = Date.now();
+    // a made-up method: even if it ever slipped past us, the server would just say no
+    try { await f(POKE.slice(7), "NUDGE", { __spaceten_fresh: 1 }); } catch {}
+  }
+  setInterval(() => fresh(false), 30000);
+  let away = 0;
+  addEventListener("blur", () => { away = Date.now(); });
+  addEventListener("focus", () => { if (away && Date.now() - away > 15000) fresh(true); });
+
+  // the app asks for something from the site on studio's behalf: the page already has your login, your proxy and a browser that trusts the site.
+  // plain xhr, so nothing on the page dresses it up first
+  if (window.__st) window.__st.pull = (id, path) => {
+    const x = new XMLHttpRequest();
+    const back = (ok, status, body) => say({ t: "pulled", id, ok, status, body });
+    x.open("GET", path);
+    x.timeout = 15000;
+    x.onload = () => back(x.status >= 200 && x.status < 300, x.status, x.responseText);
+    x.onerror = x.ontimeout = () => back(false, 0, "");
+    x.send();
+  };
 
   // the site's own notification categories
   const GROUPS = ["activity", "friends", "relationships"];
@@ -182,10 +323,13 @@
   }
 
   // one at a time. while we're busy only the newest update matters, so the rest get dropped
-  let last = "", wait = null, busy = false;
+  let last = "", rev = "", wait = null, busy = false;
   async function inbox(d) {
     const s = JSON.stringify([d.revision, d.counts]);
     if (s === last) return;
+    // something happened on the site: maybe a comment under what you're looking at
+    if (rev && d.revision && d.revision !== rev) setTimeout(() => fresh(true), 800);
+    rev = d.revision || rev;
     last = s;
     wait = d;
     if (busy) return;
@@ -212,6 +356,7 @@
       if (new URL(this.url).pathname !== "/api/v1/chat/ws") return;
       // new socket, could be a different account already
       me = null;
+      rev = "";
       told = "";
       last = "";
       live = true;
