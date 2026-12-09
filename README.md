@@ -32,6 +32,9 @@ sign in once, same as on the site, and it remembers you.
 - **search**: `ctrl` + `k` looks through all your chats at once, and people too
 - **a few accounts**: up to four, each with its own login and its own notifications.
   hop between them with the button next to the settings
+- **profile design**: `ctrl` + `e` opens your profile with an editor on the side. write code, about
+  me or who you'd meet and see it on the page right away. nothing goes up until you hit save, and
+  "put it back" brings back what was there before
 - **panel on the left** instead of the site's top bar: pages, counters, who wrote, your
   profile. in a narrow window it shrinks to icons, or keep it that way
 - **player** at the bottom of the panel: shows what's playing on your pc, with back,

@@ -21,6 +21,9 @@
       own: "своя тема", name: "название", my: "моя тема", save: "сохранить", cancel: "отмена", copy: "скопировать код темы", copied: "скопировал, кидай друзьям", colors: ["фон", "карточки", "поля и выделение", "линии", "текст", "второй текст", "заголовки", "ссылки"],
       fine: "всё читается", badtext: "текст плохо видно на фоне", badmuted: "второй текст плохо видно", badlink: "ссылки плохо видно",
       accounts: "аккаунты", accounts2: "у каждого свой вход и свои уведомления", add: "добавить аккаунт", nobody: "не вошёл", here: "открыт сейчас", fresh: "новых", open: "открыть", forget: "убрать", forget2: "точно убрать? выйти из него тут",
+      design: "оформить профиль", design2: "код, «обо мне» и знакомства, сразу видно на странице", pcode: "код", pabout: "обо мне", pmeet: "знакомства",
+      pdraft: "это черновик, на сайте пока старое", psaved: "сохранено в профиль", psaving: "сохраняю…", pback: "вернуть как было", pbacked: "вернул как было", pleave: "закрыть без сохранения?", pover: "не влезает",
+      pnolog: "сначала войди в аккаунт", pbroke: "сайт не дал подставить черновик, сохранить можно, но вида сразу не будет", psave: "сохранить в профиль", phint: "ctrl+s сохранить · esc закрыть",
       look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
@@ -39,6 +42,9 @@
       own: "your theme", name: "name", my: "my theme", save: "save", cancel: "cancel", copy: "copy the theme code", copied: "copied, send it to friends", colors: ["background", "cards", "fields and selection", "lines", "text", "quiet text", "headings", "links"],
       fine: "everything is readable", badtext: "text is hard to see", badmuted: "quiet text is hard to see", badlink: "links are hard to see",
       accounts: "accounts", accounts2: "each one has its own login and its own notifications", add: "add an account", nobody: "not logged in", here: "open now", fresh: "new", open: "open", forget: "remove", forget2: "remove for real? logs out of it here",
+      design: "design your profile", design2: "code, about me and who you'd meet, right on the page", pcode: "code", pabout: "about me", pmeet: "meet",
+      pdraft: "this is a draft, the site still has the old one", psaved: "saved to your profile", psaving: "saving…", pback: "put it back", pbacked: "put back the way it was", pleave: "close without saving?", pover: "doesn't fit",
+      pnolog: "log in first", pbroke: "the site didn't take the draft. saving works, you just won't see it right away", psave: "save to profile", phint: "ctrl+s save · esc close",
       look: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
@@ -107,6 +113,22 @@ input[type=time].txt{width:auto}
 #edit p{color:var(--muted);margin:12px 0}
 #edit footer{display:flex;gap:18px;padding:13px 18px;border-top:1px solid var(--line)}
 #edit footer button:first-child{font-weight:700}
+#prof{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100vw;z-index:2147483647;display:flex;flex-direction:column;background:var(--card);color:var(--text);border-left:1px solid var(--line);font:12px/1.45 Verdana,Tahoma,sans-serif;color-scheme:light}
+#prof.dark{color-scheme:dark}
+#prof header{display:flex;align-items:baseline;gap:16px;padding:14px 18px 0}
+#prof h1{font-size:14px}
+#prof nav{display:flex;gap:18px;padding:10px 18px 0;border-bottom:1px solid var(--line)}
+#prof nav button{padding:0 0 8px;color:var(--muted);border-bottom:2px solid transparent}
+#prof nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--text);font-weight:700}
+#prof textarea{flex:1;resize:none;border:0;background:var(--bg);color:var(--text);padding:12px 14px;font:12px/1.5 Consolas,monospace;outline:0;white-space:pre;overflow:auto;tab-size:2;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#prof textarea.prose{white-space:pre-wrap;font:12px/1.55 Verdana,Tahoma,sans-serif}
+#prof .say{padding:8px 18px;color:var(--muted);min-height:34px;border-top:1px solid var(--line)}
+#prof .say.bad{color:#d9534f}
+#prof footer{display:flex;align-items:center;gap:18px;padding:12px 18px;border-top:1px solid var(--line)}
+#prof footer button:first-child{font-weight:700}
+#prof footer>*{white-space:nowrap}
+#prof footer .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+#prof footer .n.bad{color:#d9534f}
 #find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:2147483647;font:12px/1.45 Verdana,Tahoma,sans-serif;color-scheme:light}
 #find.dark{color-scheme:dark}
 #find>input{border:0;border-bottom:1px solid var(--line);background:none;padding:14px 16px;font-size:14px;outline:0}
@@ -123,7 +145,7 @@ input[type=time].txt{width:auto}
 #find footer{border-top:1px solid var(--line);padding:7px 16px;color:var(--muted);font-size:11px}
 @media(max-width:640px){#set{grid-template:auto 1fr/1fr}.tabs{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border:0;border-bottom:1px solid var(--line)}.tabs button{padding:0 8px;height:28px}.ver{display:none}.body{padding:14px 16px}.row{gap:12px;flex-wrap:wrap}}`;
 
-  let root, set, edit, look, state = null, tab = "general", open = false, note = "", sure = "";
+  let root, set, edit, look, prof, state = null, tab = "general", open = false, note = "", sure = "";
   // the theme you're making
   let draft = null;
 
@@ -148,6 +170,7 @@ input[type=time].txt{width:auto}
   const bar = new CSSStyleSheet();
   bar.replaceSync(`.site-navigation:not(:has(.has-theme-view)),.legacy-messenger>.messenger-topbar{display:none!important}
 html[data-spaceten-edit] body{padding-right:290px!important}
+html[data-spaceten-prof] body{padding-right:440px!important}
 html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!important}`);
   if (st.site) document.adoptedStyleSheets.push(bar);
 
@@ -164,7 +187,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   function colors() {
     const c = draft?.colors ?? (find(state.theme) ?? state.themes[0]).colors;
-    for (const box of [set, edit, look].filter(Boolean)) {
+    for (const box of [set, edit, look, prof].filter(Boolean)) {
       KEYS.forEach((k, i) => box.style.setProperty("--" + k, c[i]));
       box.classList.toggle("dark", dark(c[0]));
     }
@@ -205,7 +228,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   const pages = {
     general(w) {
       const z = Math.round(state.zoom * 100), steps = [...new Set([75, 90, 100, 110, 125, 150, 175, 200, z])].sort((a, b) => a - b);
-      const site = st.site && [el("h2", {}, w.site), el("div", { className: "row" }, el("div", { className: "hint" },
+      const site = st.site && [el("h2", {}, w.site), el("div", { className: "row" }, label(w.design, w.design2), btn(w.design, () => design())), el("div", { className: "row" }, el("div", { className: "hint" },
         btn(w.help, () => visit("/help")), btn(w.support, () => visit("/support")), btn(w.logout, logout)))];
       return [head(w.general),
         pick(w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
@@ -307,6 +330,170 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     return [el("h2", {}, w.accounts), el("small", {}, w.accounts2), rows,
       list.length < 4 && el("div", { className: "row" }, btn(w.add, () => st.say({ t: "account", do: "add" })))];
   }
+
+  // ---- profile design. the page you see is the site drawing your profile itself, we only slip it the draft.
+  // so what you see is exactly what everyone gets after saving
+  const FIELDS = [["html_css_code", "pcode", 24000, 800], ["about", "pabout", 6000, 200], ["meet", "pmeet", 6000, 200]];
+  let pd = null; // { me, saved: {...}, draft: {...}, field, sure, note, bad }
+  let request = null;
+  const realFetch = window.fetch;
+  const fake = (body = {}) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+  // the site asks for your profile, it gets the draft instead. a pretend save hands the draft straight to the
+  // site's cache, so the page redraws without asking the server anything
+  window.fetch = function (u, o) {
+    if (pd?.draft) {
+      const url = new URL(typeof u === "string" ? u : u.url, location.href), method = (o?.method ?? "GET").toUpperCase();
+      if (method === "PATCH" && url.pathname === "/api/v1/me/profile" && typeof o?.body === "string" && o.body.includes("__spaceten_preview")) return Promise.resolve(fake({ id: pd.me.id, ...pd.draft }));
+      if (method === "GET" && url.pathname === "/api/v1/people/" + pd.me.id) {
+        return realFetch.apply(this, arguments).then(async r => {
+          if (!r.ok || !pd?.draft) return r;
+          return fake({ ...await r.json(), ...pd.draft });
+        });
+      }
+    }
+    return realFetch.apply(this, arguments);
+  };
+  // the site's own request helper: it's the one thing that knows how to make the page redraw itself
+  async function helper() {
+    if (request) return request;
+    const src = [...document.scripts].map(s => s.src).find(s => /\/assets\/index-[\w-]+\.js$/.test(s));
+    if (!src) return null;
+    const m = await import(src);
+    request = Object.values(m).find(f => typeof f === "function" && String(f).includes("X-SpaceTen-Request")) ?? null;
+    return request;
+  }
+  async function redraw() {
+    const rq = await helper().catch(() => null);
+    if (!rq) return (pd.note = words().pbroke, pd.bad = true, paint());
+    await rq("/me/profile", "PATCH", { __spaceten_preview: 1 }).catch(() => {});
+  }
+  const key = () => "spaceten-desktop-profile:" + pd.me.id;
+  const changed = () => FIELDS.some(([k]) => pd.draft[k] !== pd.saved[k]);
+  async function design() {
+    if (!st.site || (pd && !pd.closing)) return;
+    toggle(false);
+    const w = words();
+    const id = await st.account?.().catch(() => null);
+    if (!id) return;
+    const p = await st.get("/people/" + id);
+    const saved = Object.fromEntries(FIELDS.map(([k]) => [k, p[k] ?? ""]));
+    pd = { me: { id, username: p.username }, saved, draft: { ...saved }, field: "html_css_code", sure: false, note: w.pdraft, bad: false };
+    document.documentElement.toggleAttribute("data-spaceten-prof", true);
+    if (location.pathname.toLowerCase() !== "/profile/" + p.username.toLowerCase()) window.__go("/profile/" + encodeURIComponent(p.username));
+    prof.hidden = false;
+    paint(true);
+    prof.querySelector("textarea").focus();
+  }
+  function shut(force) {
+    if (!pd) return;
+    if (!force && changed() && !pd.sure) {
+      pd.sure = true;
+      pd.note = words().pleave;
+      return paint();
+    }
+    // the pretend save only works while a draft is around, so the last redraw uses one that matches the real thing
+    const last = pd;
+    last.draft = { ...last.saved };
+    prof.hidden = true;
+    document.documentElement.removeAttribute("data-spaceten-prof");
+    helper().then(rq => rq?.("/me/profile", "PATCH", { __spaceten_preview: 1 })).catch(() => {}).finally(() => pd === last && (pd = null));
+    pd.closing = true;
+  }
+  let soon = 0;
+  function typed(v) {
+    pd.draft[pd.field] = v;
+    pd.sure = false;
+    pd.note = words().pdraft;
+    pd.bad = false;
+    count();
+    clearTimeout(soon);
+    soon = setTimeout(redraw, 300);
+  }
+  function count() {
+    const n = prof.querySelector("footer .n"), f = FIELDS.find(([k]) => k === pd.field), v = pd.draft[pd.field];
+    const lines = v.split("\n").length, over = v.length > f[2] || lines > f[3];
+    n.textContent = (over ? words().pover + " · " : "") + v.length + " / " + f[2];
+    n.classList.toggle("bad", over);
+    prof.querySelector("footer button").disabled = FIELDS.some(([k, , max, ln]) => pd.draft[k].length > max || pd.draft[k].split("\n").length > ln);
+  }
+  async function keep() {
+    const w = words(), rq = await helper().catch(() => null);
+    const what = Object.fromEntries(FIELDS.filter(([k]) => pd.draft[k] !== pd.saved[k]).map(([k]) => [k, pd.draft[k]]));
+    if (!Object.keys(what).length) return;
+    pd.note = w.psaving;
+    paint();
+    try {
+      // the way it was before we ever touched it, so "put it back" always has somewhere to go
+      const old = JSON.parse(localStorage.getItem(key()) ?? "null");
+      if (!old) localStorage.setItem(key(), JSON.stringify({ was: pd.saved, at: Date.now() }));
+      const body = JSON.stringify(what);
+      const r = rq ? await rq("/me/profile", "PATCH", what) : await realFetch("/api/v1/me/profile", { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" }, body }).then(r => r.ok ? r.json() : Promise.reject(Error(r.status)));
+      for (const [k] of FIELDS) if (typeof r?.[k] === "string") pd.saved[k] = pd.draft[k] = r[k];
+      Object.assign(pd.saved, what);
+      pd.note = w.psaved;
+      pd.bad = false;
+    } catch (e) {
+      pd.note = e.message || String(e);
+      pd.bad = true;
+    }
+    paint();
+  }
+  async function back() {
+    const old = JSON.parse(localStorage.getItem(key()) ?? "null");
+    if (!old) return;
+    pd.draft = { ...pd.draft, ...old.was };
+    await keep();
+    if (!pd.bad) {
+      localStorage.removeItem(key());
+      pd.note = words().pbacked;
+    }
+    paint(true);
+    redraw();
+  }
+  function paint(fresh) {
+    if (!pd) return;
+    const w = words();
+    const area = el("textarea", { spellcheck: false, value: pd.draft[pd.field], ariaLabel: w[FIELDS.find(([k]) => k === pd.field)[1]] });
+    if (pd.field !== "html_css_code") area.className = "prose";
+    area.oninput = () => typed(area.value);
+    area.onkeydown = e => {
+      if (e.key === "Tab" && !e.shiftKey) {
+        e.preventDefault();
+        area.setRangeText("  ", area.selectionStart, area.selectionEnd, "end");
+        typed(area.value);
+      } else if (e.key === "s" && e.ctrlKey) {
+        e.preventDefault();
+        keep();
+      }
+    };
+    const tabs = FIELDS.map(([k, name]) => {
+      const b = btn(w[name], () => {
+        pd.field = k;
+        paint(true);
+        prof.querySelector("textarea").focus();
+      }, "");
+      b.setAttribute("aria-selected", String(k === pd.field));
+      return b;
+    });
+    const had = !!localStorage.getItem(key());
+    const old = prof.querySelector("textarea");
+    const foot = () => el("footer", {}, btn(w.psave, keep, ""), had && btn(w.pback, back), btn(pd.sure ? w.pleave : w.close, () => shut(), "quiet"), el("span", { className: "n" }));
+    // keep the cursor where it was if we're just updating the words around it
+    if (!fresh && old) {
+      prof.querySelector(".say").textContent = pd.note;
+      prof.querySelector(".say").classList.toggle("bad", pd.bad);
+      prof.querySelector("footer").replaceWith(foot());
+      return count();
+    }
+    prof.replaceChildren(
+      el("header", {}, el("h1", {}, w.design), el("span", { className: "quiet" }, w.phint)),
+      el("nav", { role: "tablist" }, tabs), area,
+      el("div", { className: "say" + (pd.bad ? " bad" : ""), role: "status" }, pd.note),
+      foot());
+    prof.setAttribute("aria-label", w.design);
+    count();
+  }
+  st.design = design;
 
   // ---- search. chats go through the site's own search in each chat, people through its people page
   let asked = 0, picked = 0;
@@ -568,8 +755,9 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     root.adoptedStyleSheets = [s];
     set = el("div", { id: "set", role: "dialog", hidden: true, tabIndex: -1 });
     edit = el("div", { id: "edit", role: "dialog", hidden: true });
+    prof = el("div", { id: "prof", role: "dialog", hidden: true });
     look = el("div", { id: "find", role: "dialog", hidden: true }, el("input", { type: "search", spellcheck: false }), el("div", { className: "res" }), el("footer"));
-    root.append(set, edit, look);
+    root.append(set, edit, look, prof);
     const box = look.querySelector("input");
     let wait = 0;
     box.oninput = () => {
@@ -591,7 +779,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     // typing in here is none of the site's business
     for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, e => {
       if (e.key !== "Escape") return e.stopPropagation();
-      if (t === "keydown") !look.hidden ? seek(false) : draft ? done() : toggle(false);
+      if (t === "keydown") !look.hidden ? seek(false) : pd && !pd.closing ? shut() : draft ? done() : toggle(false);
     });
     if (state) st.state(state);
     st.say({ t: "panel" });
@@ -600,6 +788,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     if (!e.ctrlKey || e.altKey || e.shiftKey) return;
     if (e.code === "Comma") toggle();
     else if (e.code === "KeyK" && st.site) st.find();
+    else if (e.code === "KeyE" && st.site) pd && !pd.closing ? shut() : design();
     else return;
     e.preventDefault();
     e.stopImmediatePropagation();
