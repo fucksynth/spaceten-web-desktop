@@ -36,4 +36,4 @@ jobs:
           echo "{\"version\":\"${TAG#v}\",\"sha256\":\"$(sha256sum out/spaceten-web-desktop.exe | cut -d' ' -f1)\"}" > out/update.json
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           git for-each-ref --format='%(contents)' "refs/tags/$TAG" > "$RUNNER_TEMP/notes.txt"
-          gh release create "$TAG" out/* --title "${TAG#v} beta" --notes-file "$RUNNER_TEMP/notes.txt" --draft
+          gh release create "$TAG" out/* --title "$(sed -n 's/^label = "\(.*\)"$/\1/p' Cargo.toml | grep . || echo "${TAG#v}")" --notes-file "$RUNNER_TEMP/notes.txt" --draft

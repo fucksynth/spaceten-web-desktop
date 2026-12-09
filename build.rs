@@ -45,8 +45,15 @@ fn block(name: &str, value: &[u8], text: bool, kids: &[Vec<u8>]) -> Vec<u8> {
     o
 }
 
+/// the version people see, from Cargo.toml. the plain number if there's no label
+fn label() -> String {
+    let toml = std::fs::read_to_string("Cargo.toml").unwrap_or_default();
+    toml.lines().find_map(|l| l.strip_prefix("label = \"")?.strip_suffix('"').map(String::from)).unwrap_or_else(|| env!("CARGO_PKG_VERSION").into())
+}
+
 fn version() -> Vec<u8> {
     let v = env!("CARGO_PKG_VERSION");
+    let shown = label();
     let n: Vec<u32> = v.split('.').map(|x| x.parse().unwrap()).collect();
     let (hi, lo) = (n[0] << 16 | n[1], n[2] << 16);
     let mut fixed = vec![];
@@ -58,7 +65,7 @@ fn version() -> Vec<u8> {
         s("InternalName", "spaceten-web-desktop"),
         s("OriginalFilename", "spaceten-web-desktop.exe"),
         s("ProductName", "spaceten web desktop"),
-        s("ProductVersion", v),
+        s("ProductVersion", &shown),
     ]);
     let lang = block("Translation", &[0x09, 0x04, 0xb0, 0x04], false, &[]);
     block("VS_VERSION_INFO", &fixed, false, &[block("StringFileInfo", &[], true, &[table]), block("VarFileInfo", &[], true, &[lang])])
@@ -163,6 +170,8 @@ fn plugins() -> String {
 fn main() {
     ["build.rs", "src/icon.rs", "web/icon.txt", "docs/icon.png", "extras"].iter().for_each(|f| println!("cargo:rerun-if-changed={f}"));
     println!("cargo:rerun-if-env-changed=SPACETEN_SITE");
+    println!("cargo:rerun-if-changed=Cargo.toml");
+    println!("cargo:rustc-env=SPACETEN_LABEL={}", label());
     ["SPACETEN_EXTRAS", "SPACETEN_RELEASES", "SPACETEN_VERSION"].iter().for_each(|v| println!("cargo:rerun-if-env-changed={v}"));
     let var = |k: &str| std::env::var(k).unwrap_or_default();
     let machine = match var("CARGO_CFG_TARGET_ARCH").as_str() {

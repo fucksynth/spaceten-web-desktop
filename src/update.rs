@@ -15,6 +15,12 @@ pub const VERSION: &str = match option_env!("SPACETEN_VERSION") {
     None => env!("CARGO_PKG_VERSION"),
 };
 
+/// the version you see. updates compare VERSION, this one is just its name, letters allowed
+pub const LABEL: &str = match option_env!("SPACETEN_VERSION") {
+    Some(s) => s,
+    None => env!("SPACETEN_LABEL"),
+};
+
 /// downloaded, checked, sitting next to the exe
 pub struct Ready {
     pub version: String,

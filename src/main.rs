@@ -660,7 +660,7 @@ impl App {
             "slim": s.slim, "news": s.news, "speak": s.lang, "player": s.player, "tint": s.tint, "mood": s.mood, "template": self.template(), "sources": s.sources,
             "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist)})),
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
-            "lang": tr!("ru", "en"), "version": update::VERSION, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
+            "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
             "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "auto": win::auto(), "allowed": toast::allowed(),
             "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
@@ -1430,7 +1430,7 @@ fn main() {
         app.open();
     }
     if has("--updated") {
-        toast::plain(NAME, &format!("{} {}", tr!("обновился до", "updated to"), update::VERSION));
+        toast::plain(NAME, &format!("{} {}", tr!("обновился до", "updated to"), update::LABEL));
     }
     std::thread::spawn(|| loop {
         std::thread::sleep(TICK);
