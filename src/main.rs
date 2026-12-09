@@ -70,12 +70,13 @@ pub enum Msg {
     /// a link on the site that wanted a new window. it doesn't get one
     Go(String),
     Menu(u32),
-    Page(String),
+    /// the page said something. which account, what
+    Page(String, String),
     /// the page didn't open
-    Down(String),
-    Crashed { engine: bool },
+    Down(String, String),
+    Crashed { acct: String, engine: bool },
     /// the engine took one of our scripts and gave it a number
-    Script(String),
+    Script(String, String),
     /// github answered, or didn't
     Extras(Option<Value>),
     /// a plugin finished downloading: name, version, did it work
@@ -96,6 +97,8 @@ pub enum Msg {
     Leave,
     /// looked for a new version. found one, found nothing, or it broke
     Update(Result<Option<update::Ready>, String>),
+    /// typed an answer right in a notification: account, chat, text
+    Reply(String, String, String),
 }
 
 /// colors of our own pages: background, text, quiet text, links
@@ -172,13 +175,25 @@ fn engine() -> bool {
     wry::webview_version().is_ok()
 }
 
-fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect) -> wry::Result<WebView> {
+/// where an account keeps its cookies and everything. the first one keeps the old folder, so updating doesn't log you out
+fn engine_dir(acct: &str) -> PathBuf {
+    dir().join(if acct == "a0" { "engine".into() } else { format!("engine-{acct}") })
+}
+
+fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acct: &str) -> wry::Result<WebView> {
     let js = |s: &str| s.replace("{SITE}", SITE);
     // edge basically freezes timers of hidden pages after a few minutes, and the site would keep losing its connection. we live in the background, so no thanks
     let args = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling,CalculateNativeWinOcclusion \
         --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows \
         --autoplay-policy=no-user-gesture-required";
-    let args = if TEST { format!("{args} {}", std::env::var("SPACETEN_ARGS").unwrap_or_default()) } else { args.into() };
+    // tests poke at every account's page, each engine needs its own debugging port
+    let extra = std::env::var("SPACETEN_ARGS").unwrap_or_default();
+    let shift = acct.trim_start_matches('a').parse::<u16>().unwrap_or(0);
+    let extra = extra.split(' ').map(|a| match a.strip_prefix("--remote-debugging-port=").and_then(|p| p.parse::<u16>().ok()) {
+        Some(p) => format!("--remote-debugging-port={}", p + shift),
+        None => a.into(),
+    }).collect::<Vec<_>>().join(" ");
+    let args = if TEST { format!("{args} {extra}") } else { args.into() };
     let view = WebViewBuilder::with_web_context(ctx)
         .with_additional_browser_args(args)
         .with_custom_protocol("spaceten".into(), |_, _| Response::builder().header("Content-Type", "text/html; charset=utf-8").body(Cow::Owned(wait_page().into_bytes())).unwrap())
@@ -207,25 +222,29 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect) -> 
             }
             false
         })
-        .with_ipc_handler(|rq| {
-            let from = rq.uri().to_string();
-            if from.starts_with(OWN) || local(&from).is_some() {
-                tell(Msg::Page(rq.body().clone()));
+        .with_ipc_handler({
+            let acct = acct.to_string();
+            move |rq| {
+                let from = rq.uri().to_string();
+                if from.starts_with(OWN) || local(&from).is_some() {
+                    tell(Msg::Page(acct.clone(), rq.body().clone()));
+                }
             }
         })
         .with_bounds(at)
         .build_as_child(w)?;
-    let _ = watch(&view);
+    let _ = watch(&view, acct);
     Ok(view)
 }
 
 /// the engine telling on itself: a page didn't open, or it crashed
-fn watch(view: &WebView) -> windows::core::Result<()> {
+fn watch(view: &WebView, acct: &str) -> windows::core::Result<()> {
+    let (a, b) = (acct.to_string(), acct.to_string());
     unsafe {
         let core = view.controller().CoreWebView2()?;
         let mut token = Default::default();
         core.add_NavigationCompleted(
-            &NavigationCompletedEventHandler::create(Box::new(|core, args| {
+            &NavigationCompletedEventHandler::create(Box::new(move |core, args| {
                 let (Some(core), Some(args)) = (core, args) else { return Ok(()) };
                 let (mut ok, mut why, mut status) = (Default::default(), Default::default(), 0);
                 args.IsSuccess(&mut ok)?;
@@ -239,22 +258,22 @@ fn watch(view: &WebView) -> windows::core::Result<()> {
                     let mut u = windows::core::PWSTR::null();
                     core.Source(&mut u)?;
                     let u = webview2_com::take_pwstr(u);
-                    tell(Msg::Down(local(&u).unwrap_or("/").into()));
+                    tell(Msg::Down(a.clone(), local(&u).unwrap_or("/").into()));
                 }
                 Ok(())
             })),
             &mut token,
         )?;
         core.add_ProcessFailed(
-            &ProcessFailedEventHandler::create(Box::new(|_, args| {
+            &ProcessFailedEventHandler::create(Box::new(move |_, args| {
                 let mut kind = Default::default();
                 if let Some(a) = args {
                     a.ProcessFailedKind(&mut kind)?;
                 }
                 if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
-                    tell(Msg::Crashed { engine: true });
+                    tell(Msg::Crashed { acct: b.clone(), engine: true });
                 } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
-                    tell(Msg::Crashed { engine: false });
+                    tell(Msg::Crashed { acct: b.clone(), engine: false });
                 }
                 Ok(())
             })),
@@ -284,9 +303,42 @@ fn watch(view: &WebView) -> windows::core::Result<()> {
     }
 }
 
+/// one account: its own engine, its own cookies, its own page. only one is on screen, the rest just listen
+struct Tab {
+    id: String,
+    view: WebView,
+    _ctx: WebContext,
+    /// numbers of our scripts inside the engine
+    scripts: Vec<String>,
+    /// how many it still has to confirm
+    waiting: usize,
+    /// something changed while we were waiting, go again
+    again: bool,
+    /// where to go once the scripts are in place
+    start: Option<String>,
+    messages: u64,
+    other: u64,
+    me: Option<side::Person>,
+    mood: String,
+    who: Vec<side::Person>,
+    chats: u64,
+    at: String,
+}
+
+impl Tab {
+    fn new(id: &str, w: &Window, set: &Settings, bg: (u8, u8, u8, u8), start: &str) -> wry::Result<Tab> {
+        let mut ctx = WebContext::new(Some(engine_dir(id)));
+        let view = webview(&mut ctx, w, bg, rest(w, side_width(w, set)), id)?;
+        let _ = view.zoom(set.zoom);
+        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), who: vec![], chats: 0, at: String::new() })
+    }
+}
+
 struct App {
     window: Window,
-    view: WebView,
+    tabs: Vec<Tab>,
+    /// which tab is on screen
+    cur: usize,
     set: Settings,
     messages: u64,
     other: u64,
@@ -302,14 +354,6 @@ struct App {
     asked: Instant,
     /// plugins that are downloading or failed to
     busy: HashMap<String, &'static str>,
-    /// numbers of our scripts inside the engine
-    scripts: Vec<String>,
-    /// how many it still has to confirm
-    waiting: usize,
-    /// something changed while we were waiting, go again
-    again: bool,
-    /// where to go once the scripts are in place
-    start: Option<String>,
     /// new version, downloaded and waiting for a good moment
     ready: Option<update::Ready>,
     /// the folder won't let us update
@@ -336,8 +380,23 @@ impl App {
     fn wake(&mut self, on: bool) {
         if self.awake != on {
             self.awake = on;
-            let _ = self.view.set_visible(on);
-            let _ = self.view.set_memory_usage_level(if on { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
+            let _ = self.view().set_visible(on);
+            let _ = self.view().set_memory_usage_level(if on { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
+        }
+    }
+
+    fn view(&self) -> &WebView {
+        &self.tabs[self.cur].view
+    }
+
+    fn tab(&self, id: &str) -> Option<usize> {
+        self.tabs.iter().position(|t| t.id == id)
+    }
+
+    /// same thing on every account's page
+    fn all(&self, js: &str) {
+        for t in &self.tabs {
+            let _ = t.view.evaluate_script(js);
         }
     }
 
@@ -350,15 +409,15 @@ impl App {
         self.wake(true);
         self.window.set_focus();
         win::front(self.window.hwnd());
-        let _ = self.view.focus();
+        let _ = self.view().focus();
     }
 
     fn go(&self, p: &str) {
-        let _ = self.view.evaluate_script(&format!("(p=>window.__go?__go(p):location.assign({}+p))({})", json!(SITE), json!(p)));
+        let _ = self.view().evaluate_script(&format!("(p=>window.__go?__go(p):location.assign({}+p))({})", json!(SITE), json!(p)));
     }
 
     fn run(&self, js: &str) {
-        let _ = self.view.evaluate_script(js);
+        let _ = self.view().evaluate_script(js);
     }
 
     fn theme(&self) -> Option<&Value> {
@@ -373,7 +432,9 @@ impl App {
         }
         let w = if self.full { 0 } else { side_width(&self.window, &self.set) };
         side::place(w as i32, s.height as i32);
-        let _ = self.view.set_bounds(rest(&self.window, w));
+        for t in &self.tabs {
+            let _ = t.view.set_bounds(rest(&self.window, w));
+        }
     }
 
     /// the page went full screen, so do we
@@ -402,7 +463,17 @@ impl App {
     fn show(&self) {
         let t = self.track.clone().filter(|_| self.set.player);
         let s = &self.set;
-        side::edit(|d| (d.track, d.tint, d.more, d.news) = (t, s.tint, s.more, s.news));
+        let tab = &self.tabs[self.cur];
+        // the next account in line, and whether something's waiting for you over there
+        let next = (self.tabs.len() > 1).then(|| {
+            let n = &self.tabs[(self.cur + 1) % self.tabs.len()];
+            (self.name(n), self.tabs.iter().enumerate().any(|(i, t)| i != self.cur && t.messages + t.other > 0))
+        });
+        side::edit(|d| {
+            (d.track, d.tint, d.more, d.news) = (t, s.tint, s.more, s.news);
+            (d.me, d.mood, d.who, d.chats, d.at, d.messages, d.other) = (tab.me.clone(), tab.mood.clone(), tab.who.clone(), tab.chats, tab.at.clone(), tab.messages, tab.other);
+            d.next = next;
+        });
     }
 
     fn template(&self) -> &str {
@@ -445,22 +516,23 @@ impl App {
             side::Act::Go(p) => {
                 self.run("window.__st?.close&&__st.close()");
                 self.go(&p);
-                let _ = self.view.focus();
+                let _ = self.view().focus();
             }
             side::Act::Search => {
-                let _ = self.view.focus();
+                let _ = self.view().focus();
                 self.run("window.__st?.find&&__st.find()");
             }
             side::Act::Settings => {
-                let _ = self.view.focus();
+                let _ = self.view().focus();
                 self.run("window.__st?.toggle&&__st.toggle()");
             }
+            side::Act::Swap => self.turn((self.cur + 1) % self.tabs.len()),
             side::Act::More => {
                 self.set.more = !self.set.more;
                 self.set.save();
                 self.show();
             }
-            side::Act::Leave => drop(self.view.focus()),
+            side::Act::Leave => drop(self.view().focus()),
             side::Act::Toggle => drop(self.music.send(Cmd::Toggle)),
             side::Act::Next => drop(self.music.send(Cmd::Next)),
             side::Act::Prev => drop(self.music.send(Cmd::Prev)),
@@ -475,7 +547,7 @@ impl App {
     /// everything the settings panel needs to draw itself
     fn state(&self) -> Value {
         let mut z = self.set.zoom;
-        let _ = unsafe { self.view.controller().ZoomFactor(&mut z) };
+        let _ = unsafe { self.view().controller().ZoomFactor(&mut z) };
         let list = |k: &str| self.index[k].as_array().cloned().unwrap_or_default();
         let colors = |t: &Value| extras::COLORS.map(|c| t[c].clone());
         let mut themes = vec![json!({"id": "day", "name": {"ru": "день", "en": "day"}, "colors": DAY})];
@@ -498,6 +570,7 @@ impl App {
             "lang": tr!("ru", "en"), "version": update::VERSION, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
             "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "auto": win::auto(), "allowed": toast::allowed(),
+            "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
         })
     }
 
@@ -513,40 +586,124 @@ impl App {
     /// when something changes we swap all of them, one swap at a time. the engine reuses the numbers,
     /// so if you rush it, you end up deleting the new ones
     fn inject(&mut self) {
-        if self.waiting > 0 {
-            self.again = true;
-            return;
+        for k in 0..self.tabs.len() {
+            self.inject_one(k);
         }
-        let Ok(core) = (unsafe { self.view.controller().CoreWebView2() }) else { return };
-        for id in self.scripts.drain(..).rev() {
-            let _ = unsafe { core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id)) };
-        }
+    }
+
+    fn inject_one(&mut self, k: usize) {
         let mut all: Vec<String> = self.set.plugins.iter().filter_map(|(id, sha)| self.plugin(id, sha)).collect();
         all.push(self.boot());
+        let t = &mut self.tabs[k];
+        if t.waiting > 0 {
+            t.again = true;
+            return;
+        }
+        let Ok(core) = (unsafe { t.view.controller().CoreWebView2() }) else { return };
+        for id in t.scripts.drain(..).rev() {
+            let _ = unsafe { core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id)) };
+        }
         for js in all {
-            let done = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, id| {
-                tell(Msg::Script(id));
+            let acct = t.id.clone();
+            let done = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |_, id| {
+                tell(Msg::Script(acct.clone(), id));
                 Ok(())
             }));
             if unsafe { core.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(js), &done) }.is_ok() {
-                self.waiting += 1;
+                t.waiting += 1;
             }
         }
     }
 
-    fn script(&mut self, id: String) {
-        self.scripts.push(id);
-        self.waiting = self.waiting.saturating_sub(1);
-        if self.waiting > 0 {
+    fn script(&mut self, acct: &str, id: String) {
+        let Some(k) = self.tab(acct) else { return };
+        let t = &mut self.tabs[k];
+        t.scripts.push(id);
+        t.waiting = t.waiting.saturating_sub(1);
+        if t.waiting > 0 {
             return;
         }
-        if std::mem::take(&mut self.again) {
-            return self.inject();
+        if std::mem::take(&mut t.again) {
+            return self.inject_one(k);
         }
         // first time around. now it's safe to open the site
-        if let Some(p) = self.start.take() {
-            let _ = self.view.load_url(&own(&p, false));
+        if let Some(p) = t.start.take() {
+            let _ = t.view.load_url(&own(&p, false));
         }
+    }
+
+    /// what to call an account in the panel and the list
+    fn name(&self, t: &Tab) -> String {
+        t.me.as_ref().map(|p| p.name.clone()).or_else(|| self.set.names.get(&t.id).cloned()).unwrap_or_else(|| tr!("не вошёл", "not logged in").into())
+    }
+
+    /// another account on screen. the old one goes quiet in the background but keeps listening
+    fn turn(&mut self, k: usize) {
+        if k == self.cur || k >= self.tabs.len() {
+            return;
+        }
+        // a song in your mood belongs to the account that put it there
+        if self.set.mood {
+            self.run("window.__st?.mood&&__st.mood(null)");
+        }
+        (self.mood, self.nagged) = (None, None);
+        self.run("window.__st?.close&&__st.close()");
+        let old = &self.tabs[self.cur].view;
+        let _ = old.set_visible(false);
+        let _ = old.set_memory_usage_level(MemoryUsageLevel::Low);
+        self.cur = k;
+        let new = &self.tabs[k].view;
+        let _ = new.set_visible(self.awake);
+        let _ = new.set_memory_usage_level(if self.awake { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
+        if self.awake {
+            let _ = new.focus();
+        }
+        self.set.current = self.tabs[k].id.clone();
+        self.fit();
+        self.show();
+        self.changed();
+        self.beat();
+    }
+
+    /// a new account: a fresh engine folder and the login page
+    fn add(&mut self) {
+        if self.tabs.len() >= 4 {
+            return;
+        }
+        let Some(id) = (1..9).map(|n| format!("a{n}")).find(|id| self.tab(id).is_none()) else { return };
+        // leftovers of an old account with the same name
+        let _ = std::fs::remove_dir_all(engine_dir(&id));
+        self.set.trash.retain(|t| *t != id);
+        let tab = match Tab::new(&id, &self.window, &self.set, back(self.theme()), "/login") {
+            Ok(t) => t,
+            Err(e) => return win::log(&format!("account: {e}")),
+        };
+        let _ = tab.view.set_visible(false);
+        self.tabs.push(tab);
+        self.set.accounts.push(id);
+        let k = self.tabs.len() - 1;
+        self.inject_one(k);
+        self.turn(k);
+    }
+
+    /// forget an account here. the first one stays, log out of it on the site if you want
+    fn drop_account(&mut self, id: &str) {
+        let Some(k) = self.tab(id).filter(|k| *k > 0) else { return };
+        if self.cur == k {
+            self.turn(0);
+        }
+        let t = self.tabs.remove(k);
+        if self.cur > k {
+            self.cur -= 1;
+        }
+        drop(t);
+        self.set.accounts.retain(|a| a != id);
+        self.set.names.remove(id);
+        self.set.trash.push(id.into());
+        toast::gone(&json!({"group": "messages", "acct": id}));
+        self.total();
+        self.show();
+        self.changed();
     }
 
     /// something in the settings changed: save it, show it, tell the engine
@@ -563,8 +720,10 @@ impl App {
         dress(t);
         paint(&self.window, t);
         self.window.set_theme(t.map(|t| if t["dark"] == true { Theme::Dark } else { Theme::Light }));
-        let _ = self.view.set_background_color(back(t));
-        self.run(&format!("window.__st&&__st.theme({})", t.unwrap_or(&Value::Null)));
+        for tab in &self.tabs {
+            let _ = tab.view.set_background_color(back(t));
+        }
+        self.all(&format!("window.__st&&__st.theme({})", t.unwrap_or(&Value::Null)));
     }
 
     /// one switch from the panel or the tray menu
@@ -609,7 +768,9 @@ impl App {
             ("sounds", _, Some(n)) => s.sounds = n.clamp(0.0, 1.0),
             ("zoom", _, Some(n)) => {
                 s.zoom = (n.clamp(0.5, 2.0) * 10.0).round() / 10.0;
-                let _ = self.view.zoom(s.zoom);
+                for t in &self.tabs {
+                    let _ = t.view.zoom(s.zoom);
+                }
             }
             ("theme", ..) => {
                 s.theme = v.as_str().unwrap_or("day").into();
@@ -619,7 +780,7 @@ impl App {
             _ => return,
         }
         if key == "volume" || key == "sounds" {
-            self.run(&format!("window.__stv&&__stv({},{})", self.set.volume, self.set.sounds));
+            self.all(&format!("window.__stv&&__stv({},{})", self.set.volume, self.set.sounds));
         }
         if key == "slim" {
             self.fit();
@@ -672,13 +833,13 @@ impl App {
         self.busy.remove(id);
         if !on {
             self.set.plugins.remove(id);
-            self.run(&format!("window.__st&&__st.off({})", json!(id)));
+            self.all(&format!("window.__st&&__st.off({})", json!(id)));
             return self.changed();
         }
         let Some(sha) = find(&self.index["plugins"], id).and_then(|p| p["sha256"].as_str()).map(String::from) else { return };
         if let Some(js) = self.plugin(id, &sha) {
             self.set.plugins.insert(id.into(), sha);
-            self.run(&js);
+            self.all(&js);
             return self.changed();
         }
         self.busy.insert(id.into(), "wait");
@@ -706,7 +867,7 @@ impl App {
             let gone: Vec<String> = self.set.plugins.keys().filter(|id| find(&self.index["plugins"], id).is_none()).cloned().collect();
             for id in gone {
                 self.set.plugins.remove(&id);
-                self.run(&format!("window.__st&&__st.off({})", json!(id)));
+                self.all(&format!("window.__st&&__st.off({})", json!(id)));
             }
             self.look();
         }
@@ -715,10 +876,20 @@ impl App {
 
     fn tick(&mut self) {
         self.beat();
+        // nobody can click a notification in a test, so a file pretends to be the click: account, chat, text
+        if TEST {
+            let f = dir().join("reply.txt");
+            if let Ok(s) = std::fs::read_to_string(&f) {
+                let _ = std::fs::remove_file(&f);
+                if let [a, c, t] = s.splitn(3, '|').collect::<Vec<_>>()[..] {
+                    tell(Msg::Reply(a.into(), c.into(), t.into()));
+                }
+            }
+        }
         if self.ready.is_some() {
             // restarting in the middle of a song is rude
             let mut loud = windows::Win32::Foundation::BOOL(0);
-            if let Ok(c) = unsafe { self.view.controller().CoreWebView2() }.and_then(|c| c.cast::<ICoreWebView2_8>()) {
+            if let Ok(c) = unsafe { self.view().controller().CoreWebView2() }.and_then(|c| c.cast::<ICoreWebView2_8>()) {
                 let _ = unsafe { c.IsDocumentPlayingAudio(&mut loud) };
             }
             if !loud.as_bool() {
@@ -819,7 +990,7 @@ impl App {
     /// remember size, place and zoom
     fn keep(&mut self) {
         let mut z = 1.0;
-        if unsafe { self.view.controller().ZoomFactor(&mut z) }.is_ok() && (0.2..=5.0).contains(&z) {
+        if unsafe { self.view().controller().ZoomFactor(&mut z) }.is_ok() && (0.2..=5.0).contains(&z) {
             self.set.zoom = z;
         }
         self.set.save();
@@ -838,42 +1009,105 @@ impl App {
         }
     }
 
-    fn count(&mut self, messages: u64, other: u64) {
+    fn count(&mut self, k: usize, messages: u64, other: u64) {
+        (self.tabs[k].messages, self.tabs[k].other) = (messages, other);
+        self.show();
+        self.total();
+        if self.tabs.len() > 1 {
+            self.tell_page();
+        }
+    }
+
+    /// you answered in a notification. the page of that account sends it, it has the cookies
+    fn reply(&mut self, acct: &str, chat: &str, text: &str) {
+        let Some(k) = self.tab(acct).filter(|_| toast::clean(chat)) else { return };
+        let js = format!("window.__st?.reply?__st.reply({c},{t}):window.ipc.postMessage(JSON.stringify({{t:'sent',ok:false,chat:{c},text:{t}}}))", c = json!(chat), t = json!(text));
+        let _ = self.tabs[k].view.evaluate_script(&js);
+    }
+
+    /// and how it went
+    fn sent(&mut self, v: &Value) {
+        let (acct, chat) = (v["acct"].as_str().unwrap_or("a0"), v["chat"].as_str().unwrap_or(""));
+        if !toast::clean(chat) {
+            return;
+        }
+        if v["ok"] == true {
+            toast::gone(&json!({"group": "messages", "acct": acct, "tags": [chat]}));
+        } else {
+            toast::failed(acct, chat, v["text"].as_str().unwrap_or(""));
+        }
+    }
+
+    /// title, taskbar and tray count everyone's stuff
+    fn total(&mut self) {
+        let (messages, other) = self.tabs.iter().fold((0, 0), |(m, o), t| (m + t.messages, o + t.other));
         (self.messages, self.other) = (messages, other);
-        side::edit(|d| (d.messages, d.other) = (messages, other));
         let n = messages + other;
         self.window.set_title(&if n > 0 { format!("({n}) {NAME}") } else { NAME.into() });
-        let dot = (n > 0).then(|| Icon::from_rgba(badge(), 16, 16).ok()).flatten();
+        let dot = (n > 0).then(|| Icon::from_rgba(badge(n), 16, 16).ok()).flatten();
         self.window.set_overlay_icon(dot.as_ref());
         tray::update(messages, other, &self.set);
     }
 
     /// news from web/site.js
-    fn page(&mut self, body: &str) {
-        let Ok(v) = serde_json::from_str::<Value>(body) else { return };
+    fn page(&mut self, acct: &str, body: &str) {
+        let Ok(mut v) = serde_json::from_str::<Value>(body) else { return };
+        let Some(k) = self.tab(acct) else { return };
+        let here = k == self.cur;
+        let kind = v["t"].as_str().unwrap_or("").to_string();
+        // the accounts in the background only get to say what's new
+        if !here && !["counts", "gone", "toast", "many", "me", "who", "sent"].contains(&kind.as_str()) {
+            return;
+        }
+        v["acct"] = json!(acct);
         match v["t"].as_str() {
-            Some("counts") => self.count(v["messages"].as_u64().unwrap_or(0), v["other"].as_u64().unwrap_or(0)),
+            Some("counts") => self.count(k, v["messages"].as_u64().unwrap_or(0), v["other"].as_u64().unwrap_or(0)),
             Some("gone") => toast::gone(&v),
+            Some("account") => match v["do"].as_str() {
+                Some("add") => self.add(),
+                Some("use") => {
+                    if let Some(k) = v["id"].as_str().and_then(|id| self.tab(id)) {
+                        self.turn(k);
+                    }
+                }
+                Some("drop") => self.drop_account(v["id"].as_str().unwrap_or("")),
+                _ => {}
+            },
+            Some("sent") => self.sent(&v),
             Some("set") => self.change(v["key"].as_str().unwrap_or(""), &v["value"]),
             Some("plugin") => self.switch(v["id"].as_str().unwrap_or(""), v["on"] == true),
             Some("free") if v["ok"] == true && self.ready.is_some() => self.upgrade(v["at"].as_str().unwrap_or("/")),
             Some("mood") => self.moody(&v),
             Some("theme") => self.make(&v),
-            Some("at") => side::edit(|d| d.at = v["path"].as_str().unwrap_or("").into()),
+            Some("at") => {
+                self.tabs[k].at = v["path"].as_str().unwrap_or("").into();
+                self.show();
+            }
             Some("view") => side::edit(|d| d.settings = v["open"] == true),
             Some("me") => {
                 let me = v["name"].as_str().map(|n| person(&v, n));
-                if me.is_none() {
+                if me.is_none() && here {
                     // somebody logged out. the next one has their own mood
                     self.mood = None;
                 }
-                let mood = v["mood"].as_str().unwrap_or("").to_string();
-                side::edit(|d| (d.me, d.mood) = (me, mood));
+                if let Some(p) = &me {
+                    if self.set.names.get(acct) != Some(&p.name) {
+                        self.set.names.insert(acct.into(), p.name.clone());
+                        self.set.save();
+                    }
+                }
+                let t = &mut self.tabs[k];
+                (t.me, t.mood) = (me, v["mood"].as_str().unwrap_or("").to_string());
+                self.show();
+                if self.tabs.len() > 1 {
+                    self.tell_page();
+                }
             }
             Some("who") => {
-                let who = v["list"].as_array().into_iter().flatten().filter_map(|p| Some(person(p, p["name"].as_str()?))).collect();
-                let n = v["n"].as_u64().unwrap_or(0);
-                side::edit(|d| (d.who, d.chats) = (who, n));
+                let t = &mut self.tabs[k];
+                t.who = v["list"].as_array().into_iter().flatten().filter_map(|p| Some(person(p, p["name"].as_str()?))).collect();
+                t.chats = v["n"].as_u64().unwrap_or(0);
+                self.show();
             }
             Some("panel") => {
                 self.tell_page();
@@ -934,11 +1168,34 @@ fn dress(t: Option<&Value>) {
     *LOOK.lock().unwrap() = [c("bg", "#e5e5e5"), c("text", "#111111"), c("muted", "#5d5d5d"), c("link", "#1751d5")];
 }
 
-/// the orange dot on the taskbar button
-fn badge() -> Vec<u8> {
+/// digits 3 wide and 5 tall, a row per number, top bit first
+const DIGITS: [[u8; 5]; 10] = [
+    [7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 3, 1, 7], [5, 5, 7, 1, 1],
+    [7, 4, 7, 1, 7], [7, 4, 7, 5, 7], [7, 1, 1, 2, 2], [7, 5, 7, 5, 7], [7, 5, 7, 1, 7],
+];
+
+/// the orange thing on the taskbar button with how many there are. 99 is enough, nobody counts past that
+fn badge(n: u64) -> Vec<u8> {
+    let text = n.clamp(1, 99).to_string();
+    let wide = text.len() > 1;
+    // each digit drawn twice as big, so you can read it on a tiny button
+    let span = text.len() as i32 * 7 - 1;
+    let (x0, y0) = ((16 - span) / 2, 3);
     (0..256).flat_map(|i| {
-        let (x, y) = ((i % 16) as i32 * 2 - 15, (i / 16) as i32 * 2 - 15);
-        if x * x + y * y <= 180 { [255, 92, 40, 255] } else { [0; 4] }
+        let (x, y) = ((i % 16) as i32, (i / 16) as i32);
+        let inside = if wide {
+            // a rounded square for two digits, a circle is too small for them
+            let (dx, dy) = ((x * 2 - 15).abs() - 9, (y * 2 - 15).abs() - 9);
+            dx <= 0 || dy <= 0 || dx * dx + dy * dy <= 36
+        } else {
+            let (dx, dy) = (x * 2 - 15, y * 2 - 15);
+            dx * dx + dy * dy <= 230
+        };
+        let ink = text.bytes().enumerate().any(|(k, c)| {
+            let (cx, cy) = (x - x0 - k as i32 * 7, y - y0);
+            (0..6).contains(&cx) && (0..10).contains(&cy) && DIGITS[(c - b'0') as usize][cy as usize / 2] >> (2 - cx / 2) & 1 == 1
+        });
+        if !inside { [0; 4] } else if ink { [255, 255, 255, 255] } else { [232, 80, 30, 255] }
     }).collect()
 }
 
@@ -1003,23 +1260,46 @@ fn main() {
         win::log(&format!("panel: {e}"));
     }
     paint(&window, theme.as_ref());
-    let mut ctx = WebContext::new(Some(dir().join("engine")));
-    let mut tries = 0;
-    let view = loop {
-        match webview(&mut ctx, &window, back(theme.as_ref()), rest(&window, side_width(&window, &set))) {
-            Ok(v) => break v,
-            Err(_) if tries < 4 && has("--restart") => {
-                tries += 1;
-                std::thread::sleep(Duration::from_millis(800));
-            }
-            Err(e) => return win::message(&e.to_string()),
+    // removed accounts, their engines are long gone by now
+    let mut set = set;
+    for id in std::mem::take(&mut set.trash) {
+        if !set.accounts.contains(&id) {
+            let _ = std::fs::remove_dir_all(engine_dir(&id));
         }
-    };
-    let _ = view.zoom(set.zoom);
+    }
+    let start = to.or(at).unwrap_or("/".into());
+    let mut tabs = vec![];
+    for id in set.accounts.clone() {
+        let mut tries = 0;
+        let first = id == set.current;
+        let tab = loop {
+            match Tab::new(&id, &window, &set, back(theme.as_ref()), if first { &start } else { "/" }) {
+                Ok(t) => break Some(t),
+                Err(_) if tries < 4 && has("--restart") => {
+                    tries += 1;
+                    std::thread::sleep(Duration::from_millis(800));
+                }
+                Err(e) if id == "a0" => return win::message(&e.to_string()),
+                Err(e) => {
+                    win::log(&format!("account {id}: {e}"));
+                    break None;
+                }
+            }
+        };
+        let Some(tab) = tab else { continue };
+        if !first {
+            let _ = tab.view.set_visible(false);
+            let _ = tab.view.set_memory_usage_level(MemoryUsageLevel::Low);
+        }
+        tabs.push(tab);
+    }
+    let cur = tabs.iter().position(|t| t.id == set.current).unwrap_or(0);
     tray::start(&set);
 
     let grow = hidden && set.max;
-    let mut app = App { window, view, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), scripts: vec![], waiting: 0, again: false, start: to.or(at).or(Some("/".into())), ready: None, stuck: false, looked: None, draft: None, full: false, music: media::start(), track: None, silent: None, mood: None, nagged: None, leaving: false, quit: false };
+    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, draft: None, full: false, music: media::start(), track: None, silent: None, mood: None, nagged: None, leaving: false, quit: false };
+    app.set.current = app.tabs[app.cur].id.clone();
+    app.set.save();
     app.fit();
     app.show();
     app.tune();
@@ -1045,7 +1325,6 @@ fn main() {
 
     events.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
-        let _ = &ctx;
         match event {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 if app.set.tray {
@@ -1060,20 +1339,31 @@ fn main() {
                 app.fit();
                 app.place();
                 // dropdowns and such need to know the window moved
-                let _ = unsafe { app.view.controller().NotifyParentWindowPositionChanged() };
+                for t in &app.tabs {
+                    let _ = unsafe { t.view.controller().NotifyParentWindowPositionChanged() };
+                }
             }
             // clicked the title bar or came back with alt+tab, keep typing where you were
-            Event::WindowEvent { event: WindowEvent::Focused(true), .. } if app.awake => drop(app.view.focus()),
+            Event::WindowEvent { event: WindowEvent::Focused(true), .. } if app.awake => drop(app.view().focus()),
             Event::UserEvent(m) => match m {
                 Msg::Open(p) => {
                     app.open();
                     if let Some(p) = p {
+                        // a notification from another account says whose it is: /~a1/messenger/...
+                        let (acct, p) = match p.strip_prefix("/~").and_then(|r| r.split_once('/')) {
+                            Some((a, rest)) => (Some(a.to_string()), format!("/{rest}")),
+                            None => (None, p),
+                        };
+                        if let Some(k) = acct.and_then(|a| app.tab(&a)) {
+                            app.turn(k);
+                        }
                         app.go(&p);
                     }
                 }
                 Msg::Go(p) => app.go(&format!("/{}", p.trim_start_matches('/'))),
-                Msg::Page(b) => app.page(&b),
-                Msg::Script(id) => app.script(id),
+                Msg::Page(a, b) => app.page(&a, &b),
+                Msg::Script(a, id) => app.script(&a, id),
+                Msg::Reply(a, chat, text) => app.reply(&a, &chat, &text),
                 Msg::Extras(v) => app.fresh(v),
                 Msg::Tick => app.tick(),
                 Msg::Beat => app.beat(),
@@ -1089,9 +1379,17 @@ fn main() {
                     app.changed();
                 }
                 Msg::Plugin(id, ..) => app.switch(&id, true),
-                Msg::Down(p) => drop(app.view.load_url(&own(&p, true))),
-                Msg::Crashed { engine: false } => drop(app.view.load_url(&own("/", false))),
-                Msg::Crashed { engine: true } => {
+                Msg::Down(a, p) => {
+                    if let Some(k) = app.tab(&a) {
+                        let _ = app.tabs[k].view.load_url(&own(&p, true));
+                    }
+                }
+                Msg::Crashed { acct, engine: false } => {
+                    if let Some(k) = app.tab(&acct) {
+                        let _ = app.tabs[k].view.load_url(&own("/", false));
+                    }
+                }
+                Msg::Crashed { engine: true, .. } => {
                     app.set.save();
                     // died right after start? it'll just keep dying, don't loop
                     if app.born.elapsed() > Duration::from_secs(30) {
@@ -1153,5 +1451,16 @@ mod tests {
         let i = icon::rgba(20, false);
         assert_eq!(i[(10 * 20 + 10) * 4 + 3], 255);
         assert!(i[3] < 255, "the corner should be see-through");
+        // every number up to 99 has some white in it and stays inside
+        for n in [1, 7, 10, 42, 99, 500] {
+            let b = badge(n);
+            assert_eq!(b.len(), 1024);
+            assert!(b.chunks(4).any(|p| p == [255; 4]) && b[3] == 0);
+        }
+        // and draws itself into a picture you can look at
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/side");
+        let _ = std::fs::create_dir_all(&dir);
+        let all: Vec<u8> = [3u64, 8, 12, 99].iter().flat_map(|n| badge(*n)).collect();
+        std::fs::write(dir.join("badges.rgba"), all).unwrap();
     }
 }

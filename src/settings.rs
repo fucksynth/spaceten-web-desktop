@@ -50,6 +50,14 @@ pub struct Settings {
     pub tried: String,
     /// window place and size: x, y, width, height
     pub place: Option<[i32; 4]>,
+    /// every account has its own engine folder. "a0" is the first one, it lives where it always did
+    pub accounts: Vec<String>,
+    /// the one you see
+    pub current: String,
+    /// what they're called, so the list makes sense before the pages load
+    pub names: BTreeMap<String, String>,
+    /// folders of accounts you removed. the engine holds onto them for a while, so they go on the next start
+    pub trash: Vec<String>,
 }
 
 impl Default for Settings {
@@ -83,6 +91,10 @@ impl Default for Settings {
             max: false,
             tried: String::new(),
             place: None,
+            accounts: vec!["a0".into()],
+            current: "a0".into(),
+            names: BTreeMap::new(),
+            trash: vec![],
         }
     }
 }
@@ -100,7 +112,21 @@ impl Settings {
     }
 
     pub fn load() -> Self {
-        std::fs::read_to_string(crate::dir().join("settings.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+        let mut s: Settings = std::fs::read_to_string(crate::dir().join("settings.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        s.fix();
+        s
+    }
+
+    /// the first account is always there, whatever the file says
+    fn fix(&mut self) {
+        let mut seen = BTreeSet::new();
+        self.accounts.retain(|a| a.len() < 8 && crate::toast::clean(a) && seen.insert(a.clone()));
+        if !self.accounts.iter().any(|a| a == "a0") {
+            self.accounts.insert(0, "a0".into());
+        }
+        if !self.accounts.contains(&self.current) {
+            self.current = "a0".into();
+        }
     }
 
     pub fn save(&self) {
@@ -133,5 +159,9 @@ mod tests {
     fn old() {
         let s: Settings = serde_json::from_str(r#"{"theme":"oled","volume":0.5,"plugins":{"wide":"x"},"tip":true}"#).unwrap();
         assert!(s.theme == "oled" && s.plugins.len() == 1 && s.player && !s.mood && s.sources.len() == 4);
+        assert!(s.accounts == ["a0"] && s.current == "a0");
+        let mut s: Settings = serde_json::from_str(r#"{"accounts":["a2","a2","../x"],"current":"a9"}"#).unwrap();
+        s.fix();
+        assert!(s.accounts == ["a0", "a2"] && s.current == "a0");
     }
 }

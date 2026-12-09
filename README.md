@@ -25,9 +25,13 @@ sign in once, same as on the site, and it remembers you.
 - **notifications**: messages with the name, text and avatar, friend requests,
   relationships, likes, comments, replies, mentions. click one and it opens the
   right place
+- **answer right in the notification**: type, hit send, done. no need to open anything
 - muted chats stay quiet. read it on your phone and it's gone here too
 - **tray**: the x hides the window, music and connection stay on. got something new?
-  there's an orange dot on the icon
+  the taskbar button shows how many
+- **search**: `ctrl` + `k` looks through all your chats at once, and people too
+- **a few accounts**: up to four, each with its own login and its own notifications.
+  hop between them with the button next to the settings
 - **panel on the left** instead of the site's top bar: pages, counters, who wrote, your
   profile. in a narrow window it shrinks to icons, or keep it that way
 - **player** at the bottom of the panel: shows what's playing on your pc, with back,
@@ -51,8 +55,9 @@ sign in once, same as on the site, and it remembers you.
 - your login token is encrypted on disk, and windows ties the key to your account.
   copying the folder to another pc won't log anyone in. it won't save you from a virus
   on your own pc though, same as any browser
-- the app doesn't post, like or mark anything as read. the one thing it can change is
-  your mood, and only if you turn that on
+- the app doesn't like or mark anything as read. it only writes when you tell it to: an
+  answer you typed into a notification, and your mood if you turned that on
+- search asks the site, nothing from your chats gets saved on disk
 - what's playing comes from windows itself, no logging into spotify or anything
 - everything lives in `%LOCALAPPDATA%\spaceten-web-desktop`. to wipe it, turn off
   autostart, quit, delete that folder and the exe

@@ -39,6 +39,8 @@ pub enum Item {
     Seek,
     Me,
     Gear,
+    /// the next account
+    Swap,
 }
 
 /// what the app should do about it
@@ -52,6 +54,7 @@ pub enum Act {
     Next,
     Prev,
     Seek(f64),
+    Swap,
     /// tab went past the last item, the page is next
     Leave,
 }
@@ -79,6 +82,7 @@ const PREV: &str = "M2 2h2v10H2zM12 2v10L5 7z";
 const NEXT: &str = "M10 2h2v10h-2zM2 2v10l7-5z";
 const PLAY: &str = "M3 1.5v11L12 7z";
 const PAUSE: &str = "M3 2h3v10H3zM8 2h3v10H8z";
+const SWAP: &str = "M3 6h11.5M11.5 3l3 3-3 3M15 12H3.5M6.5 9l-3 3 3 3";
 
 pub type Rgb = [f32; 3];
 
@@ -128,11 +132,13 @@ pub struct Data {
     pub me: Option<Person>,
     pub mood: String,
     pub track: Option<Track>,
+    /// there's more than one account: who's next, and do they have something new
+    pub next: Option<(String, bool)>,
 }
 
 impl Default for Data {
     fn default() -> Self {
-        Data { colors: [[0.0; 3]; 8], news: true, tint: true, more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None }
+        Data { colors: [[0.0; 3]; 8], news: true, tint: true, more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None }
     }
 }
 
@@ -306,7 +312,7 @@ impl Tools {
             let round = D2D1_STROKE_STYLE_PROPERTIES { startCap: D2D1_CAP_STYLE_ROUND, endCap: D2D1_CAP_STYLE_ROUND, dashCap: D2D1_CAP_STYLE_ROUND, lineJoin: D2D1_LINE_JOIN_ROUND, miterLimit: 10.0, dashStyle: D2D1_DASH_STYLE_SOLID, dashOffset: 0.0 };
             let stroke = d2d.CreateStrokeStyle(&round, None)?;
             let mut shapes = HashMap::new();
-            for d in NAV.iter().map(|n| n.0).chain([DOWN, UP, FIND, GEAR, FACE, NOTE, PREV, NEXT, PLAY, PAUSE]) {
+            for d in NAV.iter().map(|n| n.0).chain([DOWN, UP, FIND, GEAR, FACE, NOTE, PREV, NEXT, PLAY, PAUSE, SWAP]) {
                 shapes.insert(d, shape(&d2d, d)?);
             }
             Ok(Tools { d2d, fonts, stroke, shapes })
@@ -532,10 +538,10 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let find = mix(muted, text, f.hot(Item::Search));
     pen.icon(FIND, pad, y + 13.0, find, false);
     if wide {
-        pen.text(tr!("поиск людей", "find people"), r(46.0, y, w - 100.0, 44.0), 0, find, LEFT);
+        pen.text(tr!("поиск", "search"), r(46.0, y, w - 100.0, 44.0), 0, find, LEFT);
         pen.text("ctrl+k", r(w - 66.0, y, 50.0, 44.0), 2, muted, RIGHT);
     }
-    pen.spot(r(0.0, y, w, 44.0), Item::Search, if wide { "" } else { tr!("поиск людей", "find people") });
+    pen.spot(r(0.0, y, w, 44.0), Item::Search, if wide { "" } else { tr!("поиск (ctrl+k)", "search (ctrl+k)") });
     y += 44.0;
     pen.fill(r(0.0, y, w, 1.0), line);
 
@@ -603,7 +609,9 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
 
     // you and the settings
     let y = h - me;
-    let (gear, you) = if wide { (r(w - 48.0, y, 48.0, 52.0), r(0.0, y, w - 48.0, 52.0)) } else { (r(0.0, y, w, 48.0), r(0.0, y + 48.0, w, 48.0)) };
+    // with a second account there's a button to hop over, right next to the gear
+    let swap = d.next.as_ref().filter(|_| wide).map(|_| r(w - 84.0, y, 36.0, 52.0));
+    let (gear, you) = if wide { (r(w - 48.0, y, 48.0, 52.0), r(0.0, y, w - if swap.is_some() { 84.0 } else { 48.0 }, 52.0)) } else { (r(0.0, y, w, 48.0), r(0.0, y + 48.0, w, 48.0)) };
     let k = if d.settings { 1.0 } else { f.hot(Item::Gear) };
     // the line above stays visible
     pen.fill(D2D_RECT_F { top: gear.top + if playing { 0.0 } else { 1.0 }, ..gear }, mix(low, edge, k));
@@ -626,6 +634,14 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     }
     let tip = if sub.is_empty() { name.to_string() } else { format!("{name}\n{sub}") };
     pen.spot(you, Item::Me, tip);
+    if let (Some(b), Some((name, new))) = (swap, &d.next) {
+        pen.fill(D2D_RECT_F { top: b.top + if playing { 0.0 } else { 1.0 }, ..b }, mix(low, edge, f.hot(Item::Swap)));
+        pen.icon(SWAP, b.left + 9.0, b.top + 17.0, text, false);
+        if *new {
+            pen.fill(r(b.right - 12.0, b.top + 14.0, 5.0, 5.0), [0.91, 0.31, 0.12]);
+        }
+        pen.spot(b, Item::Swap, format!("{} {name}", tr!("переключиться на", "switch to")));
+    }
     pen.spot(gear, Item::Gear, tr!("настройки (ctrl+,)", "settings (ctrl+,)"));
 
     // the line between us and the site
@@ -766,6 +782,7 @@ impl Side {
             Item::Prev => Act::Prev,
             Item::Me => Act::Go(self.data.me.as_ref().map_or("/login".into(), |p| p.path.clone())),
             Item::Gear => Act::Settings,
+            Item::Swap => Act::Swap,
             Item::Cover | Item::Seek => return None,
         })
     }
@@ -1143,7 +1160,9 @@ mod tests {
         // you can actually click it, not just walk to it with the keyboard
         let has = |h: &Hits, i: Item| h.iter().any(|x| x.1 == i && x.0.bottom > x.0.top);
         let h = shot("night", &data("night"), 220, 728, &mut Feel { hover: Some(Item::Nav(0)), ..Default::default() });
-        assert!([Item::News, Item::Search, Item::Nav(3), Item::More, Item::Seek, Item::Play, Item::Me, Item::Gear].iter().all(|i| has(&h, *i)));
+        assert!([Item::News, Item::Search, Item::Nav(3), Item::More, Item::Seek, Item::Play, Item::Me, Item::Gear].iter().all(|i| has(&h, *i)) && !has(&h, Item::Swap));
+        let h = shot("two", &Data { next: Some(("lowtide".into(), true)), ..data("night") }, 220, 728, &mut Feel::default());
+        assert!(has(&h, Item::Swap) && has(&h, Item::Me));
         assert!(!has(&h, Item::Nav(5)));
         let h = shot("paper", &Data { more: true, at: "/forum".into(), track: None, ..data("paper") }, 220, 728, &mut Feel { key: Some(Item::Nav(1)), ..Default::default() });
         assert!(has(&h, Item::Nav(8)) && !has(&h, Item::Play));

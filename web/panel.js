@@ -20,6 +20,8 @@
       github: "темы и плагины с github", inside: "github не ответил, список из программы", soon: "есть новая версия, поставлю, как отвлечёшься", stuck: "не могу обновиться в этой папке",
       own: "своя тема", name: "название", my: "моя тема", save: "сохранить", cancel: "отмена", copy: "скопировать код темы", copied: "скопировал, кидай друзьям", colors: ["фон", "карточки", "поля и выделение", "линии", "текст", "второй текст", "заголовки", "ссылки"],
       fine: "всё читается", badtext: "текст плохо видно на фоне", badmuted: "второй текст плохо видно", badlink: "ссылки плохо видно",
+      accounts: "аккаунты", accounts2: "у каждого свой вход и свои уведомления", add: "добавить аккаунт", nobody: "не вошёл", here: "открыт сейчас", fresh: "новых", open: "открыть", forget: "убрать", forget2: "точно убрать? выйти из него тут",
+      look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
       title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications",
@@ -36,6 +38,8 @@
       github: "themes and plugins from github", inside: "github didn't answer, using the built-in list", soon: "got a new version, i'll install it once you're idle", stuck: "can't update in this folder",
       own: "your theme", name: "name", my: "my theme", save: "save", cancel: "cancel", copy: "copy the theme code", copied: "copied, send it to friends", colors: ["background", "cards", "fields and selection", "lines", "text", "quiet text", "headings", "links"],
       fine: "everything is readable", badtext: "text is hard to see", badmuted: "quiet text is hard to see", badlink: "links are hard to see",
+      accounts: "accounts", accounts2: "each one has its own login and its own notifications", add: "add an account", nobody: "not logged in", here: "open now", fresh: "new", open: "open", forget: "remove", forget2: "remove for real? logs out of it here",
+      look: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
   const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
@@ -103,9 +107,23 @@ input[type=time].txt{width:auto}
 #edit p{color:var(--muted);margin:12px 0}
 #edit footer{display:flex;gap:18px;padding:13px 18px;border-top:1px solid var(--line)}
 #edit footer button:first-child{font-weight:700}
+#find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:2147483647;font:12px/1.45 Verdana,Tahoma,sans-serif;color-scheme:light}
+#find.dark{color-scheme:dark}
+#find>input{border:0;border-bottom:1px solid var(--line);background:none;padding:14px 16px;font-size:14px;outline:0}
+#find .res{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:4px 0}
+#find h2{margin:10px 16px 4px;color:var(--muted);font-weight:400;font-size:11px}
+#find .it{display:block;width:100%;padding:7px 16px}
+#find .it[aria-selected=true],#find .it:hover{background:var(--raised)}
+#find .it b{display:flex;gap:10px}
+#find .it b span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#find .it b em{font-style:normal;font-weight:400;color:var(--muted);font-size:11px}
+#find .it small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);opacity:.8}
+#find mark{background:none;color:var(--link);font-weight:700}
+#find p{margin:10px 16px;color:var(--muted)}
+#find footer{border-top:1px solid var(--line);padding:7px 16px;color:var(--muted);font-size:11px}
 @media(max-width:640px){#set{grid-template:auto 1fr/1fr}.tabs{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border:0;border-bottom:1px solid var(--line)}.tabs button{padding:0 8px;height:28px}.ver{display:none}.body{padding:14px 16px}.row{gap:12px;flex-wrap:wrap}}`;
 
-  let root, set, edit, state = null, tab = "general", open = false, note = "", sure = "";
+  let root, set, edit, look, state = null, tab = "general", open = false, note = "", sure = "";
   // the theme you're making
   let draft = null;
 
@@ -146,7 +164,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   function colors() {
     const c = draft?.colors ?? (find(state.theme) ?? state.themes[0]).colors;
-    for (const box of [set, edit]) {
+    for (const box of [set, edit, look].filter(Boolean)) {
       KEYS.forEach((k, i) => box.style.setProperty("--" + k, c[i]));
       box.classList.toggle("dark", dark(c[0]));
     }
@@ -194,7 +212,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         check("news", w.news, w.news2),
         pick(w.speak, "", state.speak, [["", w.system], ["ru", "русский"], ["en", "english"]], v => send("lang", v)),
         pick(w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
-        slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), site || null];
+        slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), site || null];
     },
     music(w) {
       const song = state.song, [artist, track] = song ? [song.artist, song.title] : w.sample;
@@ -269,6 +287,124 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         state.quiet === "hours" && el("div", { className: "row" }, label(w.hours, w.hours2), clock("from"), "—", clock("to"))];
     },
   };
+
+  function accounts(w) {
+    const list = state.accounts ?? [];
+    const rows = list.map(a => {
+      const about = a.on ? w.here : a.new ? w.fresh + ": " + a.new : "";
+      const acts = el("div", { className: "hint" },
+        !a.on && btn(w.open, () => st.say({ t: "account", do: "use", id: a.id })),
+        a.id !== "a0" && btn(sure === a.id ? w.forget2 : w.forget, () => {
+          if (sure !== a.id) {
+            sure = a.id;
+            return draw();
+          }
+          sure = "";
+          st.say({ t: "account", do: "drop", id: a.id });
+        }, "quiet"));
+      return el("div", { className: "row" }, el("div", {}, a.on ? el("b", {}, a.name || w.nobody) : a.name || w.nobody, about && el("small", {}, about)), acts);
+    });
+    return [el("h2", {}, w.accounts), el("small", {}, w.accounts2), rows,
+      list.length < 4 && el("div", { className: "row" }, btn(w.add, () => st.say({ t: "account", do: "add" })))];
+  }
+
+  // ---- search. chats go through the site's own search in each chat, people through its people page
+  let asked = 0, picked = 0;
+  function seek(open = true) {
+    if (!look) return;
+    if (!open) {
+      look.hidden = true;
+      return;
+    }
+    toggle(false);
+    const w = words();
+    look.setAttribute("aria-label", w.look);
+    look.querySelector("input").placeholder = w.look;
+    look.querySelector("footer").textContent = w.hint;
+    look.hidden = false;
+    const i = look.querySelector("input");
+    i.focus();
+    i.select();
+    if (!i.value) show([], "");
+  }
+  // what matched, a bit before and after
+  function bit(text, q) {
+    const at = text.toLowerCase().indexOf(q.toLowerCase());
+    if (at < 0) return [text.slice(0, 120)];
+    const from = Math.max(0, at - 40);
+    return [(from ? "…" : "") + text.slice(from, at), el("mark", {}, text.slice(at, at + q.length)), text.slice(at + q.length, at + q.length + 90)];
+  }
+  function show(found, q, busy = false) {
+    const w = words(), res = look.querySelector(".res");
+    const people = el("button", { type: "button", className: "it" }, el("b", {}, el("span", {}, w.people + (q ? ": «" + q + "»" : ""))));
+    people.onclick = () => folks(q);
+    const items = found.flatMap(c => c.hits.map(m => {
+      const b = el("button", { type: "button", className: "it" },
+        el("b", {}, el("span", {}, c.name), el("em", {}, new Date(m.created_at).toLocaleDateString(state?.lang))),
+        el("small", {}, m.mine ? w.you + ": " : "", bit((m.body ?? "").replace(/\s+/g, " "), q)));
+      b.onclick = () => {
+        seek(false);
+        window.__go("/messenger/" + c.id);
+      };
+      return b;
+    }));
+    const status = !q ? "" : q.length < 2 ? w.short : busy ? w.typing : items.length ? "" : w.nothing;
+    res.replaceChildren(...[el("h2", {}, w.chats), status && el("p", { role: "status" }, status), items, el("h2", {}, w.folk), people].flat().filter(Boolean));
+    picked = 0;
+    mark();
+  }
+  function mark() {
+    const all = [...look.querySelectorAll(".it")];
+    picked = Math.max(0, Math.min(picked, all.length - 1));
+    all.forEach((b, n) => b.setAttribute("aria-selected", String(n === picked)));
+    all[picked]?.scrollIntoView({ block: "nearest" });
+  }
+  async function folks(q) {
+    seek(false);
+    window.__go("/search" + (q ? "?q=" + encodeURIComponent(q) : ""));
+    for (let i = 0; i < 40; i++) {
+      const box = document.querySelector("main input[name=q]");
+      if (box && /^\/search/.test(location.pathname)) {
+        // the page might not read the address, then we type it in for it
+        if (q && box.value !== q) {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(box, q);
+          box.dispatchEvent(new Event("input", { bubbles: true }));
+          box.form?.requestSubmit();
+        }
+        return box.focus();
+      }
+      await new Promise(r => setTimeout(r, 50));
+    }
+  }
+  async function hunt(q) {
+    const turn = ++asked;
+    if (q.length < 2) return show([], q);
+    show([], q, true);
+    let list = [];
+    try {
+      list = (await st.get("/chat/conversations")).slice(0, 80);
+    } catch {}
+    const me = await st.account?.().catch(() => null);
+    const found = [];
+    // a few at a time, the site doesn't need fifty requests at once
+    let next = 0;
+    const one = async () => {
+      while (next < list.length && turn === asked) {
+        const c = list[next++];
+        try {
+          const d = await st.get("/chat/conversations/" + c.id + "/messages?" + new URLSearchParams({ q }));
+          const hits = (d.messages ?? []).filter(m => !m.deleted_at && m.body).slice(-3).reverse().map(m => ({ ...m, mine: m.sender_id === me }));
+          if (hits.length && turn === asked) {
+            found.push({ id: c.id, name: c.display_name || c.username || "?", hits, at: Date.parse(hits[0].created_at) || 0 });
+            found.sort((a, b) => b.at - a.at);
+            show(found, q, true);
+          }
+        } catch {}
+      }
+    };
+    await Promise.all([one(), one(), one(), one()]);
+    if (turn === asked) show(found, q);
+  }
 
   const visit = p => {
     toggle(false);
@@ -418,16 +554,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   st.close = () => toggle(false);
   st.toggle = () => toggle();
 
-  // search lives on its own page, just bring you there and put the cursor in
-  st.find = async () => {
+  // one box for everything: your chats and people
+  st.find = () => {
     if (!st.site) return;
-    toggle(false);
-    if (!/^\/search/.test(location.pathname)) window.__go("/search");
-    for (let i = 0; i < 40; i++) {
-      const q = document.querySelector("main input[name=q]");
-      if (q && /^\/search/.test(location.pathname)) return q.focus(), q.select();
-      await new Promise(r => setTimeout(r, 50));
-    }
+    look.hidden ? seek() : seek(false);
   };
 
   function build() {
@@ -438,13 +568,30 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     root.adoptedStyleSheets = [s];
     set = el("div", { id: "set", role: "dialog", hidden: true, tabIndex: -1 });
     edit = el("div", { id: "edit", role: "dialog", hidden: true });
-    root.append(set, edit);
+    look = el("div", { id: "find", role: "dialog", hidden: true }, el("input", { type: "search", spellcheck: false }), el("div", { className: "res" }), el("footer"));
+    root.append(set, edit, look);
+    const box = look.querySelector("input");
+    let wait = 0;
+    box.oninput = () => {
+      clearTimeout(wait);
+      wait = setTimeout(() => hunt(box.value.trim()), 350);
+    };
+    box.onkeydown = e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        picked += e.key === "ArrowDown" ? 1 : -1;
+        mark();
+      } else if (e.key === "Enter") look.querySelectorAll(".it")[picked]?.click();
+      else return;
+      e.preventDefault();
+    };
+    // click anywhere else and it goes away
+    addEventListener("pointerdown", e => { if (!look.hidden && !e.composedPath().includes(look)) seek(false); }, true);
     document.documentElement.append(host);
     set.addEventListener("focusout", () => setTimeout(() => { if (stale && open) draw(); }));
     // typing in here is none of the site's business
     for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, e => {
       if (e.key !== "Escape") return e.stopPropagation();
-      if (t === "keydown") draft ? done() : toggle(false);
+      if (t === "keydown") !look.hidden ? seek(false) : draft ? done() : toggle(false);
     });
     if (state) st.state(state);
     st.say({ t: "panel" });

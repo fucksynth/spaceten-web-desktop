@@ -1,5 +1,5 @@
 // this one lives on the site's page. it listens to the same socket the site does and tells the app what came in.
-// read only: never marks stuff as read, never sends anything. the only thing that writes is mood.js, and only if you turned it on
+// it never marks stuff as read. it only writes when you ask: an answer you typed into a notification, and mood.js if you turned it on
 (() => {
   if (window !== top || location.origin !== "{SITE}") return;
 
@@ -87,6 +87,21 @@
   }
   // mood.js needs the same things, no point in writing them twice
   if (window.__st) Object.assign(window.__st, { get, hello, account: async () => me ??= live ? (await get("/auth/me")).id : null });
+
+  // an answer you typed right into a notification. goes out exactly like the site sends it
+  if (window.__st) window.__st.reply = async (chat, text) => {
+    let ok = false;
+    try {
+      const r = await fetch("/api/v1/chat/conversations/" + encodeURIComponent(chat) + "/messages", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
+        body: JSON.stringify({ client_id: crypto.randomUUID(), body: text, reply_to: null, media: [] }),
+      });
+      ok = r.ok;
+    } catch {}
+    say({ t: "sent", ok, chat, text: ok ? "" : text });
+  };
 
   // the panel highlights the section you're in
   let place = "";
