@@ -1,0 +1,179 @@
+//! spaceten studio right inside the app. its editor sits on the right, and the page on the left, your real
+//! profile, is the preview. the editor is studio itself: same themes, widgets and code builder
+use crate::{dir, tell, Msg, TEST};
+use serde_json::{json, Value};
+use std::borrow::Cow;
+use std::sync::Mutex;
+use tao::window::Window;
+use wry::http::{Method, Response};
+use wry::{Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
+
+/// how wide the editor is, before scaling
+pub const WIDTH: f64 = 440.0;
+const HOME: &str = "http://studio.localhost/";
+
+/// whose profile the editor is working on right now
+#[derive(Clone, Default)]
+pub struct Who {
+    pub acct: String,
+    pub id: String,
+    pub nick: String,
+    /// what's on the profile right now: html_css_code, about, meet
+    pub now: Value,
+}
+
+static WHO: Mutex<Option<Who>> = Mutex::new(None);
+
+pub fn set_who(w: Who) {
+    *WHO.lock().unwrap() = Some(w);
+}
+
+pub fn who() -> Option<Who> {
+    WHO.lock().unwrap().clone()
+}
+
+/// the profile changed under us: after a save or "put it back"
+pub fn set_now(now: Value) {
+    if let Some(w) = WHO.lock().unwrap().as_mut() {
+        w.now = now;
+    }
+}
+
+fn file(name: &str) -> std::path::PathBuf {
+    dir().join("studio").join(name)
+}
+
+fn read(name: &str) -> Value {
+    std::fs::read_to_string(file(name)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null)
+}
+
+fn write(name: &str, v: &Value) {
+    let p = file(name);
+    let _ = p.parent().map(std::fs::create_dir_all);
+    let _ = std::fs::write(p, v.to_string());
+}
+
+/// only ids the site gives out end up in file names
+fn clean(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
+/// the theme went up: remember it, so next time it opens with all its settings and not as a lump of code
+pub fn saved(id: &str, theme: &Value, fields: &Value) {
+    if clean(id) {
+        write(&format!("theme-{id}.json"), theme);
+        write(&format!("last-{id}.json"), fields);
+    }
+}
+
+/// the account side of studio. in its own window it logs in by itself, here the app already has you
+fn site(action: &str, body: &[u8]) -> Result<Value, String> {
+    let w = who().ok_or("открой редактор заново / open the editor again")?;
+    let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
+    Ok(match action {
+        "accounts" => json!({"active": w.acct, "list": [{"slot": w.acct, "nick": w.nick}]}),
+        "check" => json!({"nick": w.nick}),
+        "current" => {
+            let (last, theme) = if clean(&w.id) {
+                (read(&format!("last-{}.json", w.id)), read(&format!("theme-{}.json", w.id)))
+            } else {
+                (Value::Null, Value::Null)
+            };
+            spaceten_studio::wear(&w.now, &last, &theme, &w.nick)
+        }
+        // each account keeps its own unsaved work
+        "load" => read(&format!("state-{}.json", w.acct)),
+        "save" => {
+            write(&format!("state-{}.json", w.acct), &v);
+            Value::Null
+        }
+        "theme" => Value::Null,
+        _ => return Err("в программе это делается по-другому / the app does that its own way".into()),
+    })
+}
+
+fn answer(get: bool, url: &str, lang: &str, body: &[u8]) -> (u16, String, String, Vec<u8>) {
+    if let Some(action) = url.strip_prefix("/api/site/").filter(|_| !get) {
+        let v = match site(action.split('?').next().unwrap_or(""), body) {
+            Ok(v) => json!({"ok": true, "data": v}),
+            Err(e) => json!({"ok": false, "error": e}),
+        };
+        return (200, "application/json; charset=utf-8".into(), "no-store".into(), v.to_string().into_bytes());
+    }
+    let a = spaceten_studio::answer(get, url, lang, body);
+    (a.code, a.ct.into(), a.cache.into(), a.body)
+}
+
+pub struct Pane {
+    pub view: WebView,
+    _ctx: WebContext,
+    /// whose work is loaded in it
+    pub acct: String,
+    pub open: bool,
+}
+
+impl Pane {
+    pub fn new(w: &Window, at: Rect, bg: (u8, u8, u8, u8)) -> wry::Result<Pane> {
+        let mut ctx = WebContext::new(Some(dir().join("studio-engine")));
+        let mut b = WebViewBuilder::with_web_context(&mut ctx);
+        // tests look inside it too, next to the account pages
+        if TEST {
+            let args = std::env::var("SPACETEN_ARGS").unwrap_or_default();
+            let args = args.split(' ').map(|a| match a.strip_prefix("--remote-debugging-port=").and_then(|p| p.parse::<u16>().ok()) {
+                Some(p) => format!("--remote-debugging-port={}", p + 50),
+                None => a.into(),
+            });
+            b = b.with_additional_browser_args(args.collect::<Vec<_>>().join(" "));
+        }
+        let view = b
+            .with_asynchronous_custom_protocol("studio".into(), |_, rq, done| {
+                let get = rq.method() == Method::GET;
+                let url = rq.uri().path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| "/".into());
+                let lang = rq.headers().get("X-Lang").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+                let body = rq.body().clone();
+                // fonts, cards and the catalog can take a while, the window shouldn't wait for them
+                std::thread::spawn(move || {
+                    let (code, ct, cache, body) = answer(get, &url, &lang, &body);
+                    let r = Response::builder()
+                        .status(code)
+                        .header("Content-Type", ct)
+                        .header("Cache-Control", cache)
+                        .body(Cow::Owned(body))
+                        .unwrap();
+                    done.respond(r);
+                });
+            })
+            .with_ipc_handler(|rq| {
+                if rq.uri().to_string().starts_with(HOME) {
+                    tell(Msg::Studio(rq.body().clone()));
+                }
+            })
+            .with_navigation_handler(|u| {
+                let ours = u.starts_with(HOME) || u == "about:blank";
+                if !ours {
+                    crate::win::open_url(&u);
+                }
+                ours
+            })
+            .with_new_window_req_handler(|u| {
+                crate::win::open_url(&u);
+                false
+            })
+            .with_background_color(bg)
+            .with_devtools(TEST)
+            .with_clipboard(true)
+            .with_visible(false)
+            .with_url("about:blank")
+            .with_bounds(at)
+            .build_as_child(w)?;
+        Ok(Pane { view, _ctx: ctx, acct: String::new(), open: false })
+    }
+
+    /// another account's work: the editor starts over from that account's file
+    pub fn switch(&mut self, acct: &str) {
+        if self.acct != acct {
+            let _ = self.view.load_url(&format!("{HOME}?a={acct}"));
+            self.acct = acct.into();
+        }
+    }
+}

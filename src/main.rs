@@ -19,6 +19,7 @@ mod net;
 mod pic;
 mod settings;
 mod side;
+mod studio;
 mod toast;
 mod tray;
 mod update;
@@ -99,6 +100,8 @@ pub enum Msg {
     Update(Result<Option<update::Ready>, String>),
     /// typed an answer right in a notification: account, chat, text
     Reply(String, String, String),
+    /// the theme editor said something
+    Studio(String),
 }
 
 /// colors of our own pages: background, text, quiet text, links
@@ -373,6 +376,10 @@ struct App {
     /// closing, just putting the old mood back first
     leaving: bool,
     quit: bool,
+    /// the theme editor on the right, once you've opened it
+    pane: Option<studio::Pane>,
+    /// the theme that's on its way to the profile, waiting for the site to say ok
+    upload: Value,
 }
 
 impl App {
@@ -424,16 +431,84 @@ impl App {
         self.draft.as_ref().or_else(|| self.set.mine.iter().find(|t| t["id"] == json!(self.set.theme))).or_else(|| find(&self.index["themes"], &self.set.theme))
     }
 
-    /// splits the window: panel on the left, site gets the rest
+    /// splits the window: panel on the left, the theme editor on the right if it's open, site gets the rest
     fn fit(&self) {
         let s = self.window.inner_size();
         if s.width == 0 || s.height == 0 {
             return;
         }
-        let w = if self.full { 0 } else { side_width(&self.window, &self.set) };
+        let mut w = if self.full { 0 } else { side_width(&self.window, &self.set) };
+        let k = self.window.scale_factor();
+        let right = match &self.pane {
+            Some(p) if p.open && !self.full => ((studio::WIDTH * k).round() as u32).min(s.width.saturating_sub(w) / 2),
+            _ => 0,
+        };
+        // the site turns into its phone look below about 840 pixels. the editor needs your desktop profile,
+        // so the panel goes slim for a while
+        if right > 0 && (s.width.saturating_sub(w + right) as f64) / k < 840.0 {
+            w = w.min((side::SLIM as f64 * k).round() as u32);
+        }
         side::place(w as i32, s.height as i32);
+        let mut site = rest(&self.window, w);
+        site.size = PhysicalSize::new(s.width.saturating_sub(w + right).max(1), s.height.max(1)).into();
         for t in &self.tabs {
-            let _ = t.view.set_bounds(rest(&self.window, w));
+            let _ = t.view.set_bounds(site);
+        }
+        if let Some(p) = &self.pane {
+            let at = Rect { position: PhysicalPosition::new((s.width - right) as i32, 0).into(), size: PhysicalSize::new(right.max(1), s.height.max(1)).into() };
+            let _ = p.view.set_bounds(at);
+        }
+    }
+
+    /// you opened the editor on your profile page
+    fn design(&mut self, acct: &str, v: &Value) {
+        let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
+        studio::set_who(studio::Who { acct: acct.into(), id: s("id"), nick: s("nick"), now: v["now"].clone() });
+        if self.pane.is_none() {
+            match studio::Pane::new(&self.window, rest(&self.window, 0), back(self.theme())) {
+                Ok(p) => self.pane = Some(p),
+                Err(e) => {
+                    self.run(&format!("window.__st?.studio&&__st.studio({})", json!({"do": "broken", "text": e.to_string()})));
+                    return;
+                }
+            }
+        }
+        let p = self.pane.as_mut().unwrap();
+        p.switch(acct);
+        p.open = true;
+        let _ = p.view.set_visible(true);
+        self.fit();
+        let _ = self.pane.as_ref().unwrap().view.focus();
+    }
+
+    fn design_shut(&mut self) {
+        let Some(p) = self.pane.as_mut().filter(|p| p.open) else { return };
+        p.open = false;
+        let _ = p.view.set_visible(false);
+        self.fit();
+        if self.awake {
+            let _ = self.view().focus();
+        }
+    }
+
+    /// the editor → the page
+    fn studio(&mut self, body: &str) {
+        let Ok(v) = serde_json::from_str::<Value>(body) else { return };
+        if !self.pane.as_ref().is_some_and(|p| p.open && p.acct == self.tabs[self.cur].id) {
+            return;
+        }
+        if v["do"] == "save" {
+            self.upload = v["theme"].clone();
+        }
+        let keep = ["do", "code", "about", "meet", "key", "text", "one", "dirty", "same"];
+        let m: serde_json::Map<String, Value> = keep.iter().map(|k| (k.to_string(), v[*k].clone())).collect();
+        self.run(&format!("window.__st?.studio&&__st.studio({})", Value::Object(m)));
+    }
+
+    /// the page → the editor
+    fn pane_call(&self, js: &str) {
+        if let Some(p) = self.pane.as_ref().filter(|p| p.open) {
+            let _ = p.view.evaluate_script(&format!("window.__desk&&{js}"));
         }
     }
 
@@ -648,6 +723,7 @@ impl App {
         }
         (self.mood, self.nagged) = (None, None);
         self.run("window.__st?.close&&__st.close()");
+        self.design_shut();
         let old = &self.tabs[self.cur].view;
         let _ = old.set_visible(false);
         let _ = old.set_memory_usage_level(MemoryUsageLevel::Low);
@@ -1074,6 +1150,24 @@ impl App {
                 _ => {}
             },
             Some("sent") => self.sent(&v),
+            Some("design-open") => self.design(acct, &v),
+            Some("design-close") => self.design_shut(),
+            Some("design-save") => self.pane_call("__desk.save()"),
+            Some("design-pick") => self.pane_call(&format!("__desk.pick({v})")),
+            Some("design-type") => self.pane_call(&format!("__desk.type({v})")),
+            Some("design-saved") => {
+                studio::set_now(v["now"].clone());
+                if v["ok"] == true {
+                    if let Some(w) = studio::who() {
+                        studio::saved(&w.id, &self.upload, &v["now"]);
+                    }
+                }
+                self.pane_call(&format!("__desk.saved({},{})", v["ok"] == true, json!(v["text"])));
+            }
+            Some("design-back") => {
+                studio::set_now(v["now"].clone());
+                self.pane_call(&format!("(__desk.saved(false,{}),{})", json!(v["text"]), if v["ok"] == true { "__desk.again()" } else { "0" }));
+            }
             Some("set") => self.change(v["key"].as_str().unwrap_or(""), &v["value"]),
             Some("plugin") => self.switch(v["id"].as_str().unwrap_or(""), v["on"] == true),
             Some("free") if v["ok"] == true && self.ready.is_some() => self.upgrade(v["at"].as_str().unwrap_or("/")),
@@ -1297,7 +1391,7 @@ fn main() {
     tray::start(&set);
 
     let grow = hidden && set.max;
-    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, draft: None, full: false, music: media::start(), track: None, silent: None, mood: None, nagged: None, leaving: false, quit: false };
+    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, draft: None, full: false, music: media::start(), track: None, silent: None, mood: None, nagged: None, leaving: false, quit: false, pane: None, upload: Value::Null };
     app.set.current = app.tabs[app.cur].id.clone();
     app.set.save();
     app.fit();
@@ -1342,10 +1436,14 @@ fn main() {
                 for t in &app.tabs {
                     let _ = unsafe { t.view.controller().NotifyParentWindowPositionChanged() };
                 }
+                if let Some(p) = &app.pane {
+                    let _ = unsafe { p.view.controller().NotifyParentWindowPositionChanged() };
+                }
             }
             // clicked the title bar or came back with alt+tab, keep typing where you were
             Event::WindowEvent { event: WindowEvent::Focused(true), .. } if app.awake => drop(app.view().focus()),
             Event::UserEvent(m) => match m {
+                Msg::Studio(body) => app.studio(&body),
                 Msg::Open(p) => {
                     app.open();
                     if let Some(p) = p {

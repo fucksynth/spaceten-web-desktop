@@ -21,9 +21,10 @@
       own: "своя тема", name: "название", my: "моя тема", save: "сохранить", cancel: "отмена", copy: "скопировать код темы", copied: "скопировал, кидай друзьям", colors: ["фон", "карточки", "поля и выделение", "линии", "текст", "второй текст", "заголовки", "ссылки"],
       fine: "всё читается", badtext: "текст плохо видно на фоне", badmuted: "второй текст плохо видно", badlink: "ссылки плохо видно",
       accounts: "аккаунты", accounts2: "у каждого свой вход и свои уведомления", add: "добавить аккаунт", nobody: "не вошёл", here: "открыт сейчас", fresh: "новых", open: "открыть", forget: "убрать", forget2: "точно убрать? выйти из него тут",
-      design: "оформить профиль", design2: "код, «обо мне» и знакомства, сразу видно на странице", pcode: "код", pabout: "обо мне", pmeet: "знакомства",
-      pdraft: "это черновик, на сайте пока старое", psaved: "сохранено в профиль", psaving: "сохраняю…", pback: "вернуть как было", pbacked: "вернул как было", pleave: "закрыть без сохранения?", pover: "не влезает",
-      pnolog: "сначала войди в аккаунт", pbroke: "сайт не дал подставить черновик, сохранить можно, но вида сразу не будет", psave: "сохранить в профиль", phint: "ctrl+s сохранить · esc закрыть",
+      design: "оформить профиль", design2: "темы, виджеты и тексты прямо на странице (ctrl+e)",
+      phello: "щёлкай по чему угодно на странице: тексты правятся прямо тут, остальное откроется справа", psaved: "сохранено в профиль", pnothing: "на сайте и так всё это", pbacked: "вернул как было", pnoback: "возвращать нечего, программа ещё ничего не меняла",
+      pleave: "закрыть без сохранения?", pclose: "закрыть", pstay: "остаться", pbroke: "сайт не дал подставить черновик, сохранить можно, но вида сразу не будет",
+      aimw: "виджет", aiml: "надпись", aimint: "интересы", aimadd: "+ добавить сюда", aimwrite: "написать сюда", aimava: "имя и ава", aimbox: "блоки", aimbg: "фон", pkeys: "enter готово · esc отмена", pkeys2: "ctrl+enter готово · esc отмена",
       look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
@@ -42,9 +43,10 @@
       own: "your theme", name: "name", my: "my theme", save: "save", cancel: "cancel", copy: "copy the theme code", copied: "copied, send it to friends", colors: ["background", "cards", "fields and selection", "lines", "text", "quiet text", "headings", "links"],
       fine: "everything is readable", badtext: "text is hard to see", badmuted: "quiet text is hard to see", badlink: "links are hard to see",
       accounts: "accounts", accounts2: "each one has its own login and its own notifications", add: "add an account", nobody: "not logged in", here: "open now", fresh: "new", open: "open", forget: "remove", forget2: "remove for real? logs out of it here",
-      design: "design your profile", design2: "code, about me and who you'd meet, right on the page", pcode: "code", pabout: "about me", pmeet: "meet",
-      pdraft: "this is a draft, the site still has the old one", psaved: "saved to your profile", psaving: "saving…", pback: "put it back", pbacked: "put back the way it was", pleave: "close without saving?", pover: "doesn't fit",
-      pnolog: "log in first", pbroke: "the site didn't take the draft. saving works, you just won't see it right away", psave: "save to profile", phint: "ctrl+s save · esc close",
+      design: "design your profile", design2: "themes, widgets and words right on the page (ctrl+e)",
+      phello: "click anything on the page: words change right here, the rest opens on the right", psaved: "saved to your profile", pnothing: "the site already has all of it", pbacked: "put back the way it was", pnoback: "nothing to put back, the app hasn't changed anything yet",
+      pleave: "close without saving?", pclose: "close", pstay: "stay", pbroke: "the site didn't take the draft. saving works, you just won't see it right away",
+      aimw: "widget", aiml: "label", aimint: "interests", aimadd: "+ add here", aimwrite: "write here", aimava: "name and pic", aimbox: "boxes", aimbg: "background", pkeys: "enter done · esc cancel", pkeys2: "ctrl+enter done · esc cancel",
       look: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
@@ -113,22 +115,15 @@ input[type=time].txt{width:auto}
 #edit p{color:var(--muted);margin:12px 0}
 #edit footer{display:flex;gap:18px;padding:13px 18px;border-top:1px solid var(--line)}
 #edit footer button:first-child{font-weight:700}
-#prof{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100vw;z-index:2147483647;display:flex;flex-direction:column;background:var(--card);color:var(--text);border-left:1px solid var(--line);font:12px/1.45 Verdana,Tahoma,sans-serif;color-scheme:light}
-#prof.dark{color-scheme:dark}
-#prof header{display:flex;align-items:baseline;gap:16px;padding:14px 18px 0}
-#prof h1{font-size:14px}
-#prof nav{display:flex;gap:18px;padding:10px 18px 0;border-bottom:1px solid var(--line)}
-#prof nav button{padding:0 0 8px;color:var(--muted);border-bottom:2px solid transparent}
-#prof nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--text);font-weight:700}
-#prof textarea{flex:1;resize:none;border:0;background:var(--bg);color:var(--text);padding:12px 14px;font:12px/1.5 Consolas,monospace;outline:0;white-space:pre;overflow:auto;tab-size:2;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-#prof textarea.prose{white-space:pre-wrap;font:12px/1.55 Verdana,Tahoma,sans-serif}
-#prof .say{padding:8px 18px;color:var(--muted);min-height:34px;border-top:1px solid var(--line)}
-#prof .say.bad{color:#d9534f}
-#prof footer{display:flex;align-items:center;gap:18px;padding:12px 18px;border-top:1px solid var(--line)}
-#prof footer button:first-child{font-weight:700}
-#prof footer>*{white-space:nowrap}
-#prof footer .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-#prof footer .n.bad{color:#d9534f}
+#aim{position:fixed;z-index:2147483646;pointer-events:none;outline:2px solid #1751d5;outline-offset:2px;border-radius:2px}
+#aim b{position:absolute;left:-4px;bottom:100%;margin-bottom:4px;padding:2px 7px;background:#1751d5;color:#fff;font:11px/16px Verdana,Tahoma,sans-serif;white-space:nowrap}
+#aim.under b{bottom:auto;top:100%;margin:4px 0 0}
+#ined{position:fixed;z-index:2147483647;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.18);font:12px/1.45 Verdana,Tahoma,sans-serif}
+#ined textarea,#ined input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:6px 8px;font:inherit;outline:0;resize:vertical}
+#ined textarea{min-height:90px}
+#ined small{color:var(--muted)}
+#pbar{position:fixed;z-index:2147483647;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:min(560px,90vw);padding:9px 16px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.18);font:12px/1.45 Verdana,Tahoma,sans-serif}
+#pbar button{font-weight:700;white-space:nowrap}
 #find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:2147483647;font:12px/1.45 Verdana,Tahoma,sans-serif;color-scheme:light}
 #find.dark{color-scheme:dark}
 #find>input{border:0;border-bottom:1px solid var(--line);background:none;padding:14px 16px;font-size:14px;outline:0}
@@ -145,7 +140,7 @@ input[type=time].txt{width:auto}
 #find footer{border-top:1px solid var(--line);padding:7px 16px;color:var(--muted);font-size:11px}
 @media(max-width:640px){#set{grid-template:auto 1fr/1fr}.tabs{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border:0;border-bottom:1px solid var(--line)}.tabs button{padding:0 8px;height:28px}.ver{display:none}.body{padding:14px 16px}.row{gap:12px;flex-wrap:wrap}}`;
 
-  let root, set, edit, look, prof, state = null, tab = "general", open = false, note = "", sure = "";
+  let root, host, set, edit, look, aim, ined, pbar, state = null, tab = "general", open = false, note = "", sure = "";
   // the theme you're making
   let draft = null;
 
@@ -170,7 +165,7 @@ input[type=time].txt{width:auto}
   const bar = new CSSStyleSheet();
   bar.replaceSync(`.site-navigation:not(:has(.has-theme-view)),.legacy-messenger>.messenger-topbar{display:none!important}
 html[data-spaceten-edit] body{padding-right:290px!important}
-html[data-spaceten-prof] body{padding-right:440px!important}
+html[data-spaceten-canvas] .st-profile-page *{cursor:pointer}
 html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!important}`);
   if (st.site) document.adoptedStyleSheets.push(bar);
 
@@ -187,7 +182,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   function colors() {
     const c = draft?.colors ?? (find(state.theme) ?? state.themes[0]).colors;
-    for (const box of [set, edit, look, prof].filter(Boolean)) {
+    for (const box of [set, edit, look, ined, pbar].filter(Boolean)) {
       KEYS.forEach((k, i) => box.style.setProperty("--" + k, c[i]));
       box.classList.toggle("dark", dark(c[0]));
     }
@@ -331,10 +326,13 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       list.length < 4 && el("div", { className: "row" }, btn(w.add, () => st.say({ t: "account", do: "add" })))];
   }
 
-  // ---- profile design. the page you see is the site drawing your profile itself, we only slip it the draft.
-  // so what you see is exactly what everyone gets after saving
-  const FIELDS = [["html_css_code", "pcode", 24000, 800], ["about", "pabout", 6000, 200], ["meet", "pmeet", 6000, 200]];
-  let pd = null; // { me, saved: {...}, draft: {...}, field, sure, note, bad }
+  // ---- profile design. studio sits on the right (the app puts it there) and this page is the preview: the site
+  // draws your profile itself, we only slip it the draft, so what you see is what everyone gets after saving.
+  // the page is also the remote: click something and studio opens that setting, words change right where they are
+  const FIELDS = ["html_css_code", "about", "meet"];
+  const INTERESTS = ["general", "music", "movies", "television", "books", "heroes"].map(k => "interests_" + k);
+  const ALL = [...FIELDS, ...INTERESTS];
+  let pd = null; // { me, saved, draft, studio: studio has unsaved work, closing }
   let request = null;
   const realFetch = window.fetch;
   const fake = (body = {}) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -343,16 +341,19 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   window.fetch = function (u, o) {
     if (pd?.draft) {
       const url = new URL(typeof u === "string" ? u : u.url, location.href), method = (o?.method ?? "GET").toUpperCase();
-      if (method === "PATCH" && url.pathname === "/api/v1/me/profile" && typeof o?.body === "string" && o.body.includes("__spaceten_preview")) return Promise.resolve(fake({ id: pd.me.id, ...pd.draft }));
+      if (method === "PATCH" && url.pathname === "/api/v1/me/profile" && typeof o?.body === "string" && o.body.includes("__spaceten_preview")) return Promise.resolve(fake({ id: pd.me.id, ...shown() }));
       if (method === "GET" && url.pathname === "/api/v1/people/" + pd.me.id) {
         return realFetch.apply(this, arguments).then(async r => {
           if (!r.ok || !pd?.draft) return r;
-          return fake({ ...await r.json(), ...pd.draft });
+          return fake({ ...await r.json(), ...shown() });
         });
       }
     }
     return realFetch.apply(this, arguments);
   };
+  // empty "about me" has nothing to click on, so while you edit it gets a dotted spot. only on the screen, never saved
+  const SPOT = "<style>.blurbs .section :is(.blurb-content,.st-layout-text):empty{display:block;min-height:34px;margin:4px 0;outline:1px dashed rgba(128,128,128,.6)}</style>";
+  const shown = () => pd.closing ? pd.draft : { ...pd.draft, html_css_code: pd.draft.html_css_code + SPOT };
   // the site's own request helper: it's the one thing that knows how to make the page redraw itself
   async function helper() {
     if (request) return request;
@@ -362,138 +363,239 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     request = Object.values(m).find(f => typeof f === "function" && String(f).includes("X-SpaceTen-Request")) ?? null;
     return request;
   }
-  async function redraw() {
-    const rq = await helper().catch(() => null);
-    if (!rq) return (pd.note = words().pbroke, pd.bad = true, paint());
-    await rq("/me/profile", "PATCH", { __spaceten_preview: 1 }).catch(() => {});
+  let soon = 0;
+  function redraw() {
+    clearTimeout(soon);
+    soon = setTimeout(async () => {
+      const rq = await helper().catch(() => null);
+      if (!rq) return say(words().pbroke);
+      await rq("/me/profile", "PATCH", { __spaceten_preview: 1 }).catch(() => {});
+      if (ined && !ined.hidden) setTimeout(stick, 60);
+    }, 90);
   }
   const key = () => "spaceten-desktop-profile:" + pd.me.id;
-  const changed = () => FIELDS.some(([k]) => pd.draft[k] !== pd.saved[k]);
+  const only = (o, keys) => Object.fromEntries(keys.map(k => [k, o[k] ?? ""]));
+  const dirty = () => pd.studio || INTERESTS.some(k => pd.draft[k] !== pd.saved[k]);
+
   async function design() {
-    if (!st.site || (pd && !pd.closing)) return;
+    if (!st.site || pd) return;
     toggle(false);
-    const w = words();
     const id = await st.account?.().catch(() => null);
     if (!id) return;
-    const p = await st.get("/people/" + id);
-    const saved = Object.fromEntries(FIELDS.map(([k]) => [k, p[k] ?? ""]));
-    pd = { me: { id, username: p.username }, saved, draft: { ...saved }, field: "html_css_code", sure: false, note: w.pdraft, bad: false };
-    document.documentElement.toggleAttribute("data-spaceten-prof", true);
+    const p = await st.get("/people/" + id).catch(() => null);
+    if (!p?.username) return;
+    const saved = only(p, ALL);
+    pd = { me: { id, username: p.username }, saved, draft: { ...saved }, studio: false };
     if (location.pathname.toLowerCase() !== "/profile/" + p.username.toLowerCase()) window.__go("/profile/" + encodeURIComponent(p.username));
-    prof.hidden = false;
-    paint(true);
-    prof.querySelector("textarea").focus();
+    document.documentElement.toggleAttribute("data-spaceten-canvas", true);
+    st.say({ t: "design-open", id, nick: p.username, now: only(saved, FIELDS) });
+    say(words().phello, [], 7000);
   }
   function shut(force) {
-    if (!pd) return;
-    if (!force && changed() && !pd.sure) {
-      pd.sure = true;
-      pd.note = words().pleave;
-      return paint();
-    }
+    if (!pd || pd.closing) return;
+    const w = words();
+    if (!force && dirty()) return say(w.pleave, [[w.pclose, () => shut(true)], [w.pstay, () => say("")]]);
+    close_ined(false);
+    aim.hidden = true;
+    say("");
     // the pretend save only works while a draft is around, so the last redraw uses one that matches the real thing
     const last = pd;
     last.draft = { ...last.saved };
-    prof.hidden = true;
-    document.documentElement.removeAttribute("data-spaceten-prof");
+    last.closing = true;
+    document.documentElement.removeAttribute("data-spaceten-canvas");
+    st.say({ t: "design-close" });
     helper().then(rq => rq?.("/me/profile", "PATCH", { __spaceten_preview: 1 })).catch(() => {}).finally(() => pd === last && (pd = null));
-    pd.closing = true;
   }
-  let soon = 0;
-  function typed(v) {
-    pd.draft[pd.field] = v;
-    pd.sure = false;
-    pd.note = words().pdraft;
-    pd.bad = false;
-    count();
-    clearTimeout(soon);
-    soon = setTimeout(redraw, 300);
-  }
-  function count() {
-    const n = prof.querySelector("footer .n"), f = FIELDS.find(([k]) => k === pd.field), v = pd.draft[pd.field];
-    const lines = v.split("\n").length, over = v.length > f[2] || lines > f[3];
-    n.textContent = (over ? words().pover + " · " : "") + v.length + " / " + f[2];
-    n.classList.toggle("bad", over);
-    prof.querySelector("footer button").disabled = FIELDS.some(([k, , max, ln]) => pd.draft[k].length > max || pd.draft[k].split("\n").length > ln);
-  }
-  async function keep() {
-    const w = words(), rq = await helper().catch(() => null);
-    const what = Object.fromEntries(FIELDS.filter(([k]) => pd.draft[k] !== pd.saved[k]).map(([k]) => [k, pd.draft[k]]));
-    if (!Object.keys(what).length) return;
-    pd.note = w.psaving;
-    paint();
-    try {
-      // the way it was before we ever touched it, so "put it back" always has somewhere to go
-      const old = JSON.parse(localStorage.getItem(key()) ?? "null");
-      if (!old) localStorage.setItem(key(), JSON.stringify({ was: pd.saved, at: Date.now() }));
-      const body = JSON.stringify(what);
-      const r = rq ? await rq("/me/profile", "PATCH", what) : await realFetch("/api/v1/me/profile", { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" }, body }).then(r => r.ok ? r.json() : Promise.reject(Error(r.status)));
-      for (const [k] of FIELDS) if (typeof r?.[k] === "string") pd.saved[k] = pd.draft[k] = r[k];
-      Object.assign(pd.saved, what);
-      pd.note = w.psaved;
-      pd.bad = false;
-    } catch (e) {
-      pd.note = e.message || String(e);
-      pd.bad = true;
+  async function keep(f) {
+    const w = words(), want = { ...pd.draft, ...f };
+    const what = Object.fromEntries(ALL.filter(k => want[k] !== pd.saved[k]).map(k => [k, want[k]]));
+    let ok = true, text = w.psaved;
+    if (Object.keys(what).length) {
+      try {
+        // the way it was before we ever touched it, so "put it back" always has somewhere to go
+        if (!localStorage.getItem(key())) localStorage.setItem(key(), JSON.stringify({ was: pd.saved, at: Date.now() }));
+        const rq = await helper();
+        if (!rq) throw new Error(w.pbroke);
+        const r = await rq("/me/profile", "PATCH", what);
+        Object.assign(pd.saved, what);
+        for (const k of ALL) if (typeof r?.[k] === "string") pd.saved[k] = r[k];
+      } catch (e) {
+        ok = false;
+        text = e.message || String(e);
+      }
+    } else text = w.pnothing;
+    if (ok) {
+      for (const k of INTERESTS) pd.draft[k] = pd.saved[k];
+      pd.studio = false;
     }
-    paint();
-  }
-  async function back() {
-    const old = JSON.parse(localStorage.getItem(key()) ?? "null");
-    if (!old) return;
-    pd.draft = { ...pd.draft, ...old.was };
-    await keep();
-    if (!pd.bad) {
-      localStorage.removeItem(key());
-      pd.note = words().pbacked;
-    }
-    paint(true);
+    st.say({ t: "design-saved", ok, text, now: only(pd.saved, FIELDS) });
     redraw();
   }
-  function paint(fresh) {
-    if (!pd) return;
+  async function back() {
+    const w = words(), old = JSON.parse(localStorage.getItem(key()) ?? "null");
+    if (!old) return st.say({ t: "design-back", ok: false, text: w.pnoback, now: only(pd.saved, FIELDS) });
+    const what = Object.fromEntries(ALL.filter(k => k in old.was && old.was[k] !== pd.saved[k]).map(k => [k, old.was[k]]));
+    try {
+      if (Object.keys(what).length) await (await helper())("/me/profile", "PATCH", what);
+      Object.assign(pd.saved, what);
+      localStorage.removeItem(key());
+      pd.draft = { ...pd.saved };
+      pd.studio = false;
+      st.say({ t: "design-back", ok: true, text: w.pbacked, now: only(pd.saved, FIELDS) });
+      redraw();
+    } catch (e) {
+      st.say({ t: "design-back", ok: false, text: e.message || String(e), now: only(pd.saved, FIELDS) });
+    }
+  }
+  // studio talking, through the app
+  st.studio = m => {
+    if (!pd || pd.closing) return;
+    if (m.do === "draft") {
+      Object.assign(pd.draft, m.same ? only(pd.saved, FIELDS) : { html_css_code: m.code ?? "", about: m.about ?? "", meet: m.meet ?? "" });
+      pd.studio = m.dirty !== false;
+      redraw();
+    } else if (m.do === "inline") open_ined(m.key, m.text ?? "", m.one);
+    else if (m.do === "save") keep({ html_css_code: m.code ?? "", about: m.about ?? "", meet: m.meet ?? "" });
+    else if (m.do === "back") back();
+    else if (m.do === "close") shut();
+    else if (m.do === "broken") say(m.text);
+  };
+  st.design = design;
+
+  // a line at the bottom of the page, sometimes with buttons
+  let hush = 0;
+  function say(text, acts = [], gone = 0) {
+    clearTimeout(hush);
+    pbar.hidden = !text;
+    pbar.replaceChildren(el("span", {}, text), ...acts.map(([name, f]) => btn(name, f, "")));
+    if (gone) hush = setTimeout(() => pbar.hidden = true, gone);
+  }
+
+  // what's under the mouse, and what a click on it does. the site's own classes, see spaceten-docs/frontend.md
+  const LABELS = [["lb_contact", ".contact .heading"], ["lb_interests", ".interests-section .heading"], ["lb_links", ".table-section:not(.interests-section) .heading"],
+    ["lb_blurbs", ".blurbs .heading"], ["lb_friends", ".friends:not(.st-profile-comments) .heading"], ["lb_comments", ".st-profile-comments .heading"],
+    ["lb_about", ".blurbs .section:nth-child(1) .blurb-header"], ["lb_meet", ".blurbs .section:nth-child(2) .blurb-header"],
+    ...["general", "music", "movies", "tv", "books", "heroes"].map((k, i) => ["lb_" + k, `.interests-table tr:nth-child(${i + 1}) .label-col`])];
+  const BOX = ".blurbs,.friends,.contact,.table-section,.st-profile-box,.user-details-box,.blog-preview,.st-profile-comments,.profile-info";
+  const BG = ".st-profile-theme,.st-theme-boundary,.st-layout-boundary,.main-content,.st-profile-page,[data-profile-layout-root],[data-profile-layout-root]>body";
+  function target(e) {
+    const path = e.composedPath().filter(n => n instanceof Element);
+    if (path.includes(host) || !path.some(n => n.matches(".st-profile-page,[data-profile-layout-root]"))) return null;
     const w = words();
-    const area = el("textarea", { spellcheck: false, value: pd.draft[pd.field], ariaLabel: w[FIELDS.find(([k]) => k === pd.field)[1]] });
-    if (pd.field !== "html_css_code") area.className = "prose";
-    area.oninput = () => typed(area.value);
-    area.onkeydown = e => {
-      if (e.key === "Tab" && !e.shiftKey) {
+    for (const n of path) {
+      const m = [...n.classList].join(" ").match(/\bstw-(\d+)\b/);
+      if (m) return { el: n.firstElementChild ?? n, name: w.aimw, pick: { widget: +m[1] } };
+      const lb = LABELS.find(([, sel]) => n.matches(sel));
+      if (lb) return { el: n, name: w.aiml, pick: { label: lb[0], now: n.textContent.trim().replace(/:$/, "") } };
+      if (n.matches(".interests-table td.data-col")) {
+        const row = [...n.closest("tbody, table").querySelectorAll("tr")].indexOf(n.closest("tr"));
+        if (INTERESTS[row]) return { el: n, name: w.aimint, local: INTERESTS[row] };
+      }
+      if (n.matches(".blurbs .section :is(.blurb-content,.st-layout-text)")) {
+        const slot = n.closest(".section") === n.closest(".blurbs").querySelectorAll(".section")[1] ? "meet" : "about";
+        const empty = !n.textContent.trim() && !n.querySelector("img,iframe,video");
+        return { el: n, name: empty ? w.aimwrite : w.aimadd, pick: empty ? { write: slot } : { add: slot } };
+      }
+      if (n.matches(".profile-pic,.st-profile-name")) return { el: n, name: w.aimava, pick: { area: "avatar" } };
+      if (n.matches(BOX)) return { el: n, name: w.aimbox, pick: { area: "blocks" } };
+      if (n.matches(BG)) return { el: n, name: w.aimbg, pick: { area: "bg" }, wide: true };
+    }
+    return null;
+  }
+  let hit = null, place = null;
+  function point(t) {
+    if (!t || t.wide) {
+      aim.hidden = !t;
+      if (t) {
+        Object.assign(aim.style, { left: "8px", top: "30px", width: innerWidth - 16 + "px", height: innerHeight - 38 + "px" });
+        aim.firstChild.textContent = t.name;
+        aim.classList.add("under");
+      }
+      return;
+    }
+    const r = t.el.getBoundingClientRect();
+    Object.assign(aim.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    aim.firstChild.textContent = t.name;
+    aim.classList.toggle("under", r.top < 30);
+    aim.hidden = false;
+  }
+  addEventListener("pointermove", e => {
+    if (!pd || pd.closing || !ined.hidden) return;
+    hit = target(e);
+    point(hit);
+  }, true);
+  addEventListener("scroll", () => { if (pd && !aim.hidden) aim.hidden = true; }, true);
+  // a click on the profile is ours while the editor is open, links included
+  for (const k of ["click", "auxclick", "pointerdown", "mousedown", "pointerup", "mouseup", "dblclick"]) addEventListener(k, e => {
+    if (!pd || pd.closing) return;
+    const path = e.composedPath();
+    if (path.includes(host)) return;
+    if (!ined.hidden) {
+      if (k === "pointerdown") close_ined(true);
+      return;
+    }
+    const t = target(e);
+    if (!t) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (k !== "click") return;
+    place = t.el;
+    if (t.local) open_ined(t.local, pd.draft[t.local] ?? "", false);
+    else st.say({ t: "design-pick", ...t.pick });
+  }, true);
+
+  // writing right on the page. it floats next to what you're changing, and the page changes as you type
+  let editing = null;
+  function stick() {
+    if (!place?.isConnected) return;
+    const r = place.getBoundingClientRect(), wd = Math.max(280, Math.min(r.width, 460));
+    const x = Math.max(8, Math.min(r.left, innerWidth - wd - 8));
+    const h = ined.offsetHeight || 140;
+    const y = r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(8, r.top - h - 8);
+    Object.assign(ined.style, { left: x + "px", top: y + "px", width: wd + "px" });
+  }
+  function open_ined(k, text, one) {
+    const w = words();
+    close_ined(true);
+    const box = el(one ? "input" : "textarea", { value: text, spellcheck: true });
+    editing = { key: k, was: text, box };
+    let wait = 0;
+    box.oninput = () => {
+      clearTimeout(wait);
+      wait = setTimeout(() => typed(k, box.value), 120);
+    };
+    box.onkeydown = e => {
+      if (e.key === "Escape") {
         e.preventDefault();
-        area.setRangeText("  ", area.selectionStart, area.selectionEnd, "end");
-        typed(area.value);
-      } else if (e.key === "s" && e.ctrlKey) {
+        e.stopPropagation();
+        close_ined(false);
+      } else if (e.key === "Enter" && (one || e.ctrlKey)) {
         e.preventDefault();
-        keep();
+        close_ined(true);
       }
     };
-    const tabs = FIELDS.map(([k, name]) => {
-      const b = btn(w[name], () => {
-        pd.field = k;
-        paint(true);
-        prof.querySelector("textarea").focus();
-      }, "");
-      b.setAttribute("aria-selected", String(k === pd.field));
-      return b;
-    });
-    const had = !!localStorage.getItem(key());
-    const old = prof.querySelector("textarea");
-    const foot = () => el("footer", {}, btn(w.psave, keep, ""), had && btn(w.pback, back), btn(pd.sure ? w.pleave : w.close, () => shut(), "quiet"), el("span", { className: "n" }));
-    // keep the cursor where it was if we're just updating the words around it
-    if (!fresh && old) {
-      prof.querySelector(".say").textContent = pd.note;
-      prof.querySelector(".say").classList.toggle("bad", pd.bad);
-      prof.querySelector("footer").replaceWith(foot());
-      return count();
-    }
-    prof.replaceChildren(
-      el("header", {}, el("h1", {}, w.design), el("span", { className: "quiet" }, w.phint)),
-      el("nav", { role: "tablist" }, tabs), area,
-      el("div", { className: "say" + (pd.bad ? " bad" : ""), role: "status" }, pd.note),
-      foot());
-    prof.setAttribute("aria-label", w.design);
-    count();
+    ined.replaceChildren(box, el("small", {}, one ? w.pkeys : w.pkeys2));
+    ined.hidden = false;
+    aim.hidden = true;
+    stick();
+    box.focus();
+    // a label you usually write anew, a text you usually carry on
+    one ? box.select() : box.setSelectionRange(box.value.length, box.value.length);
   }
-  st.design = design;
+  function typed(k, text) {
+    if (INTERESTS.includes(k)) {
+      pd.draft[k] = text;
+      redraw();
+    } else st.say({ t: "design-type", key: k, text });
+  }
+  // keep says if what you typed stays. esc takes it back
+  function close_ined(keep) {
+    if (!editing) return;
+    const { key: k, was, box } = editing;
+    editing = null;
+    typed(k, keep ? box.value : was);
+    ined.hidden = true;
+  }
 
   // ---- search. chats go through the site's own search in each chat, people through its people page
   let asked = 0, picked = 0;
@@ -738,7 +840,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     if (open) draw();
   };
   st.open = () => toggle(true);
-  st.close = () => toggle(false);
+  st.close = () => {
+    toggle(false);
+    if (pd && !pd.closing) shut(true);
+  };
   st.toggle = () => toggle();
 
   // one box for everything: your chats and people
@@ -748,16 +853,18 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   };
 
   function build() {
-    const host = document.createElement("spaceten-settings");
+    host = document.createElement("spaceten-settings");
     root = host.attachShadow({ mode: "closed" });
     const s = new CSSStyleSheet();
     s.replaceSync(CSS);
     root.adoptedStyleSheets = [s];
     set = el("div", { id: "set", role: "dialog", hidden: true, tabIndex: -1 });
     edit = el("div", { id: "edit", role: "dialog", hidden: true });
-    prof = el("div", { id: "prof", role: "dialog", hidden: true });
+    aim = el("div", { id: "aim", hidden: true }, el("b"));
+    ined = el("div", { id: "ined", role: "dialog", hidden: true });
+    pbar = el("div", { id: "pbar", role: "status", hidden: true });
     look = el("div", { id: "find", role: "dialog", hidden: true }, el("input", { type: "search", spellcheck: false }), el("div", { className: "res" }), el("footer"));
-    root.append(set, edit, look, prof);
+    root.append(set, edit, look, aim, ined, pbar);
     const box = look.querySelector("input");
     let wait = 0;
     box.oninput = () => {
@@ -779,16 +886,18 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     // typing in here is none of the site's business
     for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, e => {
       if (e.key !== "Escape") return e.stopPropagation();
-      if (t === "keydown") !look.hidden ? seek(false) : pd && !pd.closing ? shut() : draft ? done() : toggle(false);
+      if (t === "keydown") !look.hidden ? seek(false) : !ined.hidden ? close_ined(false) : pd && !pd.closing ? shut() : draft ? done() : toggle(false);
     });
     if (state) st.state(state);
     st.say({ t: "panel" });
   }
   addEventListener("keydown", e => {
+    if (e.key === "Escape" && pd && !pd.closing && ined?.hidden && !e.composedPath().includes(host)) return shut();
     if (!e.ctrlKey || e.altKey || e.shiftKey) return;
     if (e.code === "Comma") toggle();
     else if (e.code === "KeyK" && st.site) st.find();
     else if (e.code === "KeyE" && st.site) pd && !pd.closing ? shut() : design();
+    else if (e.code === "KeyS" && pd && !pd.closing) st.say({ t: "design-save" });
     else return;
     e.preventDefault();
     e.stopImmediatePropagation();

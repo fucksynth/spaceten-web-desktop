@@ -12,11 +12,19 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: spaceten-web-desktop
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: spaceten-web-desktop
+      # the theme editor comes from studio, cargo looks for it next door
+      - uses: actions/checkout@v4
+        with:
+          repository: fucksynth/spaceten-studio
+          path: spaceten-studio
       - name: the tag and the version in Cargo.toml have to match
         run: grep -qx "version = \"${TAG#v}\"" Cargo.toml
       - run: cargo test --locked
