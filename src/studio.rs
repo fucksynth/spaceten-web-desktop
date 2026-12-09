@@ -23,6 +23,12 @@ pub struct Who {
 }
 
 static WHO: Mutex<Option<Who>> = Mutex::new(None);
+/// the app's colors, so the editor looks like the rest of it
+static LOOK: Mutex<Value> = Mutex::new(Value::Null);
+
+pub fn set_look(v: Value) {
+    *LOOK.lock().unwrap() = v;
+}
 
 pub fn set_who(w: Who) {
     *WHO.lock().unwrap() = Some(w);
@@ -88,6 +94,7 @@ fn site(action: &str, body: &[u8]) -> Result<Value, String> {
             Value::Null
         }
         "theme" => Value::Null,
+        "look" => LOOK.lock().unwrap().clone(),
         _ => return Err("в программе это делается по-другому / the app does that its own way".into()),
     })
 }
@@ -170,9 +177,9 @@ impl Pane {
     }
 
     /// another account's work: the editor starts over from that account's file
-    pub fn switch(&mut self, acct: &str) {
+    pub fn switch(&mut self, acct: &str, lang: &str) {
         if self.acct != acct {
-            let _ = self.view.load_url(&format!("{HOME}?a={acct}"));
+            let _ = self.view.load_url(&format!("{HOME}?a={acct}&l={lang}"));
             self.acct = acct.into();
         }
     }

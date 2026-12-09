@@ -473,12 +473,30 @@ impl App {
                 }
             }
         }
+        self.pane_look();
+        let lang = if win::en() { "en" } else { "ru" };
         let p = self.pane.as_mut().unwrap();
-        p.switch(acct);
+        p.switch(acct, lang);
         p.open = true;
         let _ = p.view.set_visible(true);
         self.fit();
         let _ = self.pane.as_ref().unwrap().view.focus();
+    }
+
+    /// the editor wears the app's colors
+    fn pane_look(&self) {
+        let t = self.theme();
+        let mut c = serde_json::Map::new();
+        for (i, k) in ["bg", "card", "raised", "line", "text", "muted", "accent", "link"].iter().enumerate() {
+            c.insert(k.to_string(), t.and_then(|t| t[*k].as_str()).map_or_else(|| json!(DAY[i]), |v| json!(v)));
+        }
+        c.insert("dark".into(), json!(t.is_some_and(|t| t["dark"] == true)));
+        let c = Value::Object(c);
+        if let Some(p) = &self.pane {
+            let _ = p.view.evaluate_script(&format!("window.__desk&&__desk.look({c})"));
+            let _ = p.view.set_background_color(back(t));
+        }
+        studio::set_look(c);
     }
 
     fn design_shut(&mut self) {
@@ -794,6 +812,7 @@ impl App {
     fn look(&self) {
         let t = self.theme();
         dress(t);
+        self.pane_look();
         paint(&self.window, t);
         self.window.set_theme(t.map(|t| if t["dark"] == true { Theme::Dark } else { Theme::Light }));
         for tab in &self.tabs {
@@ -878,6 +897,7 @@ impl App {
             Some("try") => {
                 // the page already painted itself
                 self.draft = t;
+                self.pane_look();
                 let t = self.theme();
                 dress(t);
                 return paint(&self.window, t);
