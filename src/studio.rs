@@ -146,6 +146,8 @@ pub struct Pane {
     _ctx: WebContext,
     /// whose work is loaded in it
     pub acct: String,
+    /// the language it was loaded in. you switched it in settings? it reloads on the next open
+    lang: String,
     pub open: bool,
 }
 
@@ -213,14 +215,15 @@ impl Pane {
                 &mut token,
             )
         };
-        Ok(Pane { view, _ctx: ctx, acct: String::new(), open: false })
+        Ok(Pane { view, _ctx: ctx, acct: String::new(), lang: String::new(), open: false })
     }
 
     /// another account's work: the editor starts over from that account's file
     pub fn switch(&mut self, acct: &str, lang: &str) {
-        if self.acct != acct {
+        if self.acct != acct || self.lang != lang {
             let _ = self.view.load_url(&format!("{HOME}?a={acct}&l={lang}"));
             self.acct = acct.into();
+            self.lang = lang.into();
         }
     }
 }

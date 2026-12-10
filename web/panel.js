@@ -91,7 +91,7 @@ label.row{cursor:pointer}
 label.row:hover{background:var(--raised)}
 .dim{opacity:.45}
 input[type=checkbox]{appearance:none;width:36px;height:20px;margin:0;border-radius:10px;background:var(--line);flex:none;cursor:inherit;position:relative;transition:background-color .18s}
-input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s ease}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s ease}
 input[type=checkbox]:checked{background:var(--link)}
 input[type=checkbox]:checked::after{transform:translateX(16px)}
 input[type=range]{appearance:none;background:none;height:18px;width:170px;margin:0;cursor:pointer}
@@ -270,7 +270,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   const pages = {
     general(w) {
       const z = Math.round(state.zoom * 100), steps = [...new Set([75, 90, 100, 110, 125, 150, 175, 200, z])].sort((a, b) => a - b);
-      const site = st.site && [el("h2", {}, w.site), el("div", { className: "row" }, label(w.design, w.design2), btn(w.design, () => design())), el("div", { className: "row" }, el("div", { className: "hint" },
+      const site = st.site && [el("h2", {}, w.site), el("div", { className: "row" }, label(w.design, w.design2), btn(w.open, () => design())), el("div", { className: "row" }, el("div", { className: "hint" },
         btn(w.help, () => visit("/help")), btn(w.support, () => visit("/support")), btn(w.logout, logout)))];
       return [head(w.general),
         lang(w.speak, w.speak2),
@@ -633,7 +633,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     ["lb_blurbs", ".blurbs .heading"], ["lb_friends", ".friends:not(.st-profile-comments) .heading"], ["lb_comments", ".st-profile-comments .heading"],
     ["lb_about", ".blurbs .section:nth-child(1) .blurb-header"], ["lb_meet", ".blurbs .section:nth-child(2) .blurb-header"],
     ...["general", "music", "movies", "tv", "books", "heroes"].map((k, i) => ["lb_" + k, `.interests-table tr:nth-child(${i + 1}) .label-col`])];
-  const BOX = ".blurbs,.friends,.contact,.table-section,.st-profile-box,.user-details-box,.blog-preview,.st-profile-comments,.profile-info";
+  const BOX = ".blurbs,.friends,.contact,.table-section,.st-profile-box,.user-details-box,.blog-preview,.profile-bulletins,.st-profile-comments,.profile-info";
   const BG = ".st-profile-theme,.st-theme-boundary,.st-layout-boundary,.main-content,.st-profile-page,[data-profile-layout-root],[data-profile-layout-root]>body";
   function target(e) {
     const path = e.composedPath().filter(n => n instanceof Element);

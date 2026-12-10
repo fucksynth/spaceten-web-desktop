@@ -726,7 +726,7 @@ impl App {
     }
 
     fn boot(&self) -> String {
-        format!("window.__stv&&__stv({},{});window.__st&&(__st.keepup={},__st.theme({}),__st.state({}))", self.set.volume, self.set.sounds, self.set.fresh, self.theme().unwrap_or(&Value::Null), self.state())
+        format!("{};window.__stv&&__stv({},{});window.__st&&(__st.keepup={},__st.theme({}),__st.state({}))", speak(), self.set.volume, self.set.sounds, self.set.fresh, self.theme().unwrap_or(&Value::Null), self.state())
     }
 
     fn plugin(&self, id: &str, sha: &str) -> Option<String> {
@@ -938,6 +938,9 @@ impl App {
         }
         if key == "slim" {
             self.fit();
+        }
+        if key == "lang" {
+            self.all(&speak());
         }
         if key == "fresh" {
             self.all(&format!("window.__st&&(__st.keepup={})", self.set.fresh));
@@ -1343,6 +1346,12 @@ impl App {
             _ => {}
         }
     }
+}
+
+/// tells web/tr.js which language the site should speak. it may run before or after the script, so both ways work
+fn speak() -> String {
+    let l = tr!("ru", "en");
+    format!("window.__sttr_set?__sttr_set({l:?}):(window.__sttr={l:?})")
 }
 
 /// what this version brought, in your language. nothing listed, nothing to show

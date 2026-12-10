@@ -33,7 +33,7 @@ sign in once, same as on the site, and it remembers you.
 - **a few accounts**: up to four, each with its own login and its own notifications.
   hop between them with the button next to the settings
 - **profile design**: `ctrl` + `e` turns your profile into a canvas with spaceten studio on the
-  right: themes, widgets, players, colors, fonts. click a label or a text on the page and change it
+  right: themes, widgets, players, colors, fonts, even the bulletins box. click a label or a text on the page and change it
   right there, click a widget and its settings open, click the background and you get the background.
   nothing goes up until you hit save, and "put it back" brings back what was there before
 - **panel on the left** instead of the site's top bar: pages, counters, who wrote, your
@@ -47,12 +47,16 @@ sign in once, same as on the site, and it remembers you.
   it? turn it off
 - **song in your mood**: the track shows up in your profile and changes when the song
   does. pause or quit and your old mood comes back. off until you turn it on
-- **settings**: the button in the panel or `ctrl` + `,`. volume, zoom, language,
+- **settings**: the button in the panel or `ctrl` + `,`. language of the app and the site, volume, zoom,
   autostart, do not disturb for an hour, until morning or on schedule
 - **themes**: 12 ready-made, or make your own right in the app and send friends the
   code. profiles with their own style stay the way their owners made them
-- **plugins**: full width, big pictures, hotkeys, drafts, clean links, dense chat, big
-  text, no animations, no music autoplay, no letter counters
+- **plugin market**: what each one does, who made it, version and size, search. install, turn off
+  and remove in one click, updates come in by themselves. inside: full width, big pictures, hotkeys,
+  drafts, clean links, dense chat, big text, no animations, no music autoplay, no letter counters
+- **the site in your language**: menus, buttons and labels follow the app's language. people's posts
+  and messages stay as they wrote them
+- **what's new**: after an update a small window tells you what changed
 - **updates itself**. like, really itself: sees a new version, downloads it, checks it,
   restarts on the same page. it waits if you're typing or there's music on
 - no internet or the site is down? it waits and opens by itself
@@ -84,6 +88,12 @@ plugin is plain js in `extras/plugins/name.js`:
 // @name en: red links
 // @about ru: ну просто красные
 // @about en: they're just red
+// @more ru: подробное описание для маркета, можно в несколько строк
+// @more en: a longer story for the market, can take a few lines
+// @tags ru: вид
+// @tags en: look
+// @author: your nick
+// @version: 1.0
 spaceten.css(`a { color: red !important; }`);
 spaceten.each("a", a => { a.title = a.href; });
 ```
@@ -106,7 +116,11 @@ everything you add through `spaceten` goes away by itself when it's turned off. 
 cargo build --release
 ```
 
-this is not an official spaceten app.
+this is not an official spaceten app. one person makes it, so bugs happen: found one? write to
+[t.me/fucksynth](https://t.me/fucksynth).
+
+news about the app: [t.me/fucksynths](https://t.me/fucksynths). want to say thanks:
+[donatepay](https://new.donatepay.ru/donate/fucksynth).
 
 for profile themes there's [spaceten studio](https://github.com/fucksynth/spaceten-studio).
 
