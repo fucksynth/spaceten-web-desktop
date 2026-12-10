@@ -208,6 +208,7 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         .with_initialization_script_for_main_only(include_str!("../web/frame.js"), false)
         .with_initialization_script_for_main_only(&js(include_str!("../web/core.js")), false)
         .with_initialization_script_for_main_only(&js(include_str!("../web/site.js")), false)
+        .with_initialization_script_for_main_only(&js(include_str!("../web/tr.js")), false)
         .with_initialization_script_for_main_only(include_str!("../web/mood.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/theme.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/panel.js"), false)

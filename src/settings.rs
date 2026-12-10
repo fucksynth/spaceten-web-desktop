@@ -179,6 +179,8 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"theme":"oled","volume":0.5,"plugins":{"wide":"x"},"tip":true}"#).unwrap();
         assert!(s.theme == "oled" && s.plugins.len() == 1 && s.player && !s.mood && s.sources.len() == 4);
         assert!(s.accounts == ["a0"] && s.current == "a0");
+        // 0.9 had no hello, so people updating see it once, and their plugins stay on
+        assert!(!s.hello && s.seen.is_empty() && s.resting.is_empty() && !s.first);
         let mut s: Settings = serde_json::from_str(r#"{"accounts":["a2","a2","../x"],"current":"a9"}"#).unwrap();
         s.fix();
         assert!(s.accounts == ["a0", "a2"] && s.current == "a0");

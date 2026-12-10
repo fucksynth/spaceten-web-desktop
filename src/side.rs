@@ -338,6 +338,8 @@ impl Tools {
 struct Feel {
     hover: Option<Item>,
     since: Option<Instant>,
+    /// what the mouse just left, it fades out instead of going dark at once
+    left: Option<(Item, Instant)>,
     down: Option<Item>,
     /// picked with the keyboard
     key: Option<Item>,
@@ -357,6 +359,8 @@ impl Feel {
             self.since.map_or(1.0, |t| ease(t.elapsed().as_secs_f32() / 0.14))
         } else if self.key == Some(i) {
             1.0
+        } else if let Some((_, t)) = self.left.filter(|l| l.0 == i) {
+            1.0 - ease(t.elapsed().as_secs_f32() / 0.14)
         } else {
             0.0
         }
@@ -924,6 +928,7 @@ fn hover(n: usize, i: Option<Item>) {
         if s.feel.hover == i {
             return None;
         }
+        s.feel.left = s.feel.hover.map(|o| (o, Instant::now()));
         s.feel.hover = i;
         s.feel.since = Some(Instant::now());
         let tip = s.hits.iter().find(|h| Some(h.1) == i).map(|h| h.2.clone()).unwrap_or_default();
@@ -965,7 +970,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         WM_TIMER if wp.0 == MOVE => {
             with(n, |s| {
                 let done = |t: Option<Instant>, ms| t.map_or(true, |t| t.elapsed().as_millis() > ms);
-                if done(s.feel.since, 160) && done(s.feel.tone.map(|t| t.2), 400) {
+                if done(s.feel.since, 160) && done(s.feel.left.map(|l| l.1), 160) && done(s.feel.tone.map(|t| t.2), 400) {
                     let _ = KillTimer(h, MOVE);
                 }
                 s.again();
