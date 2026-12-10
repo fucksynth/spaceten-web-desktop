@@ -19,11 +19,15 @@ fn at(x: usize, y: usize, dot: bool) -> [u8; 4] {
     if dot && x >= 9 && y >= 9 && !(edge(x) && edge(y)) {
         return if edge(x) || edge(y) { BLUE } else { DOT };
     }
-    MAP.lines().nth(y).map_or([0; 4], |l| color(l.as_bytes()[x]))
+    // short lines in the drawing are just see-through, not a crash
+    MAP.lines().nth(y).and_then(|l| l.as_bytes().get(x)).map_or([0; 4], |c| color(*c))
 }
 
 /// rgba pixels, top to bottom, any size. windows loves weird sizes like 20 or 24, so the edges get blended there
 pub fn rgba(n: usize, dot: bool) -> Vec<u8> {
+    if n == 0 {
+        return vec![];
+    }
     let src: Vec<[u8; 4]> = (0..256).map(|i| at(i % 16, i / 16, dot)).collect();
     // how much of drawing pixel k lands in output pixel i, in 1/16ths
     let part = |i: usize, k: usize| ((i + 1) * 16).min((k + 1) * n).saturating_sub((i * 16).max(k * n));

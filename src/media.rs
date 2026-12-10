@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant, SystemTime};
 use windows::core::Result;
-use windows::Foundation::TimeSpan;
+use windows::Foundation::{AsyncStatus, IAsyncOperation, TimeSpan};
 use windows::Media::Control::*;
 use windows::Media::MediaPlaybackType;
 use windows::Storage::Streams::DataReader;
@@ -95,6 +95,19 @@ fn music(source: &str, artist: &str, album: &str, video: bool) -> bool {
     !video && (source != "browsers" || (!artist.trim().is_empty() && !album.trim().is_empty()))
 }
 
+/// like .get(), but gives up. a frozen player would otherwise freeze this thread for good
+fn wait<T: windows::core::RuntimeType + 'static>(op: IAsyncOperation<T>) -> Result<T> {
+    let end = Instant::now() + Duration::from_secs(3);
+    while op.Status()? == AsyncStatus::Started {
+        if Instant::now() >= end {
+            let _ = op.Cancel();
+            return Err(windows::Win32::Foundation::E_ABORT.into());
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    op.GetResults()
+}
+
 fn secs(t: TimeSpan) -> f64 {
     t.Duration as f64 / 1e7
 }
@@ -115,7 +128,7 @@ struct Watch {
 impl Watch {
     /// everything about one player. none if it's not music
     fn read(s: &Session, source: &'static str) -> Result<Option<(Track, GlobalSystemMediaTransportControlsSessionMediaProperties)>> {
-        let p = s.TryGetMediaPropertiesAsync()?.get()?;
+        let p = wait(s.TryGetMediaPropertiesAsync()?)?;
         let (title, artist, album) = (p.Title()?.to_string(), p.Artist()?.to_string(), p.AlbumTitle()?.to_string());
         let info = s.GetPlaybackInfo()?;
         let video = info.PlaybackType().and_then(|t| t.Value()).is_ok_and(|t| t == MediaPlaybackType::Video);
@@ -154,7 +167,7 @@ impl Watch {
     }
 
     fn picture(p: &GlobalSystemMediaTransportControlsSessionMediaProperties) -> Result<Vec<u8>> {
-        let s = p.Thumbnail()?.OpenReadAsync()?.get()?;
+        let s = wait(p.Thumbnail()?.OpenReadAsync()?)?;
         let n = s.Size()?.min(8_000_000) as u32;
         let r = DataReader::CreateDataReader(&s)?;
         r.LoadAsync(n)?.get()?;
@@ -184,7 +197,7 @@ impl Watch {
             return Ok(Self::fake(on));
         }
         if self.manager.is_none() {
-            self.manager = Some(GlobalSystemMediaTransportControlsSessionManager::RequestAsync()?.get()?);
+            self.manager = Some(wait(GlobalSystemMediaTransportControlsSessionManager::RequestAsync()?)?);
         }
         let was = self.now.take().map(|n| n.0);
         let mut best: Option<(u8, String, Session, Track, _)> = None;
@@ -227,10 +240,14 @@ impl Watch {
         }
         let Some((_, s)) = &self.now else { return Ok(()) };
         match c {
-            Cmd::Toggle => s.TryTogglePlayPauseAsync()?.get()?,
-            Cmd::Next => s.TrySkipNextAsync()?.get()?,
-            Cmd::Prev => s.TrySkipPreviousAsync()?.get()?,
-            Cmd::Seek(to) => s.TryChangePlaybackPositionAsync((to * 1e7) as i64)?.get()?,
+            Cmd::Toggle => wait(s.TryTogglePlayPauseAsync()?)?,
+            Cmd::Next => wait(s.TrySkipNextAsync()?)?,
+            Cmd::Prev => wait(s.TrySkipPreviousAsync()?)?,
+            // we show the spot counted from the start of the timeline, the player wants it absolute
+            Cmd::Seek(to) => {
+                let start = s.GetTimelineProperties().and_then(|t| t.StartTime()).map_or(0, |t| t.Duration);
+                wait(s.TryChangePlaybackPositionAsync(start + (to.max(0.0) * 1e7) as i64)?)?
+            }
             Cmd::Use(_) => true,
         };
         Ok(())
@@ -293,11 +310,17 @@ pub fn start() -> Sender<Cmd> {
 pub fn mood(template: &str, title: &str, artist: &str) -> String {
     // nobody told us the artist? then don't leave a lonely dash
     let t = if artist.is_empty() && (template.contains("{артист}") || template.contains("{artist}")) { "♪ {track}" } else { template };
-    let mut s = t.to_string();
-    for (k, v) in [("{артист}", "\u{1}"), ("{artist}", "\u{1}"), ("{трек}", "\u{2}"), ("{track}", "\u{2}")] {
-        s = s.replace(k, v);
+    // one pass, so a title that looks like a placeholder (or has odd bytes in it) stays as it is
+    let keys = [("{артист}", artist), ("{artist}", artist), ("{трек}", title), ("{track}", title)];
+    let (mut s, mut rest) = (String::new(), t);
+    loop {
+        let hit = keys.iter().filter_map(|&(k, v)| rest.find(k).map(|i| (i, k, v))).min_by_key(|x| x.0);
+        let Some((i, k, v)) = hit else { break };
+        s.push_str(&rest[..i]);
+        s.push_str(v);
+        rest = &rest[i + k.len()..];
     }
-    let s = s.replace('\u{1}', artist).replace('\u{2}', title);
+    s.push_str(rest);
     let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
     // the site counts like javascript does, an emoji is two
     if s.encode_utf16().count() <= 60 {

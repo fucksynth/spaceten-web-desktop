@@ -96,9 +96,14 @@ const AGAIN: &str = "M14.5 9a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3";
 
 pub type Rgb = [f32; 3];
 
-/// "#rrggbb" or black
+/// "#rrggbb" or black. "#rgb" and "#rrggbbaa" from other people's styles work too, alpha is dropped
 pub fn rgb(s: &str) -> Rgb {
-    let n = s.get(1..).and_then(|s| u32::from_str_radix(s, 16).ok()).unwrap_or(0);
+    let h = s.trim().get(1..).unwrap_or("");
+    let h: String = match h.len() {
+        3 | 4 => h.chars().take(3).flat_map(|c| [c, c]).collect(),
+        _ => h.get(..6).unwrap_or(h).into(),
+    };
+    let n = u32::from_str_radix(&h, 16).unwrap_or(0);
     [n >> 16, n >> 8, n].map(|v| (v & 255) as f32 / 255.0)
 }
 
@@ -914,10 +919,12 @@ fn shut() {
     if let Some(h) = with(PANEL, |s| s.hwnd) {
         let _ = unsafe { KillTimer(h, PEEK) };
     }
-    if let Some(h) = with(FLY, |s| s.hwnd) {
+    if let Some((h, tip)) = with(FLY, |s| (s.hwnd, s.tip)) {
         unsafe {
             let _ = KillTimer(h, RISE);
             let _ = ShowWindow(h, SW_HIDE);
+            // its tooltip would hang in the air for a few seconds
+            SendMessageW(tip, TTM_POP, WPARAM(0), LPARAM(0));
         }
     }
 }
@@ -979,8 +986,12 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         WM_TIMER if wp.0 == PEEK => peek(),
         WM_TIMER if wp.0 == RISE => {
             let at = with(PANEL, |s| Some((s.hwnd, s.hits.iter().find(|h| h.1 == Item::Cover)?.0.top, s.size().2)));
-            if let Some((p, top, k)) = at.flatten() {
-                rise(p, top, k);
+            match at {
+                Some(Some((p, top, k))) => rise(p, top, k),
+                // the cover is gone from under it, or the timer would tick forever
+                Some(None) => shut(),
+                // the panel is busy, try on the next tick
+                None => {}
             }
         }
         WM_MOUSEACTIVATE if n == FLY => return LRESULT(MA_NOACTIVATE as isize),
@@ -1072,11 +1083,16 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             let act = match k {
                 VK_OEM_COMMA if ctrl => Some(Act::Settings),
                 VK_K if ctrl => Some(Act::Search),
+                VK_F5 => Some(Act::Again),
                 _ => with(n, |s| s.key(k)).flatten(),
             };
             if let Some(a) = act {
                 tell(Msg::Side(a));
             }
+        }
+        // alt+arrows come this way, the tooltips promise them
+        WM_SYSKEYDOWN if matches!(VIRTUAL_KEY(wp.0 as u16), VK_LEFT | VK_RIGHT) => {
+            tell(Msg::Side(if VIRTUAL_KEY(wp.0 as u16) == VK_LEFT { Act::Back } else { Act::Forth }));
         }
         _ => return DefWindowProcW(h, msg, wp, lp),
     }

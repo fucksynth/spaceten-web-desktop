@@ -1,5 +1,5 @@
 {
- "rev": 1796912932,
+ "rev": 1796915018,
  "format": 1,
  "themes": [
   {
@@ -306,9 +306,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 1714,
-   "sha256": "4e8dd7a8d03cdac5ea1d64bac6c1a6c4dff7308c1de5382ede2cfc44e1c5ed54"
+   "version": "1.1",
+   "size": 2437,
+   "sha256": "60802c86d4244599ecd34539f42a5674365748c98bd0be91e82c77a8dbae26b2"
   },
   {
    "id": "hotkeys",
@@ -375,8 +375,8 @@
     "en": "click a picture to see it full screen. click again or hit esc to close"
    },
    "more": {
-    "ru": "клик по картинке в посте или комменте открывает её на весь экран. клик ещё раз или esc закрывает. картинки внутри ссылок и кнопок не трогает.",
-    "en": "click a picture in a post or comment to see it full screen. click again or press esc to close. pictures inside links and buttons are left alone."
+    "ru": "клик по картинке в посте или комменте открывает её на весь экран. клик ещё раз или esc закрывает. картинки внутри кнопок и ссылок на другие страницы не трогает.",
+    "en": "click a picture in a post or comment to see it full screen. click again or press esc to close. pictures inside buttons and links to other pages are left alone."
    },
    "tags": {
     "ru": [
@@ -387,9 +387,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 2041,
-   "sha256": "1606db4fe81a8aed218ff1532b40658d915e397f8029d55bafb18c39ab39834c"
+   "version": "1.1",
+   "size": 2302,
+   "sha256": "5361f3b77b06c3d385ce109c207c525bcd5d11dc44a79f4ad3e442b8a7d121cc"
   },
   {
    "id": "quiet",
@@ -414,9 +414,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 1572,
-   "sha256": "08217116cdfd9ddc6a75b6f75028e57a1bae3f02767d1e222cfc324aa4c52660"
+   "version": "1.1",
+   "size": 2285,
+   "sha256": "bdcad732566e889805d30b2b57e5cf3305beacf4f9c5d8eb0606025a4b1cd02e"
   },
   {
    "id": "still",
@@ -443,9 +443,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 2846,
-   "sha256": "14b26c2aa04eb7531b28b82d3396f1985b0b8dcd38b05e5ba76862fa47ad6d1e"
+   "version": "1.1",
+   "size": 3532,
+   "sha256": "d455bc6f9edc12864f785f9a60a2c862b9047eca09b0327b566f957c22b5bfcc"
   },
   {
    "id": "wide",

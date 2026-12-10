@@ -54,7 +54,8 @@ fn label() -> String {
 fn version() -> Vec<u8> {
     let v = env!("CARGO_PKG_VERSION");
     let shown = label();
-    let n: Vec<u32> = v.split('.').map(|x| x.parse().unwrap()).collect();
+    // "1.0.0-rc.1" and friends: keep the leading digits of each part, missing parts are 0
+    let n: Vec<u32> = v.split(['.', '-', '+']).map(|x| x.chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0)).chain([0; 3]).take(3).map(|x: u32| x.min(0xffff)).collect();
     let (hi, lo) = (n[0] << 16 | n[1], n[2] << 16);
     let mut fixed = vec![];
     w32(&mut fixed, &[0xFEEF_04BD, 0x1_0000, hi, lo, hi, lo, 0x3f, 0, 0x4_0004, 1, 0, 0, 0]);

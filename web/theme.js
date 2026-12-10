@@ -5,17 +5,24 @@
   if (!st) return;
 
   const NAMES = { white: "#fff", black: "#000", red: "#f00", blue: "#00f", green: "#008000", gray: "#808080", grey: "#808080", silver: "#c0c0c0", orange: "#ffa500", yellow: "#ff0", navy: "#000080", purple: "#800080", pink: "#ffc0cb", darkred: "#8b0000", lightgray: "#d3d3d3", lightgrey: "#d3d3d3", whitesmoke: "#f5f5f5" };
-  const COLOR = new RegExp("rgba?\\([^)]*\\)|#[0-9a-f]{3,8}\\b|\\b(?:" + Object.keys(NAMES).join("|") + ")\\b(?!-)", "gi");
+  // names only as whole words, not inside var(--red) or blue-500
+  const COLOR = new RegExp("rgba?\\([^)]*\\)|#[0-9a-f]{3,8}\\b|(?<![\\w-])(?:" + Object.keys(NAMES).join("|") + ")\\b(?!-)", "gi");
+  // the 8 colors go straight into css text, so only plain hex gets in
+  const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+  const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
 
+  // null if it's not something we can read, like rgb(var(--x))
   function parse(c) {
     c = NAMES[c.toLowerCase()] ?? c;
     if (c[0] === "#") {
       let h = c.slice(1);
+      if (h.length !== 3 && h.length !== 4 && h.length !== 6 && h.length !== 8) return null;
       if (h.length < 5) h = [...h].map(x => x + x).join("");
       const n = h.match(/../g).map(x => parseInt(x, 16));
       return [n[0], n[1], n[2], n.length > 3 ? n[3] / 255 : 1];
     }
-    const n = c.match(/[\d.]+%?/g).map(x => x.endsWith("%") ? parseFloat(x) / 100 : +x);
+    const n = (c.match(/[\d.]+%?/g) ?? []).map(x => x.endsWith("%") ? parseFloat(x) / 100 : +x);
+    if (n.length < 3 || n.some(isNaN)) return null;
     return [n[0], n[1], n[2], n[3] ?? 1];
   }
   const text = ([r, g, b, a]) => a >= 1 ? `rgb(${[r, g, b].map(Math.round)})` : `rgba(${[r, g, b].map(Math.round)},${+a.toFixed(3)})`;
@@ -112,7 +119,7 @@
           // pictures in url() are not colors, leave them alone
           const n = v.split(/(url\((?:"[^"]*"|'[^']*'|[^)]*)\))/).map((x, i) => i % 2 ? x : x.replace(COLOR, c => {
             const k = parse(c);
-            return k[3] ? text(paint[how](k)) : c;
+            return k && k[3] ? text(paint[how](k)) : c;
           })).join("");
           if (n !== v) body += `${p}:${n}${r.style.getPropertyPriority(p) && "!important"};`;
         }
@@ -141,14 +148,21 @@
     if (s.previousSibling !== link) link.after(s);
     done.set(link, s);
   }
-  function all() {
+  // the page stays hidden until every stylesheet is in and repainted, otherwise the site's own colors flash first
+  const ready = () => [...document.querySelectorAll("link[rel=stylesheet]")].every(l => l.sheet);
+  function all(force) {
     for (const [l, s] of done) if (!l.isConnected) s.remove(), done.delete(l);
     document.querySelectorAll("link[rel=stylesheet]").forEach(dress);
-    show();
+    if (force || ready()) show();
   }
   const show = () => document.documentElement?.removeAttribute("data-spaceten-wait");
 
   st.theme = p => {
+    // anything but hex colors means no theme, a broken one shouldn't get into the css
+    if (p && !KEYS.every(k => typeof p[k] === "string" && HEX.test(p[k]))) {
+      console.warn("theme: bad colors");
+      p = null;
+    }
     now = p;
     paint = p && st.site ? painter(p) : null;
     if (!paint) {
@@ -158,11 +172,12 @@
       return show();
     }
     // profiles get the plain light look back, their css expects it
-    extra.replaceSync(`:root{color-scheme:${p.dark ? "dark" : "light"};scrollbar-color:${p.line} ${p.bg}}:where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea,select){background-color:${p.raised};color:${p.text};border-color:${p.line}}:where(button,input[type=submit],input[type=button]){background-color:${p.line};color:${p.text}}html,body{background-color:${p.bg}}body{color:${p.text}}[data-spaceten-wait] body{visibility:hidden}.st-layout-boundary{color-scheme:light;color:#000}${p.css ?? ""}`);
+    extra.replaceSync(`:root{color-scheme:${p.dark ? "dark" : "light"};scrollbar-color:${p.line} ${p.bg}}:where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea,select){background-color:${p.raised};color:${p.text};border-color:${p.line}}:where(button,input[type=submit],input[type=button]){background-color:${p.line};color:${p.text}}html,body{background-color:${p.bg}}body{color:${p.text}}[data-spaceten-wait] body{visibility:hidden}.st-layout-boundary{color-scheme:light;color:#000}${typeof p.css === "string" ? p.css : ""}`);
     if (!document.adoptedStyleSheets.includes(extra)) document.adoptedStyleSheets.push(extra);
     if (document.readyState === "loading") {
       // don't flash a white page in someone's face at 3am
-      const hold = () => document.documentElement.setAttribute("data-spaceten-wait", "");
+      // the theme may be gone by the time <html> shows up
+      const hold = () => paint && document.documentElement.setAttribute("data-spaceten-wait", "");
       document.documentElement ? hold() : new MutationObserver((_, o) => document.documentElement && (o.disconnect(), hold())).observe(document, { childList: true });
       setTimeout(show, 1500);
     } else all();
@@ -170,8 +185,13 @@
   st.palette = () => now;
 
   if (st.site) {
-    document.addEventListener("load", e => { if (e.target instanceof HTMLLinkElement && e.target.rel === "stylesheet") dress(e.target); }, true);
+    document.addEventListener("load", e => {
+      if (!(e.target instanceof HTMLLinkElement && e.target.rel === "stylesheet")) return;
+      dress(e.target);
+      if (document.readyState !== "loading" && ready()) show();
+    }, true);
     addEventListener("DOMContentLoaded", () => { if (paint) all(); });
-    addEventListener("load", () => { if (paint) all(); });
+    // everything is in by now, show the page whatever happened (a sheet that failed to load never gets a .sheet)
+    addEventListener("load", () => { if (paint) all(true); show(); });
   }
 })();

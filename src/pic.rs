@@ -15,16 +15,29 @@ pub const SIZE: u32 = 96;
 
 fn decode(b: &[u8], spotify: bool) -> Result<Pic> {
     unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        // balanced init: don't leave the ui thread stuck in mta, webview wants sta there
+        struct Com(bool);
+        impl Drop for Com {
+            fn drop(&mut self) {
+                if self.0 {
+                    unsafe { CoUninitialize() };
+                }
+            }
+        }
+        let _com = Com(CoInitializeEx(None, COINIT_MULTITHREADED).is_ok());
         let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
         let s = f.CreateStream()?;
         s.InitializeFromMemory(b)?;
         let frame = f.CreateDecoderFromStream(&s, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?.GetFrame(0)?;
+        // junk from the net can claim any size. empty or giant pictures are not avatars
+        let (mut w, mut h) = (0, 0);
+        frame.GetSize(&mut w, &mut h)?;
+        if w == 0 || h == 0 || w > 16384 || h > 16384 || w as u64 * h as u64 > 64 << 20 {
+            return Err(windows::Win32::Foundation::E_INVALIDARG.into());
+        }
         let c = f.CreateFormatConverter()?;
         c.Initialize(&frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
-        let (mut w, mut h) = (0, 0);
-        c.GetSize(&mut w, &mut h)?;
-        let n = w.min(h).max(1);
+        let n = w.min(h);
         let mut cut = WICRect { X: ((w - n) / 2) as i32, Y: ((h - n) / 2) as i32, Width: n as i32, Height: n as i32 };
         // spotify likes to put its logo under the cover. the sides are empty then, so cut the real cover out
         if spotify && (w, h) == (300, 300) {

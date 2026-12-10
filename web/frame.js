@@ -45,6 +45,8 @@
   const knob = t => {
     if (!(t instanceof AudioDestinationNode) || t.context instanceof OfflineAudioContext) return t;
     if (!knobs.has(t.context)) {
+      // pages that make a context per beep would pile them up otherwise
+      for (const c of knobs.keys()) if (c.state === "closed") knobs.delete(c);
       const g = t.context.createGain();
       g.gain.value = all;
       connect.call(g, t);
@@ -68,6 +70,7 @@
     return n;
   };
 
+  const kids = new Set();
   function set(a, b) {
     [all, beeps] = [a, b].map(v => Math.min(1, Math.max(0, +v || 0)));
     for (const r of known) {
@@ -75,12 +78,32 @@
       el ? apply(el) : known.delete(r);
     }
     for (const [c, g] of knobs) c.state === "closed" ? knobs.delete(c) : (g.gain.value = all);
-    for (let i = 0; i < window.length; i++) window[i].postMessage({ __stv: [all, beeps] }, "*");
+    // window[i] skips frames inside shadow roots (profiles), so also tell every frame that asked
+    const to = new Set();
+    for (let i = 0; i < window.length; i++) to.add(window[i]);
+    for (const r of kids) {
+      const w = r.deref();
+      w && !w.closed ? to.add(w) : kids.delete(r);
+    }
+    for (const w of to) w.postMessage({ __stv: [all, beeps] }, "*");
   }
   Object.defineProperty(window, "__stv", { value: set });
   addEventListener("message", e => {
-    if (!Array.isArray(e.data?.__stv)) return;
+    const v = e.data?.__stv;
+    if (v === "?") {
+      // a child frame that showed up after the last change wants the current levels
+      e.stopImmediatePropagation();
+      let mine = false;
+      try { mine = e.source?.parent === window; } catch {}
+      if (!mine) return;
+      if (![...kids].some(r => r.deref() === e.source)) kids.add(new WeakRef(e.source));
+      e.source.postMessage({ __stv: [all, beeps] }, "*");
+      return;
+    }
+    if (!Array.isArray(v)) return;
     e.stopImmediatePropagation();
-    if (window !== top && e.source === parent) set(...e.data.__stv);
+    if (window !== top && e.source === parent) set(...v);
   }, true);
+  // frames made later (players loading after you moved the slider) start at the right volume
+  if (window !== top) parent.postMessage({ __stv: "?" }, "*");
 })();

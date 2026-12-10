@@ -4,11 +4,15 @@
   if (window !== top || !(site || location.origin === "http://spaceten.localhost")) return;
 
   // what you're in the middle of. an update waits for it
-  let draft = null, touched = 0;
-  for (const t of ["pointerdown", "keydown", "wheel"]) addEventListener(t, () => { touched = Date.now(); }, { capture: true, passive: true });
+  // only real typing counts, not text a page or plugin puts in by itself
+  const drafts = new Set();
+  let touched = 0;
+  for (const t of ["pointerdown", "keydown", "wheel"]) addEventListener(t, e => { if (e.isTrusted) touched = Date.now(); }, { capture: true, passive: true });
   addEventListener("input", e => {
+    if (!e.isTrusted) return;
     const el = e.composedPath()[0];
-    if (el.isContentEditable || el.matches?.("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color])")) draft = el;
+    for (const d of drafts) if (!d.isConnected) drafts.delete(d);
+    if (el.isContentEditable || el.matches?.("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file])")) drafts.add(el);
   }, true);
 
   const running = new Map();
@@ -17,8 +21,13 @@
     say: m => window.ipc.postMessage(JSON.stringify(m)),
 
     // can we restart without losing anything? the app asks before an update
+    // every box you typed in counts, not just the last one
     free() {
-      const typed = draft?.isConnected && (draft.value ?? draft.textContent);
+      let typed = false;
+      for (const d of drafts) {
+        if (!d.isConnected) drafts.delete(d);
+        else if (String(d.value ?? d.textContent ?? "").trim()) typed = true;
+      }
       const here = document.hasFocus() && Date.now() - touched < 60000;
       st.say({ t: "free", ok: !typed && !here, at: site ? location.pathname + location.search : new URLSearchParams(location.search).get("to") });
     },
@@ -29,48 +38,69 @@
       st.off(id);
       const undo = [];
       running.set(id, undo);
-      const ready = f => document.body ? f() : addEventListener("DOMContentLoaded", f, { once: true });
+      const live = () => running.get(id) === undo;
+      // stuff added after the plugin got turned off is undone right away instead of sticking around
+      const keep = f => {
+        if (live()) return undo.push(f);
+        try { f(); } catch (e) { console.error("plugin " + id, e); }
+      };
+      const ready = f => document.body || document.readyState !== "loading" ? f() : addEventListener("DOMContentLoaded", f, { once: true });
       const api = {
         id,
         // add some css
         css(text) {
+          if (!live()) return;
           const s = new CSSStyleSheet();
           s.replaceSync(text);
-          document.adoptedStyleSheets.push(s);
-          undo.push(() => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== s); });
+          // assign a new array, push fails where the list is frozen
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, s];
+          keep(() => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== s); });
         },
         // addEventListener that removes itself
         on(target, type, f, o) {
+          if (!live()) return;
           target.addEventListener(type, f, o);
-          undo.push(() => target.removeEventListener(type, f, o));
+          keep(() => target.removeEventListener(type, f, o));
         },
         // runs f for every element that matches, now and later
         each(selector, f) {
+          if (!live()) return;
           const seen = new WeakSet();
-          const scan = () => document.querySelectorAll(selector).forEach(el => {
+          const hit = el => {
             if (seen.has(el)) return;
             seen.add(el);
             try { f(el); } catch (e) { console.error("plugin " + id, e); }
+          };
+          const scan = () => document.querySelectorAll(selector).forEach(hit);
+          // new nodes get checked right away, cheap. a full rescan catches the rest
+          // (class changes, sibling selectors) but at most once a frame
+          let queued = 0;
+          const o = new MutationObserver(list => {
+            for (const r of list) for (const n of r.addedNodes) {
+              if (n.nodeType !== 1 || !n.isConnected) continue;
+              if (n.matches(selector)) hit(n);
+              n.querySelectorAll(selector).forEach(hit);
+            }
+            queued ||= requestAnimationFrame(() => { queued = 0; if (live()) scan(); });
           });
-          const o = new MutationObserver(scan);
           ready(() => {
-            if (running.get(id) !== undo) return;
+            if (!live()) return;
             scan();
             o.observe(document.documentElement, { childList: true, subtree: true });
           });
-          undo.push(() => o.disconnect());
+          keep(() => { o.disconnect(); cancelAnimationFrame(queued); });
         },
         // open a page without reloading
         go: p => window.__go(p),
         // remembers things between launches
         store: {
           get(k, or = null) {
-            try { return JSON.parse(localStorage.getItem("spaceten-plugin:" + id + ":" + k)) ?? or; } catch { return or; }
+            try { return JSON.parse(localStorage.getItem(key(id, k))) ?? or; } catch { return or; }
           },
-          set: (k, v) => localStorage.setItem("spaceten-plugin:" + id + ":" + k, JSON.stringify(v)),
+          set: (k, v) => v === undefined ? localStorage.removeItem(key(id, k)) : localStorage.setItem(key(id, k), JSON.stringify(v)),
         },
         // anything else you want undone
-        undo: f => undo.push(f),
+        undo: f => keep(f),
       };
       try { run(api); } catch (e) { console.error("plugin " + id, e); }
     },
@@ -81,5 +111,9 @@
       for (const f of undo.reverse()) try { f(); } catch (e) { console.error("plugin " + id, e); }
     },
   };
+  // id can't leak into the key part, so "a:b"+"c" and "a"+"b:c" stay apart
+  const key = (id, k) => "spaceten-plugin:" + encodeURIComponent(id) + ":" + k;
+  // the page can't swap these out. other scripts still hang their own stuff on __st
+  for (const k of Object.keys(st)) Object.defineProperty(st, k, { writable: false, configurable: false });
   Object.defineProperty(window, "__st", { value: st });
 })();

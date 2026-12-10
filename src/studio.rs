@@ -3,10 +3,10 @@
 use crate::{dir, tell, Msg, TEST};
 use serde_json::{json, Value};
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Sender};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 use tao::window::Window;
 use wry::http::{Method, Response};
@@ -30,16 +30,21 @@ static WHO: Mutex<Option<Who>> = Mutex::new(None);
 /// the app's colors, so the editor looks like the rest of it
 static LOOK: Mutex<Value> = Mutex::new(Value::Null);
 
+/// a panic somewhere while holding a lock shouldn't take the whole app down with it
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 pub fn set_look(v: Value) {
-    *LOOK.lock().unwrap() = v;
+    *lock(&LOOK) = v;
 }
 
 pub fn set_who(w: Who) {
-    *WHO.lock().unwrap() = Some(w);
+    *lock(&WHO) = Some(w);
 }
 
 pub fn who() -> Option<Who> {
-    WHO.lock().unwrap().clone()
+    lock(&WHO).clone()
 }
 
 type Pulled = Option<Result<Vec<u8>, u16>>;
@@ -51,23 +56,23 @@ static NEXT: AtomicU64 = AtomicU64::new(1);
 pub fn pull(path: &str) -> Pulled {
     let (tx, rx) = channel();
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
-    PULLS.lock().unwrap().get_or_insert_with(HashMap::new).insert(id, tx);
+    lock(&PULLS).get_or_insert_with(HashMap::new).insert(id, tx);
     tell(Msg::Pull(id, path.into()));
     let r = rx.recv_timeout(Duration::from_secs(20)).ok().flatten();
-    PULLS.lock().unwrap().get_or_insert_with(HashMap::new).remove(&id);
+    lock(&PULLS).get_or_insert_with(HashMap::new).remove(&id);
     r
 }
 
 /// the page answered
 pub fn pulled(id: u64, r: Pulled) {
-    if let Some(tx) = PULLS.lock().unwrap().get_or_insert_with(HashMap::new).remove(&id) {
+    if let Some(tx) = lock(&PULLS).get_or_insert_with(HashMap::new).remove(&id) {
         let _ = tx.send(r);
     }
 }
 
 /// the profile changed under us: after a save or "put it back"
 pub fn set_now(now: Value) {
-    if let Some(w) = WHO.lock().unwrap().as_mut() {
+    if let Some(w) = lock(&WHO).as_mut() {
         w.now = now;
     }
 }
@@ -114,14 +119,15 @@ fn site(action: &str, body: &[u8]) -> Result<Value, String> {
             };
             spaceten_studio::wear(&w.now, &last, &theme, &w.nick)
         }
-        // each account keeps its own unsaved work
+        // each account keeps its own unsaved work. the slot ends up in a file name, so only plain ones
+        "load" | "save" if !clean(&w.acct) => return Err("открой редактор заново / open the editor again".into()),
         "load" => read(&format!("state-{}.json", w.acct)),
         "save" => {
             write(&format!("state-{}.json", w.acct), &v);
             Value::Null
         }
         "theme" => Value::Null,
-        "look" => LOOK.lock().unwrap().clone(),
+        "look" => lock(&LOOK).clone(),
         _ => return Err("в программе это делается по-другому / the app does that its own way".into()),
     })
 }
@@ -136,6 +142,41 @@ fn answer(get: bool, url: &str, lang: &str, body: &[u8]) -> (u16, String, String
     }
     let a = spaceten_studio::answer(get, url, lang, body);
     (a.code, a.ct.into(), a.cache.into(), a.body)
+}
+
+type Job = Box<dyn FnOnce() + Send>;
+/// waiting requests and how many workers are on them
+static JOBS: Mutex<(VecDeque<Job>, usize)> = Mutex::new((VecDeque::new(), 0));
+/// pulls can sit for up to 20s each, so allow a fair few, but not a thread per font
+const WORKERS: usize = 24;
+
+/// hand a request to a worker: a new one while there's room, otherwise it waits its turn
+fn work(job: Job) {
+    let mut q = lock(&JOBS);
+    q.0.push_back(job);
+    if q.1 >= WORKERS {
+        return;
+    }
+    q.1 += 1;
+    drop(q);
+    let ok = std::thread::Builder::new().name("studio".into()).spawn(|| loop {
+        // the count drops under the same lock as the empty check, so no job gets stranded
+        let job = {
+            let mut q = lock(&JOBS);
+            match q.0.pop_front() {
+                Some(j) => j,
+                None => {
+                    q.1 -= 1;
+                    return;
+                }
+            }
+        };
+        // one bad request shouldn't kill the worker and leave the count wrong
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+    });
+    if ok.is_err() {
+        lock(&JOBS).1 -= 1;
+    }
 }
 
 /// the editor had the keyboard last, so coming back to the window gives it back there
@@ -171,16 +212,17 @@ impl Pane {
                 let lang = rq.headers().get("X-Lang").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
                 let body = rq.body().clone();
                 // fonts, cards and the catalog can take a while, the window shouldn't wait for them
-                std::thread::spawn(move || {
+                work(Box::new(move || {
                     let (code, ct, cache, body) = answer(get, &url, &lang, &body);
+                    // a bad status or header value gets a plain 500, not a panic and a request hanging forever
                     let r = Response::builder()
                         .status(code)
                         .header("Content-Type", ct)
                         .header("Cache-Control", cache)
                         .body(Cow::Owned(body))
-                        .unwrap();
+                        .unwrap_or_else(|_| Response::builder().status(500).body(Cow::Borrowed(&[][..])).unwrap());
                     done.respond(r);
-                });
+                }));
             })
             .with_ipc_handler(|rq| {
                 if rq.uri().to_string().starts_with(HOME) {

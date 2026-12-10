@@ -34,12 +34,47 @@ pub fn own(v: &Value) -> Option<Value> {
     Some(t)
 }
 
+/// a name for a file on disk. windows turns con, nul and friends into devices even with .js on the end,
+/// so nul.js would "save" fine, read back empty and we'd download forever
+fn file_ok(id: &str) -> bool {
+    let l = id.to_ascii_lowercase();
+    let dev = matches!(l.as_str(), "con" | "prn" | "aux" | "nul")
+        || (l.len() == 4 && (l.starts_with("com") || l.starts_with("lpt")) && l.as_bytes()[3].is_ascii_digit());
+    clean(id) && !dev
+}
+
+/// optional text: a plain string or {"ru": .., "en": ..} with strings inside
+fn text(v: &Value) -> bool {
+    match v {
+        Value::Null | Value::String(_) => true,
+        Value::Object(m) => m.values().all(Value::is_string),
+        _ => false,
+    }
+}
+
+/// optional tags: {"ru": [..], "en": [..]}, strings only. the panel calls .map on these, so a string here would break it
+fn tags(v: &Value) -> bool {
+    v.is_null() || v.as_object().is_some_and(|m| m.values().all(|l| l.as_array().is_some_and(|l| l.iter().all(Value::is_string))))
+}
+
 /// does it look like our index and not like some error page
 fn good(v: &Value) -> bool {
     let id = |x: &Value| x["id"].as_str().is_some_and(clean);
-    v["format"] == 1
-        && v["themes"].as_array().is_some_and(|l| l.iter().all(|t| id(t) && COLORS.iter().all(|c| color(&t[c]))))
-        && v["plugins"].as_array().is_some_and(|l| l.iter().all(|p| id(p) && p["sha256"].as_str().is_some_and(|s| s.len() == 64)))
+    let opt = |x: &Value, f: fn(&Value) -> bool| x.is_null() || f(x);
+    // day is built in and my- is yours, the list doesn't get to take those
+    let theme_id = |t: &Value| id(t) && t["id"].as_str().is_some_and(|s| s != "day" && !s.starts_with("my-"));
+    let theme = |t: &Value| theme_id(t) && COLORS.iter().all(|c| color(&t[c])) && text(&t["name"]) && opt(&t["dark"], Value::is_boolean);
+    let sha = |p: &Value| p["sha256"].as_str().is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+    let plugin = |p: &Value| {
+        id(p)
+            && sha(p)
+            && [&p["name"], &p["about"], &p["more"]].into_iter().all(text)
+            && opt(&p["author"], Value::is_string)
+            && opt(&p["version"], Value::is_string)
+            && opt(&p["size"], |s: &Value| s.as_f64().is_some_and(|n| n >= 0.0))
+            && tags(&p["tags"])
+    };
+    v["format"] == 1 && v["themes"].as_array().is_some_and(|l| l.iter().all(theme)) && v["plugins"].as_array().is_some_and(|l| l.iter().all(plugin))
 }
 
 fn rev(v: &Value) -> u64 {
@@ -57,17 +92,22 @@ fn get(path: &str) -> Result<Vec<u8>, String> {
     net::get(&format!("{REPO}/{path}"), false, 2_000_000)
 }
 
-fn save(name: &str, body: &[u8]) {
+/// write next to it first, then swap, so a crash never leaves half a file behind
+fn save(name: &str, body: &[u8]) -> std::io::Result<()> {
     let d = dir().join("extras");
-    let _ = std::fs::create_dir_all(&d);
-    let _ = std::fs::write(d.join(name), body);
+    std::fs::create_dir_all(&d)?;
+    let tmp = d.join(format!("{name}.part"));
+    std::fs::write(&tmp, body)?;
+    std::fs::rename(&tmp, d.join(name)).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
 }
 
 /// asks github for a fresh list. slow, so never call it from the window thread
 pub fn fetch() -> Option<Value> {
     let body = get("index.json").ok()?;
     let v = serde_json::from_slice(&body).ok().filter(good)?;
-    save("index.json", &body);
+    let _ = save("index.json", &body);
     Some(v)
 }
 
@@ -77,7 +117,7 @@ pub fn hash(b: &[u8]) -> String {
 
 /// plugin code we already have, if it's exactly the version we want
 pub fn code(id: &str, sha: &str) -> Option<String> {
-    if !clean(id) {
+    if !file_ok(id) {
         return None;
     }
     let inside = INSIDE.iter().find(|p| p.0 == id).map(|p| p.1.to_string());
@@ -86,12 +126,16 @@ pub fn code(id: &str, sha: &str) -> Option<String> {
 
 /// gets the code from github. what we run has to match the list, byte for byte
 pub fn download(id: &str, sha: &str) -> Result<(), String> {
+    // the id ends up in a url and a file name, so no dots or slashes
+    if !file_ok(id) {
+        return Err("odd plugin id".into());
+    }
     let body = get(&format!("plugins/{id}.js"))?;
     if hash(&body) != sha || std::str::from_utf8(&body).is_err() {
         return Err("the hash doesn't match".into());
     }
-    save(&format!("{id}.js"), &body);
-    Ok(())
+    // saying ok without the file on disk would make the caller ask for it again, forever
+    save(&format!("{id}.js"), &body).map_err(|e| format!("can't save it: {e}"))
 }
 
 #[cfg(test)]
@@ -117,5 +161,19 @@ mod tests {
         t["link"] = json!("red;}");
         assert!(own(&t).is_none());
         assert!(!good(&json!({"format": 1, "themes": [{"id": "x", "bg": "red;}"}], "plugins": []})));
+        // older lists without the extra fields still pass, broken ones don't
+        let p = json!({"id": "x", "sha256": "a".repeat(64)});
+        let with = |k: &str, x: Value| {
+            let mut p = p.clone();
+            p[k] = x;
+            good(&json!({"format": 1, "themes": [], "plugins": [p]}))
+        };
+        assert!(with("name", json!("x")) && with("tags", json!({"en": ["a"]})) && with("size", json!(10)));
+        assert!(!with("tags", json!({"en": "a"})) && !with("size", json!("big")) && !with("author", json!([1])) && !with("name", json!({"en": 1})));
+        assert!(!with("sha256", json!("A".repeat(64))) && !with("sha256", json!("z".repeat(64))));
+        let mut t = v["themes"][0].clone();
+        t["id"] = json!("my-x");
+        assert!(!good(&json!({"format": 1, "themes": [t], "plugins": []})));
+        assert!(code("nul", "").is_none() && code("COM1", "").is_none() && download("con", "").is_err());
     }
 }

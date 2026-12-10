@@ -51,7 +51,8 @@
     if (path.startsWith(location.origin)) path = path.slice(location.origin.length);
     // our own nudge, see fresh(). it never leaves the page
     if (path === POKE && o?.method === "NUDGE") return Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } }));
-    const p = fetch0.apply(this, arguments);
+    // always window: native fetch throws "illegal invocation" if someone calls it off another object
+    const p = fetch0.apply(window, arguments);
     if (path.startsWith("/api/v1/") && !path.startsWith("/api/v1/media/")) {
       flying++;
       const done = () => { flying--; };
@@ -82,16 +83,21 @@
   addEventListener("DOMContentLoaded", () => settle(1500).then(() => document.documentElement.removeAttribute("data-spaceten-load")));
   setTimeout(() => document.documentElement?.removeAttribute("data-spaceten-load"), 3000);
 
-  let moving = false;
+  // picked: the link we're already taking you through, so a second click on it doesn't fire twice
+  let moving = false, picked = null;
   function smooth(change) {
     if (moving || typeof document.startViewTransition !== "function" || real.call(document) !== "visible") return void change();
     moving = true;
     try {
-      document.startViewTransition(async () => {
+      const vt = document.startViewTransition(async () => {
         try { await change(); } catch {}
         await settle(1000);
-      }).finished.finally(() => { moving = false; });
+      });
+      // a skipped or timed out transition rejects these, no need to spam the console
+      vt.ready.catch(() => {});
+      vt.finished.catch(() => {}).finally(() => { moving = false; picked = null; });
     } catch {
+      picked = null;
       moving = false;
       change();
     }
@@ -100,8 +106,15 @@
   // a click on a link goes through the picture too. the click itself happens a frame later, once the old page is on the picture
   let passing = false;
   addEventListener("click", e => {
-    if (passing || moving || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !e.isTrusted) return;
+    if (passing || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !e.isTrusted) return;
     const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
+    // double click on a link mid-transition: the first one is on its way already
+    if (moving && a && a === picked) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (moving) return;
     if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin || /^\/(api|public|assets)\//.test(u.pathname) || /^\/log(out|in)\b/.test(u.pathname)) return;
@@ -109,9 +122,16 @@
     e.preventDefault();
     e.stopImmediatePropagation();
     smooth(() => {
+      // the site may have redrawn the link away in that frame. a detached link goes nowhere, so do it by hand
+      if (!a.isConnected) {
+        history.pushState(null, "", u.pathname + u.search + u.hash);
+        dispatchEvent(new PopStateEvent("popstate", { state: null }));
+        return;
+      }
       passing = true;
       try { a.click(); } finally { passing = false; }
     });
+    if (moving) picked = a;
   }, true);
 
   // go to a page without reloading, so your music doesn't cut off
@@ -125,8 +145,10 @@
 
   // back and forward, from the panel, alt+arrows and the side buttons of the mouse
   const step = d => smooth(() => new Promise(done => {
-    const t = setTimeout(done, 500);
-    addEventListener("popstate", () => { clearTimeout(t); done(); }, { once: true });
+    // no popstate (start of history)? drop the listener too, or it'd hang around for some later one
+    const pop = () => { clearTimeout(t); done(); };
+    const t = setTimeout(() => { removeEventListener("popstate", pop); done(); }, 500);
+    addEventListener("popstate", pop, { once: true });
     history.go(d);
   }));
   Object.defineProperty(window, "__nav", { value: d => d ? step(d) : location.reload() });
@@ -158,9 +180,14 @@
     const st = window.__st;
     if (st?.keepup === false || st?.editing?.() || moving || real.call(document) !== "visible" || Date.now() - nudged < (soon ? 4000 : 20000)) return;
     if (/^\/(login|signup|banned|edit_|settings)/.test(location.pathname)) return;
+    // half-typed comment or inline edit? a redraw could eat it, wait till the box is empty or left
+    const el = document.activeElement;
+    const box = el && (el.isContentEditable || el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|search|url|email|tel)$/.test(el.type)));
+    if (box && String(el.isContentEditable ? el.textContent : el.value).trim()) return;
+    // stamp it before the await, so two calls at once don't both go
+    nudged = Date.now();
     const f = await request();
     if (!f) return;
-    nudged = Date.now();
     // a made-up method: even if it ever slipped past us, the server would just say no
     try { await f(POKE.slice(7), "NUDGE", { __spaceten_fresh: 1 }); } catch {}
   }
@@ -174,7 +201,11 @@
   if (window.__st) window.__st.pull = (id, path) => {
     const x = new XMLHttpRequest();
     const back = (ok, status, body) => say({ t: "pulled", id, ok, status, body });
-    x.open("GET", path);
+    // only the site's own api. the url parser folds "..", "%2e" and "//host" tricks before we look
+    let u = null;
+    try { u = new URL(String(path), location.origin); } catch {}
+    if (!u || u.origin !== location.origin || !u.pathname.startsWith("/api/v1/")) return back(false, 0, "");
+    x.open("GET", u.href);
     x.timeout = 15000;
     x.onload = () => back(x.status >= 200 && x.status < 300, x.status, x.responseText);
     x.onerror = x.ontimeout = () => back(false, 0, "");

@@ -727,7 +727,7 @@
     "Everyone": "Все",
     "Your Friends": "Ваши друзья",
     "No One": "Никто",
-    "If your Profile is set to": "Если ваш профиль",
+    "If your Profile is set to": "Если для профиля выбрано",
     ", only Friends can view its content.": ", его содержимое видят только друзья.",
     "To change your password, fill in the fields below.": "Чтобы сменить пароль, заполните поля ниже.",
     "New Password:": "Новый пароль:",
@@ -982,6 +982,13 @@
     "If you think this is a server error, please contact the webmaster.": "Если вы считаете, что это ошибка сервера, напишите администратору.",
     "Error 404": "Ошибка 404"
   };
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  // short generic words: only translated next to another known ui string in the same block
+  const FRAG = new Set(["or", "of", "Use", "Press", "Open", "public", "friends", "private", "comments"]);
+
+  // word that needs another case right after a given fragment
+  const AFTER = { "Privacy Notice": [", have read the", "Политику конфиденциальности"] };
 
   // "<name>'s X" split into [name, "'s X"] text nodes, or concatenated into one node
   const POSS = {
@@ -1060,7 +1067,7 @@
     { re: /^Remove image (\d+)$/, to: (m) => "Удалить изображение " + m[1] },
     { re: /^Version (.+) · Android 8\.0 or later · APK$/, to: (m) => "Версия " + m[1] + " · Android 8.0 и новее · APK" },
     { re: /^(Love|Laugh|Surprised|Sad|Fire|Dislike|Hundred|Like), (\d+) reactions?$/, to: (m) => REACT[m[1]] + ", реакций: " + m[2] },
-    { re: /^Open (.+) on the login page and scan this code\. It can sign someone in to your account for (\d+) seconds\.$/, to: (m) => "Откройте «" + (D[m[1]] || m[1]) + "» на странице входа и отсканируйте этот код. По нему можно войти в ваш аккаунт в течение " + unitSec(+m[2]) + "." },
+    { re: /^Open (.+) on the login page and scan this code\. It can sign someone in to your account for (\d+) seconds\.$/, to: (m) => "Откройте «" + (own(D, m[1]) ? D[m[1]] : m[1]) + "» на странице входа и отсканируйте этот код. По нему можно войти в ваш аккаунт в течение " + unitSec(+m[2]) + "." },
     { re: /^Press Ctrl \+ Enter to save\.$/, to: () => "Нажмите Ctrl + Enter, чтобы сохранить." },
     // free text captures
     { free: true, re: /^(.+) has ([\d.,   ]+) friends\.$/, to: (m) => "У " + m[1] + " " + m[2].trim() + " " + pl(m[2], "друг", "друга", "друзей") + "." },
@@ -1085,7 +1092,7 @@
     { free: true, re: /^Enter your (.+) account or its public URL\.$/, to: (m) => "Укажите аккаунт " + m[1] + " или его публичный адрес." },
     { free: true, re: /^QR code for the (.+) donation address on (.+)$/, to: (m) => "QR-код адреса для пожертвований " + m[1] + " в сети " + m[2] }
   ];
-  const VIS = { public: "для всех", friends: "друзья", private: "приватный" };
+  const VIS = { public: "для всех", friends: "друзья", private: "приватный", favorites: "избранные", link: "по ссылке" };
   function unitSec(n) { return n + " " + pl(n, "секунды", "секунд", "секунд"); }
 
   function lookup(core, ctx) {
@@ -1099,14 +1106,17 @@
   }
 
   // user content zones: text inside is never touched
-  const SKIP = [
+  const SKIP_LIST = [
     "textarea", "input", "[contenteditable]:not([contenteditable=\"false\"])",
     ".st-body", ".blog-entry-text", ".bubble-text", ".blurb-content", ".st-layout-text",
     ".pinned-item-text", ".own-status-text", ".data-col", ".st-profile-name",
     ".chat-display-name", ".chat-name", ".chat-header-name", ".reply-preview",
     ".chat-pin-preview", ".user-name", "code", "pre", "script", "style", "noscript",
     "[translate=\"no\"]"
-  ].join(",");
+  ];
+  const SKIP = SKIP_LIST.join(",");
+  // zones with nothing to do inside (inputs need attrs, blog text has "continue reading" links)
+  const SKIP_HARD = SKIP_LIST.filter((s) => s !== "textarea" && s !== "input" && s !== ".blog-entry-text").join(",");
   const PLINK = "a[href^=\"/profile/\"]";
   const INLINE = new Set(["B", "STRONG", "SPAN", "EM", "I", "SMALL", "U", "KBD"]);
   const ATTRS = ["placeholder", "title", "aria-label"];
@@ -1141,17 +1151,37 @@
       if (el.tagName === "A" && s !== el && s.classList.contains("blog-entry-text")) return 3;
       return 1;
     }
+    // closest() stops at a shadow root, so a root hosted inside a skip zone is skipped too
+    const rt = el.getRootNode();
+    if (rt.nodeType === 11 && rt.host && modeOf(rt.host) === 1) return 1;
     return el.closest(PLINK) ? 2 : 0;
+  }
+
+  // a short generic word counts as ui only if its block holds another known ui string
+  function fragOk(t) {
+    let b = t.parentElement;
+    if (!b) return false;
+    if (b.tagName === "OPTION") return true;
+    while (INLINE.has(b.tagName) && b.parentElement) b = b.parentElement;
+    const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    let x, k = 0;
+    while ((x = w.nextNode()) && ++k <= 40) {
+      if (x === t) continue;
+      const c = origOf(x).replace(/\s+/g, " ").trim();
+      if (c && !FRAG.has(c) && own(D, c)) return true;
+    }
+    return false;
   }
 
   function doAttr(el, name) {
     const v = el.getAttribute(name);
     let rec = AS.get(el);
     const r = rec && rec[name];
-    if (r && v === r.a) return;
+    if (r && v === r.a) { touchedE.add(el); return; }
     if (r) delete rec[name];
     if (!v || !/[A-Za-z]/.test(v)) return;
     const [l, core, t] = splitWs(v);
+    if (FRAG.has(core)) return;
     const tr = lookup(core, { attr: true });
     if (tr == null || tr === core) return;
     const val = l + tr + t;
@@ -1169,14 +1199,20 @@
   function doText(t, mode, link) {
     const cur = t.data;
     const rec = TS.get(t);
-    if (rec && cur === rec.a) return;
+    if (rec && cur === rec.a) { touchedT.add(t); return; } // re-track after prune
     if (rec) TS.delete(t);
     if (!/[A-Za-z]/.test(cur)) return;
     const [l, core, r] = splitWs(cur);
     if (mode === 2 && !LINK_OK.has(core)) return;
     if (mode === 3 && core !== "Continue Reading") return;
-    const tr = lookup(core, { link });
+    if (FRAG.has(core) && !fragOk(t)) return;
+    let tr = lookup(core, { link });
     if (tr == null || tr === core) return;
+    if (own(AFTER, core)) {
+      const a = t.parentElement && t.parentElement.tagName === "A" ? t.parentElement : t;
+      const p = a.previousSibling;
+      if (p && p.nodeType === 3 && origOf(p).trim() === AFTER[core][0]) tr = AFTER[core][1];
+    }
     put(t, cur, l + tr + r);
   }
 
@@ -1224,13 +1260,13 @@
       const co = origOf(c);
       const [, key, trail] = splitWs(co);
       const po = origOf(p);
-      if (POSS[key]) {
+      if (own(POSS, key)) {
         const name = po.trim();
         if (!name) continue;
         const lead = /^\s*/.exec(po)[0];
         put(p, po, lead + POSS[key].replace("{n}", name));
         put(c, co, trail);
-      } else if (COUNTS[key] && /^\s*[\d.,   ]+\s*$/.test(po) && /\d/.test(po)) {
+      } else if (own(COUNTS, key) && /^\s*[\d.,   ]+\s*$/.test(po) && /\d/.test(po)) {
         const lead = /^\s*/.exec(co)[0];
         put(c, co, lead + pl(po, ...COUNTS[key]) + trail);
       }
@@ -1248,10 +1284,14 @@
     if (mode === 0 || mode === 2) pairPass(el);
   }
 
+  // don't walk into user content subtrees at all (big chats, posts)
+  const skipSub = (n) => n.matches(SKIP_HARD) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+
   function scanEl(el) {
+    if (modeOf(el) === 1 && !el.closest(".blog-entry-text")) return;
     doEl(el);
     if (el.shadowRoot) addRoot(el.shadowRoot);
-    const w = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT);
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT, skipSub);
     let n;
     while ((n = w.nextNode())) {
       doEl(n);
@@ -1267,6 +1307,7 @@
   function scanAll() {
     scanRoot(document);
     for (const r of roots) if (r.host && r.host.isConnected) scanRoot(r);
+    obs.takeRecords(); // everything is fresh now, drop the echo of our own writes
   }
 
   function restoreAll() {
@@ -1284,9 +1325,10 @@
     touchedE.clear();
   }
 
+  // keep the weakmap records: a node that comes back is re-tracked by doText/doAttr
   function prune() {
-    if (touchedT.size > 4000) for (const t of touchedT) if (!t.isConnected) { touchedT.delete(t); TS.delete(t); }
-    if (touchedE.size > 2000) for (const e of touchedE) if (!e.isConnected) { touchedE.delete(e); AS.delete(e); }
+    if (touchedT.size > 4000) for (const t of touchedT) if (!t.isConnected) touchedT.delete(t);
+    if (touchedE.size > 2000) for (const e of touchedE) if (!e.isConnected) touchedE.delete(e);
     if (roots.size > 50) for (const r of roots) if (!r.host || !r.host.isConnected) roots.delete(r);
   }
 
@@ -1316,9 +1358,13 @@
     const sh = Array.from(shallow).filter((e) => e.isConnected).map((e) => [depth(e), e]);
     sh.sort((a, b) => a[0] - b[0]);
     for (const [, el] of sh) doEl(el);
-    for (const el of deep) if (el.isConnected) scanEl(el);
+    // a node added inside another added node is covered by the outer scan
+    const inDeep = (el) => { for (let p = el.parentNode; p; p = p.parentNode) if (deep.has(p)) return true; return false; };
+    for (const el of deep) if (el.isConnected && !inDeep(el)) scanEl(el);
     for (const el of attrs) if (el.isConnected && !deep.has(el)) { const m = modeOf(el); if (m === 0 || m === 4) doAttrs(el); }
     prune();
+    // only our own writes can be queued now (callback is sync), don't re-process them
+    obs.takeRecords();
   });
 
   function addRoot(sr) {

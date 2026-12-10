@@ -7,49 +7,67 @@
   const read = k => {
     try { return JSON.parse(localStorage.getItem(k)); } catch { return null; }
   };
+  // a stuck site shouldn't stall the queue forever
+  const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error("timeout")), ms))]);
+  // a newer call cuts the wait short, so putting things back on quit never sits behind a song
+  let wake = null;
+  const nap = ms => new Promise(r => {
+    const t = setTimeout(r, ms);
+    wake = () => { clearTimeout(t); r(); };
+  }).finally(() => { wake = null; });
+  // songs no closer than this, the site doesn't like being hammered when you skip through a playlist
+  const GAP = 8000;
+  let wrote = 0;
   async function write(mood) {
+    wrote = Date.now();
     const r = await fetch("/api/v1/me/profile", {
       method: "PATCH",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
       body: JSON.stringify({ mood }),
+      signal: AbortSignal.timeout(10000),
     });
     if (!r.ok) throw Error(r.status);
   }
 
   // text is the song, null means "it's over, put things back"
-  async function set(text) {
-    const me = await st.account();
+  async function set(text, stale) {
+    if (text !== null && Date.now() - wrote < GAP) {
+      await nap(GAP - (Date.now() - wrote));
+      // another song came in while we waited, that one wins
+      if (stale()) return null;
+    }
+    const me = await within(st.account(), 10000);
     if (!me) throw Error("not logged in");
     const key = "spaceten-desktop-mood:" + me, note = read(key);
-    if (text === null && !note) return;
-    const now = (await st.get("/people/" + me)).mood ?? "";
-    // `set` is what we wrote last. it's something else now? then you changed it yourself, and that's the one to keep
-    const mine = note && now === note.set;
+    if (text === null && !note) return true;
+    const now = (await within(st.get("/people/" + me), 10000)).mood ?? "";
+    // `set` is what we wrote last. it's something else now? then you changed it yourself, and that's the one to keep.
+    // `prev` is there when the last write failed halfway, we can't know if the site took it or not
+    const mine = !!note && (now === note.set || (note.prev != null && now === note.prev));
     if (text === null) {
       if (mine) await write(note.was);
       localStorage.removeItem(key);
     } else if (now !== text) {
       // write it down first. if we die in the middle, the old mood isn't lost
       const was = mine ? note.was : now;
+      localStorage.setItem(key, JSON.stringify({ was, set: text, prev: now }));
+      await write(text);
       localStorage.setItem(key, JSON.stringify({ was, set: text }));
-      try {
-        await write(text);
-      } catch (e) {
-        note ? localStorage.setItem(key, JSON.stringify({ ...note, was })) : localStorage.removeItem(key);
-        throw e;
-      }
     }
     st.hello().catch(() => {});
+    return true;
   }
 
-  // one at a time, in order
-  let queue = Promise.resolve();
+  // one at a time, in order. a call that got overtaken while waiting stays quiet, the newer one answers
+  let queue = Promise.resolve(), ticket = 0;
   st.mood = text => {
-    queue = queue.then(() => set(text)).then(() => true, e => {
+    const mine = ++ticket, stale = () => mine !== ticket;
+    wake?.();
+    queue = queue.then(() => stale() && text !== null ? null : set(text, stale)).then(null, e => {
       console.warn("mood", e);
       return false;
-    }).then(ok => st.say({ t: "mood", ok, text }));
+    }).then(ok => { if (ok !== null) st.say({ t: "mood", ok, text }); });
     return queue;
   };
   // before logging out. don't wait forever if the site is stuck

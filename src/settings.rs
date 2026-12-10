@@ -128,31 +128,126 @@ impl Settings {
     }
 
     pub fn load() -> Self {
-        let file = std::fs::read_to_string(crate::dir().join("settings.json")).ok();
+        let p = crate::dir().join("settings.json");
+        let file = std::fs::read_to_string(&p).ok();
         let first = file.is_none();
-        let mut s: Settings = file.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        let mut s: Settings = match file.as_deref().map(serde_json::from_str::<Settings>) {
+            Some(Ok(s)) => s,
+            Some(Err(e)) => {
+                // broken file: keep a copy so the next save doesn't wipe what you had
+                let _ = std::fs::copy(&p, p.with_extension("bad.json"));
+                crate::win::log(&format!("settings: {e}"));
+                Settings::default()
+            }
+            None => Settings::default(),
+        };
         s.first = first;
         s.fix();
         s
     }
 
-    /// the first account is always there, whatever the file says
+    /// the first account is always there, whatever the file says. and a hand-edited file can't push anything out of range
     fn fix(&mut self) {
+        let d = Settings::default();
         let mut seen = BTreeSet::new();
         self.accounts.retain(|a| a.len() < 8 && crate::toast::clean(a) && seen.insert(a.clone()));
         if !self.accounts.iter().any(|a| a == "a0") {
             self.accounts.insert(0, "a0".into());
         }
+        // a0..a8, that's all the app ever makes
+        self.accounts.truncate(9);
         if !self.accounts.contains(&self.current) {
             self.current = "a0".into();
+        }
+        // trash folders get deleted on start, so only real account ids, never a path and never a0
+        let mut seen = BTreeSet::new();
+        self.trash.retain(|a| a != "a0" && a.len() < 8 && crate::toast::clean(a) && seen.insert(a.clone()));
+        let accounts = &self.accounts;
+        self.names.retain(|k, _| accounts.contains(k));
+        for n in self.names.values_mut() {
+            if n.chars().count() > 100 {
+                *n = n.chars().take(100).collect();
+            }
+        }
+        for v in [&mut self.volume, &mut self.sounds] {
+            *v = if v.is_finite() { v.clamp(0.0, 1.0) } else { 1.0 };
+        }
+        // same range the window itself accepts
+        if !(0.2..=5.0).contains(&self.zoom) {
+            self.zoom = d.zoom;
+        }
+        if self.from > 1439 {
+            self.from = d.from;
+        }
+        if self.to > 1439 {
+            self.to = d.to;
+        }
+        if !["off", "until", "hours"].contains(&self.quiet.as_str()) {
+            self.quiet = d.quiet.clone();
+        }
+        // "until" is never more than a day away, a huge number would just overflow later
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        if self.until > now.saturating_add(2 * 86400) {
+            self.until = 0;
+        }
+        if !["", "ru", "en"].contains(&self.lang.as_str()) {
+            self.lang.clear();
+        }
+        if self.template.chars().count() > 60 || self.template.chars().any(char::is_control) {
+            self.template = self.template.chars().filter(|c| !c.is_control()).take(60).collect();
+        }
+        if self.theme.is_empty() || self.theme.len() > 64 {
+            self.theme = d.theme.clone();
+        }
+        self.mine.truncate(50);
+        self.sources.retain(|s| s.len() <= 32);
+        self.plugins.retain(|id, sha| crate::toast::clean(id) && sha.len() <= 128);
+        self.resting.retain(|id, sha| crate::toast::clean(id) && sha.len() <= 128);
+        // the plugins list on github is small, a few hundred is plenty
+        while self.plugins.len() > 200 {
+            self.plugins.pop_last();
+        }
+        while self.resting.len() > 200 {
+            self.resting.pop_last();
+        }
+        while self.sources.len() > 20 {
+            self.sources.pop_last();
+        }
+        // x + w / 2 is computed on start, keep it far from overflowing
+        if let Some([x, y, w, h]) = self.place {
+            let near = |v: i32| (-100_000..=100_000).contains(&v);
+            if !(near(x) && near(y) && (1..=50_000).contains(&w) && (1..=50_000).contains(&h)) {
+                self.place = None;
+            }
         }
     }
 
     pub fn save(&self) {
         let p = crate::dir().join("settings.json");
         let tmp = p.with_extension("tmp");
-        if serde_json::to_string_pretty(self).is_ok_and(|s| std::fs::write(&tmp, s).is_ok()) {
-            let _ = std::fs::rename(tmp, p);
+        let s = match serde_json::to_string_pretty(self) {
+            Ok(s) => s,
+            Err(e) => return crate::win::log(&format!("settings: {e}")),
+        };
+        let _ = std::fs::create_dir_all(crate::dir());
+        if let Err(e) = std::fs::write(&tmp, &s) {
+            return crate::win::log(&format!("settings: {e}"));
+        }
+        // antivirus or the indexer can hold the file for a moment, so try a few times
+        let mut last = None;
+        for i in 0..4 {
+            match std::fs::rename(&tmp, &p) {
+                Ok(()) => return,
+                Err(e) => last = Some(e),
+            }
+            if i < 3 {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        }
+        // still stuck, write it in place. not atomic, but better than losing the change
+        let _ = std::fs::remove_file(&tmp);
+        if let Err(e) = std::fs::write(&p, &s) {
+            crate::win::log(&format!("settings not saved: {} / {e}", last.map(|e| e.to_string()).unwrap_or_default()));
         }
     }
 }
@@ -184,5 +279,19 @@ mod tests {
         let mut s: Settings = serde_json::from_str(r#"{"accounts":["a2","a2","../x"],"current":"a9"}"#).unwrap();
         s.fix();
         assert!(s.accounts == ["a0", "a2"] && s.current == "a0");
+    }
+
+    /// a hand-edited file gets pulled back into range
+    #[test]
+    fn wild() {
+        let mut s: Settings = serde_json::from_str(
+            r#"{"zoom":0,"volume":7,"sounds":-1,"from":5000,"to":1439,"until":18446744073709551615,"quiet":"x","lang":"de",
+            "trash":["..\\..","a0","a3","a3"],"place":[2147483000,0,2147483000,10],"names":{"a0":"me","a5":"ghost"}}"#,
+        )
+        .unwrap();
+        s.fix();
+        assert!(s.zoom == 1.0 && s.volume == 1.0 && s.sounds == 0.0 && s.from == 23 * 60 && s.to == 1439);
+        assert!(s.until == 0 && s.quiet == "off" && s.lang.is_empty() && s.trash == ["a3"] && s.place.is_none());
+        assert!(s.names.len() == 1 && s.names.contains_key("a0"));
     }
 }

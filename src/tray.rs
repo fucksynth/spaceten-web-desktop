@@ -30,6 +30,11 @@ static HWND_: AtomicIsize = AtomicIsize::new(0);
 static REBORN: AtomicU32 = AtomicU32::new(0);
 static NOW: Mutex<Option<(u64, u64, Settings)>> = Mutex::new(None);
 
+/// a panic somewhere else must not take the tray down with it (we're under a wndproc, panics there abort)
+fn now() -> std::sync::MutexGuard<'static, Option<(u64, u64, Settings)>> {
+    NOW.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn hwnd() -> HWND {
     HWND(HWND_.load(SeqCst) as _)
 }
@@ -54,7 +59,7 @@ fn hicon(dot: bool) -> HICON {
 
 /// puts the icon in the tray or refreshes it
 fn put(kind: NOTIFY_ICON_MESSAGE) {
-    let now = NOW.lock().unwrap().clone();
+    let now = now().clone();
     let Some((messages, other, _)) = now else { return };
     let mut tip = NAME.to_string();
     for (n, what) in [(messages, tr!("сообщения", "messages")), (other, tr!("активность", "activity"))] {
@@ -74,10 +79,17 @@ fn put(kind: NOTIFY_ICON_MESSAGE) {
     };
     tip.encode_utf16().take(127).enumerate().for_each(|(i, c)| d.szTip[i] = c);
     unsafe {
-        if !Shell_NotifyIconW(kind, &d).as_bool() && kind == NIM_MODIFY {
-            let _ = Shell_NotifyIconW(NIM_ADD, &d);
-        }
-        if kind == NIM_ADD {
+        // modify on a lost icon -> add it back; add on an icon that's still there -> just refresh it
+        let added = if Shell_NotifyIconW(kind, &d).as_bool() {
+            kind == NIM_ADD
+        } else if kind == NIM_MODIFY {
+            Shell_NotifyIconW(NIM_ADD, &d).as_bool()
+        } else {
+            let _ = Shell_NotifyIconW(NIM_MODIFY, &d);
+            false
+        };
+        // a freshly added icon starts at version 0, so set it every time, not only on start
+        if added {
             d.Anonymous.uVersion = NOTIFYICON_VERSION;
             let _ = Shell_NotifyIconW(NIM_SETVERSION, &d);
         }
@@ -86,7 +98,7 @@ fn put(kind: NOTIFY_ICON_MESSAGE) {
 }
 
 fn menu() {
-    let Some((messages, other, set)) = NOW.lock().unwrap().clone() else { return };
+    let Some((messages, other, set)) = now().clone() else { return };
     let with = |s: &str, n: u64| if n > 0 { format!("{s} ({n})") } else { s.to_string() };
     let mark = |on: bool| if on { MF_CHECKED } else { MENU_ITEM_FLAGS(0) };
     let blocked = set.notify && !toast::allowed();
@@ -144,7 +156,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 }
 
 pub fn start(set: &Settings) {
-    *NOW.lock().unwrap() = Some((0, 0, set.clone()));
+    *now() = Some((0, 0, set.clone()));
     unsafe {
         win::dark_menus();
         REBORN.store(RegisterWindowMessageW(w!("TaskbarCreated")), SeqCst);
@@ -152,7 +164,13 @@ pub fn start(set: &Settings) {
         let inst: HINSTANCE = GetModuleHandleW(None).unwrap_or_default().into();
         RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: PCWSTR(class.as_ptr()), ..Default::default() });
         match CreateWindowExW(WS_EX_TOOLWINDOW, &class, w!(""), WS_POPUP, 0, 0, 0, 0, None, None, inst, None) {
-            Ok(h) => HWND_.store(h.0 as isize, SeqCst),
+            Ok(h) => {
+                HWND_.store(h.0 as isize, SeqCst);
+                // if we run elevated, uipi drops explorer's broadcast and a normal second launch's copydata
+                for m in [REBORN.load(SeqCst), WM_COPYDATA] {
+                    let _ = ChangeWindowMessageFilterEx(h, m, MSGFLT_ALLOW, None);
+                }
+            }
             Err(e) => return win::log(&format!("tray: {e}")),
         }
     }
@@ -160,11 +178,20 @@ pub fn start(set: &Settings) {
 }
 
 pub fn update(messages: u64, other: u64, set: &Settings) {
-    *NOW.lock().unwrap() = Some((messages, other, set.clone()));
+    {
+        let mut now = now();
+        // already stopped, don't bring a ghost icon back on the way out
+        if now.is_none() {
+            return;
+        }
+        *now = Some((messages, other, set.clone()));
+    }
     put(NIM_MODIFY);
 }
 
 pub fn stop() {
+    // no state = put() does nothing, so a late update or a taskbar restart can't re-add it
+    *now() = None;
     let d = NOTIFYICONDATAW { cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32, hWnd: hwnd(), uID: 1, ..Default::default() };
     unsafe {
         let _ = Shell_NotifyIconW(NIM_DELETE, &d);

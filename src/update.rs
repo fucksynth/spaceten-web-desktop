@@ -28,7 +28,12 @@ pub struct Ready {
 }
 
 fn numbers(v: &str) -> Option<Vec<u32>> {
-    let n: Vec<u32> = v.split('.').map(|x| x.parse().ok()).collect::<Option<_>>()?;
+    // digits only: parse() takes "+1", and "01" would dodge the `tried` check and loop
+    let part = |x: &str| -> Option<u32> {
+        let ok = !x.is_empty() && x.bytes().all(|c| c.is_ascii_digit()) && (x == "0" || !x.starts_with('0'));
+        ok.then(|| x.parse::<u32>().ok()).flatten()
+    };
+    let n: Vec<u32> = v.split('.').map(part).collect::<Option<_>>()?;
     (n.len() == 3).then_some(n)
 }
 
@@ -50,25 +55,41 @@ pub fn look(tried: &str) -> Result<Option<Ready>, String> {
         return Ok(None);
     }
     let [new, ..] = paths()?;
+    // hash() gives lowercase hex, the json might not
+    let sha = sha.trim().to_ascii_lowercase();
     let body = net::get(&format!("{RELEASES}/download/v{version}/spaceten-web-desktop.exe"), true, 100_000_000)?;
     if !body.starts_with(b"MZ") || hash(&body) != sha {
         return Err(format!("{version}: the file doesn't match its hash"));
     }
-    std::fs::write(&new, body).map_err(|e| format!("can't write to this folder: {e}"))?;
-    Ok(Some(Ready { version: version.into(), sha: sha.into() }))
+    // write aside and rename in, so .new is never half a file
+    let part = new.with_extension("part");
+    std::fs::write(&part, body)
+        .and_then(|_| std::fs::rename(&part, &new))
+        .map_err(|e| {
+            let _ = std::fs::remove_file(&part);
+            format!("can't write to this folder: {e}")
+        })?;
+    Ok(Some(Ready { version: version.into(), sha }))
 }
 
 /// the new exe takes the old one's place. windows won't delete a running file, but it's fine with renaming it
 pub fn swap(r: &Ready) -> Result<(), String> {
     let [new, old, exe] = paths()?;
+    // grab it under our own name first, so what we check is exactly what we move in
+    let next = new.with_extension("next");
+    std::fs::rename(&new, &next).map_err(|e| e.to_string())?;
     // it was lying there for a while, make sure it's still ours
-    if std::fs::read(&new).map_or(true, |b| hash(&b) != r.sha) {
+    if std::fs::read(&next).map_or(true, |b| !b.starts_with(b"MZ") || hash(&b) != r.sha) {
+        let _ = std::fs::remove_file(&next);
         return Err("the downloaded file changed".into());
     }
     let _ = std::fs::remove_file(&old);
     std::fs::rename(&exe, &old).map_err(|e| e.to_string())?;
-    std::fs::rename(&new, &exe).map_err(|e| {
-        let _ = std::fs::rename(&old, &exe);
+    std::fs::rename(&next, &exe).map_err(|e| {
+        // put the old one back no matter what, an empty spot means no app at all
+        if std::fs::rename(&old, &exe).is_err() {
+            let _ = std::fs::copy(&old, &exe);
+        }
         e.to_string()
     })
 }
@@ -76,8 +97,14 @@ pub fn swap(r: &Ready) -> Result<(), String> {
 /// the new one didn't even start, so the old one goes back
 pub fn undo() {
     if let Ok([_, old, exe]) = paths() {
-        let _ = std::fs::remove_file(&exe);
-        let _ = std::fs::rename(old, exe);
+        // no old one, nothing to go back to. never delete the exe first
+        if !old.exists() {
+            return;
+        }
+        // rename replaces the target, so the exe is never missing in between
+        if std::fs::rename(&old, &exe).is_err() {
+            let _ = std::fs::copy(&old, &exe);
+        }
     }
 }
 
@@ -85,6 +112,8 @@ pub fn undo() {
 pub fn sweep() {
     let Ok([new, old, _]) = paths() else { return };
     std::thread::spawn(move || {
+        let _ = std::fs::remove_file(new.with_extension("part"));
+        let _ = std::fs::remove_file(new.with_extension("next"));
         let _ = std::fs::remove_file(new);
         // the old one might still be closing
         for _ in 0..40 {
@@ -103,7 +132,7 @@ mod tests {
     #[test]
     fn versions() {
         assert!(newer("0.10.0", "0.9.9") && newer("1.0.0", "0.99.99"));
-        for (a, b) in [("0.2.0", "0.2.0"), ("0.1.9", "0.2.0"), ("", "0.2.0"), ("1.0", "0.2.0"), ("../../x", "0.2.0"), ("1.0.0-beta", "0.2.0")] {
+        for (a, b) in [("0.2.0", "0.2.0"), ("0.1.9", "0.2.0"), ("", "0.2.0"), ("1.0", "0.2.0"), ("../../x", "0.2.0"), ("1.0.0-beta", "0.2.0"), ("+1.0.0", "0.2.0"), ("01.0.0", "0.2.0"), ("1..0", "0.2.0"), ("1.0.0.0", "0.2.0"), ("99999999999.0.0", "0.2.0"), ("1.0.0/../x", "0.2.0"), (" 1.0.0", "0.2.0")] {
             assert!(!newer(a, b), "{a} {b}");
         }
     }

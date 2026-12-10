@@ -17,11 +17,14 @@ static ALIVE: Mutex<VecDeque<ToastNotification>> = Mutex::new(VecDeque::new());
 
 /// each account has its own pile in the action center, so "read it" over here doesn't sweep someone else's
 fn pile(acct: &str, group: &str) -> String {
-    if acct.is_empty() || acct == "a0" { group.into() } else { format!("{acct}-{group}") }
+    let g = if acct.is_empty() || acct == "a0" { group.into() } else { format!("{acct}-{group}") };
+    // windows refuses a group longer than 64
+    g.chars().take(64).collect()
 }
 
 fn esc(s: &str) -> String {
-    s.chars().filter(|c| *c >= ' ' || *c == '\n').fold(String::new(), |mut o, c| {
+    // xml can't carry control chars or U+FFFE/U+FFFF at all, LoadXml would fail
+    s.chars().filter(|c| (*c >= ' ' || *c == '\n') && *c != '\u{FFFE}' && *c != '\u{FFFF}').fold(String::new(), |mut o, c| {
         match c {
             '&' => o += "&amp;",
             '<' => o += "&lt;",
@@ -87,7 +90,14 @@ fn picture(v: &Value) -> Option<String> {
     if !p.exists() {
         let b = base64::engine::general_purpose::STANDARD.decode(v["image"].as_str()?).ok().filter(|b| b.starts_with(b"\x89PNG"))?;
         std::fs::create_dir_all(p.parent()?).ok()?;
-        std::fs::write(&p, b).ok()?;
+        // write aside then rename, so a half-written file never sticks around as the cached avatar
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp = p.with_extension(format!("{}-{n}.tmp", std::process::id()));
+        if std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, &p)).is_err() {
+            let _ = std::fs::remove_file(&tmp);
+            return p.exists().then(|| p.to_string_lossy().into_owned());
+        }
     }
     Some(p.to_string_lossy().into_owned())
 }
@@ -145,7 +155,7 @@ fn send(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) -> 
             }
             Ok(())
         }))?;
-        let mut alive = ALIVE.lock().unwrap();
+        let mut alive = ALIVE.lock().unwrap_or_else(|e| e.into_inner());
         alive.push_back(n.clone());
         if alive.len() > 40 {
             alive.pop_front();
@@ -166,7 +176,9 @@ pub fn show(v: &Value, set: &Settings) {
     let sound = if quiet { "<audio silent=\"true\"/>" } else if msg { "<audio src=\"ms-winsoundevent:Notification.IM\"/>" } else { "" };
     let (title, body, tag) = if s("t") == "many" {
         let what = if msg { tr!("чатов с новыми сообщениями", "chats with new messages") } else { tr!("новых уведомлений", "new notifications") };
-        (crate::NAME.to_string(), format!("{what}: {}", v["n"]), "many")
+        // no count from the site shouldn't turn into "null"
+        let body = v["n"].as_u64().map_or_else(|| what.to_string(), |n| format!("{what}: {n}"));
+        (crate::NAME.to_string(), body, "many")
     } else {
         let name = if s("name").is_empty() { crate::NAME } else { s("name") };
         (name.to_string(), if msg { words(v, set) } else { deed(s("kind")) }, s("tag"))
@@ -232,6 +244,8 @@ mod tests {
             assert!(!deed(k).is_empty());
         }
         assert_eq!([pile("a0", "messages"), pile("a2", "messages")], ["messages", "a2-messages"]);
+        assert_eq!(pile("a2", &"x".repeat(64)).len(), 64);
+        assert_eq!(esc("a\u{FFFF}b"), "ab");
         // the reply box has to be valid xml windows accepts
         let x = xml("a", "b", "/messenger/x", None, "", true);
         let d = XmlDocument::new().unwrap();

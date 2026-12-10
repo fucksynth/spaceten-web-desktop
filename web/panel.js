@@ -424,10 +424,16 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   // ---- the hello window on the very first start, and "what's new" after an update. once each
   let modal = "", told = { hello: false, notes: false };
+  let drawn = "";
   function hi(kind = modal) {
     if (!kind || !state) return;
     const w = words();
+    // state comes in often (songs and such), don't rebuild the card and lose focus when nothing in it changed
+    const sig = [kind, state.lang, state.speak, state.version, (state.notes ?? []).join("\n")].join("|");
+    if (modal === kind && !hello.hidden && sig === drawn) return;
+    drawn = sig;
     modal = kind;
+    const spot = [...hello.querySelectorAll("button,a,select")].indexOf(root.activeElement);
     const card = kind === "hello" ? [el("h1", {}, w.hi), el("p", {}, w.hi1), el("p", {}, w.hi2, " ", btn("t.me/fucksynth", () => away(LINKS.bug), "lnk"), " ", w.hi3),
       lang(w.hilang), el("div", { className: "links" }, pill(w.gh, LINKS.gh), pill(w.tg, LINKS.tg), pill(w.donate, LINKS.donate)), btn(w.go, () => bye(), "go")]
       : [el("h1", {}, w.newin.replace("{v}", state.version)), el("ul", {}, (state.notes ?? []).map(n => el("li", {}, n))), btn(w.cool, () => bye(), "go")];
@@ -435,12 +441,14 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     hello.hidden = false;
     document.body.inert = true;
     colors();
-    if (!hello.contains(root.activeElement)) hello.querySelector(".go").focus({ preventScroll: true });
+    const again = spot >= 0 && hello.querySelectorAll("button,a,select")[spot];
+    (again || hello.querySelector(".go")).focus({ preventScroll: true });
   }
   function bye() {
     if (!modal) return;
     const was = modal;
     modal = "";
+    drawn = "";
     hello.hidden = true;
     document.body.inert = open;
     if (was === "hello") {
@@ -495,7 +503,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   // site's cache, so the page redraws without asking the server anything
   window.fetch = function (u, o) {
     if (pd?.draft) {
-      const url = new URL(typeof u === "string" ? u : u.url, location.href), method = (o?.method ?? "GET").toUpperCase();
+      const url = new URL(u instanceof Request ? u.url : String(u), location.href), method = (o?.method ?? "GET").toUpperCase();
       if (method === "PATCH" && url.pathname === "/api/v1/me/profile" && typeof o?.body === "string" && o.body.includes("__spaceten_preview")) return Promise.resolve(fake({ id: pd.me.id, ...shown() }));
       if (method === "GET" && url.pathname === "/api/v1/people/" + pd.me.id) {
         return realFetch.apply(this, arguments).then(async r => {
@@ -522,7 +530,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   function redraw() {
     clearTimeout(soon);
     soon = setTimeout(async () => {
+      // without a draft the fetch hook lets this through, and the server would get a junk save
+      if (!pd || pd.closing) return;
       const rq = await helper().catch(() => null);
+      if (!pd || pd.closing) return;
       if (!rq) return say(words().pbroke);
       await rq("/me/profile", "PATCH", { __spaceten_preview: 1 }).catch(() => {});
       if (ined && !ined.hidden) setTimeout(stick, 60);
@@ -532,13 +543,20 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   const only = (o, keys) => Object.fromEntries(keys.map(k => [k, o[k] ?? ""]));
   const dirty = () => pd.studio || INTERESTS.some(k => pd.draft[k] !== pd.saved[k]);
 
+  let starting = false;
   async function design() {
-    if (!st.site || pd) return;
+    // ctrl+e twice while we wait for the site would open it twice
+    if (!st.site || pd || starting || !set) return;
     toggle(false);
-    const id = await st.account?.().catch(() => null);
-    if (!id) return;
-    const p = await st.get("/people/" + id).catch(() => null);
-    if (!p?.username) return;
+    starting = true;
+    let id, p;
+    try {
+      id = await st.account?.().catch(() => null);
+      p = id && await st.get("/people/" + id).catch(() => null);
+    } finally {
+      starting = false;
+    }
+    if (!id || !p?.username || pd) return;
     const saved = only(p, ALL);
     pd = { me: { id, username: p.username }, saved, draft: { ...saved }, studio: false };
     if (location.pathname.toLowerCase() !== "/profile/" + p.username.toLowerCase()) window.__go("/profile/" + encodeURIComponent(p.username));
@@ -553,6 +571,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const w = words();
     if (!force && dirty()) return say(w.pleave, [[w.pclose, () => shut(true)], [w.pstay, () => say("")]]);
     close_ined(false);
+    clearTimeout(soon);
     aim.hidden = true;
     say("");
     // the pretend save only works while a draft is around, so the last redraw uses one that matches the real thing
@@ -564,45 +583,54 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     st.say({ t: "design-close" });
     helper().then(rq => rq?.("/me/profile", "PATCH", { __spaceten_preview: 1 })).catch(() => {}).finally(() => pd === last && (pd = null));
   }
+  // both hold on to their own pd: the editor can get closed while the site is still answering
   async function keep(f) {
-    const w = words(), want = { ...pd.draft, ...f };
-    const what = Object.fromEntries(ALL.filter(k => want[k] !== pd.saved[k]).map(k => [k, want[k]]));
+    const p = pd, k0 = key(), w = words(), want = { ...p.draft, ...f };
+    const what = Object.fromEntries(ALL.filter(k => want[k] !== p.saved[k]).map(k => [k, want[k]]));
     let ok = true, text = w.psaved;
     if (Object.keys(what).length) {
       try {
         // the way it was before we ever touched it, so "put it back" always has somewhere to go
-        if (!localStorage.getItem(key())) localStorage.setItem(key(), JSON.stringify({ was: pd.saved, at: Date.now() }));
+        if (!localStorage.getItem(k0)) localStorage.setItem(k0, JSON.stringify({ was: p.saved, at: Date.now() }));
         const rq = await helper();
         if (!rq) throw new Error(w.pbroke);
         const r = await rq("/me/profile", "PATCH", what);
-        Object.assign(pd.saved, what);
-        for (const k of ALL) if (typeof r?.[k] === "string") pd.saved[k] = r[k];
+        Object.assign(p.saved, what);
+        for (const k of ALL) if (typeof r?.[k] === "string") p.saved[k] = r[k];
       } catch (e) {
         ok = false;
         text = e.message || String(e);
       }
     } else text = w.pnothing;
     if (ok) {
-      for (const k of INTERESTS) pd.draft[k] = pd.saved[k];
-      pd.studio = false;
+      for (const k of INTERESTS) p.draft[k] = p.saved[k];
+      p.studio = false;
     }
-    st.say({ t: "design-saved", ok, text, now: only(pd.saved, FIELDS) });
+    st.say({ t: "design-saved", ok, text, now: only(p.saved, FIELDS) });
     redraw();
   }
   async function back() {
-    const w = words(), old = JSON.parse(localStorage.getItem(key()) ?? "null");
-    if (!old) return st.say({ t: "design-back", ok: false, text: w.pnoback, now: only(pd.saved, FIELDS) });
-    const what = Object.fromEntries(ALL.filter(k => k in old.was && old.was[k] !== pd.saved[k]).map(k => [k, old.was[k]]));
+    const p = pd, k0 = key(), w = words();
+    let old = null;
     try {
-      if (Object.keys(what).length) await (await helper())("/me/profile", "PATCH", what);
-      Object.assign(pd.saved, what);
-      localStorage.removeItem(key());
-      pd.draft = { ...pd.saved };
-      pd.studio = false;
-      st.say({ t: "design-back", ok: true, text: w.pbacked, now: only(pd.saved, FIELDS) });
+      old = JSON.parse(localStorage.getItem(k0) ?? "null");
+    } catch {}
+    if (!old?.was) return st.say({ t: "design-back", ok: false, text: w.pnoback, now: only(p.saved, FIELDS) });
+    const what = Object.fromEntries(ALL.filter(k => k in old.was && old.was[k] !== p.saved[k]).map(k => [k, old.was[k]]));
+    try {
+      if (Object.keys(what).length) {
+        const rq = await helper();
+        if (!rq) throw new Error(w.pbroke);
+        await rq("/me/profile", "PATCH", what);
+      }
+      Object.assign(p.saved, what);
+      localStorage.removeItem(k0);
+      p.draft = { ...p.saved };
+      p.studio = false;
+      st.say({ t: "design-back", ok: true, text: w.pbacked, now: only(p.saved, FIELDS) });
       redraw();
     } catch (e) {
-      st.say({ t: "design-back", ok: false, text: e.message || String(e), now: only(pd.saved, FIELDS) });
+      st.say({ t: "design-back", ok: false, text: e.message || String(e), now: only(p.saved, FIELDS) });
     }
   }
   // studio talking, through the app
@@ -718,11 +746,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const w = words();
     close_ined(true);
     const box = el(one ? "input" : "textarea", { value: text, spellcheck: true });
-    editing = { key: k, was: text, box };
-    let wait = 0;
+    const ed = editing = { key: k, was: text, box, wait: 0 };
     box.oninput = () => {
-      clearTimeout(wait);
-      wait = setTimeout(() => typed(k, box.value), 120);
+      clearTimeout(ed.wait);
+      ed.wait = setTimeout(() => editing === ed && typed(k, box.value), 120);
     };
     box.onkeydown = e => {
       if (e.key === "Escape") {
@@ -743,6 +770,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     one ? box.select() : box.setSelectionRange(box.value.length, box.value.length);
   }
   function typed(k, text) {
+    if (!pd || pd.closing) return;
     if (INTERESTS.includes(k)) {
       pd.draft[k] = text;
       redraw();
@@ -751,18 +779,22 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   // keep says if what you typed stays. esc takes it back
   function close_ined(keep) {
     if (!editing) return;
-    const { key: k, was, box } = editing;
+    const { key: k, was, box, wait } = editing;
+    // a late keystroke would otherwise undo esc
+    clearTimeout(wait);
     editing = null;
     typed(k, keep ? box.value : was);
     ined.hidden = true;
   }
 
   // ---- search. chats go through the site's own search in each chat, people through its people page
-  let asked = 0, picked = 0;
+  let asked = 0, picked = 0, shownQ = "", convs = null, convsAt = 0;
   function seek(open = true) {
     if (!look) return;
     if (!open) {
       look.hidden = true;
+      // stop whatever search is still running
+      asked++;
       return;
     }
     toggle(false);
@@ -774,7 +806,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const i = look.querySelector("input");
     i.focus();
     i.select();
-    if (!i.value) show([], "");
+    // closing cut the last search short, so run it again instead of showing a stuck "looking…"
+    i.value ? hunt(i.value.trim()) : show([], "");
   }
   // what matched, a bit before and after
   function bit(text, q) {
@@ -799,7 +832,9 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     }));
     const status = !q ? "" : q.length < 2 ? w.short : busy ? w.typing : items.length ? "" : w.nothing;
     res.replaceChildren(...[el("h2", {}, w.chats), status && el("p", { role: "status" }, status), items, el("h2", {}, w.folk), people].flat().filter(Boolean));
-    picked = 0;
+    // results trickle in, the arrow pick stays put while the query is the same
+    if (q !== shownQ) picked = 0;
+    shownQ = q;
     mark();
   }
   function mark() {
@@ -830,10 +865,18 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     if (q.length < 2) return show([], q);
     show([], q, true);
     let list = [];
-    try {
-      list = (await st.get("/chat/conversations")).slice(0, 80);
-    } catch {}
+    // the chat list barely changes while you type, no need to ask for it on every letter
+    if (convs && Date.now() - convsAt < 60000) list = convs;
+    else {
+      try {
+        list = (await st.get("/chat/conversations")).slice(0, 80);
+        convs = list;
+        convsAt = Date.now();
+      } catch {}
+    }
+    if (turn !== asked) return;
     const me = await st.account?.().catch(() => null);
+    if (turn !== asked) return;
     const found = [];
     // a few at a time, the site doesn't need fifty requests at once
     let next = 0;
@@ -979,8 +1022,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     if (!set || (draft && on)) return;
     open = on;
     set.hidden = !on;
-    // tab shouldn't wander off into the site behind
-    document.body.inert = on;
+    // tab shouldn't wander off into the site behind. the hello card keeps it locked too
+    document.body.inert = on || !!modal;
     document.documentElement.toggleAttribute("data-spaceten-set", on);
     if (on) {
       st.say({ t: "panel" });
@@ -991,11 +1034,16 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   }
 
   // the app sends this every time something changes
+  let seen = "";
   st.state = s => {
     state = s;
     if (!set) return;
     // the page reloaded while you were making a theme
     if (s.draft && !draft && !edit.childElementCount) return make({ id: s.draft.id, name: s.draft.name, colors: KEYS.map(k => s.draft[k]) });
+    // the very same state again: nothing to redraw
+    const sig = JSON.stringify(s);
+    if (sig === seen) return;
+    seen = sig;
     colors();
     if (open) draw();
     if (modal) hi();
@@ -1010,7 +1058,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   // one box for everything: your chats and people
   st.find = () => {
-    if (!st.site) return;
+    if (!st.site || !look) return;
     look.hidden ? seek() : seek(false);
   };
 
@@ -1032,7 +1080,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     let wait = 0;
     box.oninput = () => {
       clearTimeout(wait);
-      wait = setTimeout(() => hunt(box.value.trim()), 350);
+      wait = setTimeout(() => !look.hidden && hunt(box.value.trim()), 350);
     };
     box.onkeydown = e => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -1049,13 +1097,17 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     // typing in here is none of the site's business
     for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, e => {
       if (e.key !== "Escape") return e.stopPropagation();
-      if (t === "keydown") modal ? bye() : !look.hidden ? seek(false) : !ined.hidden ? close_ined(false) : pd && !pd.closing ? shut() : draft ? done() : toggle(false);
+      if (t !== "keydown") return;
+      // innermost first: settings on top of the profile editor close before the editor does
+      modal ? bye() : !look.hidden ? seek(false) : !ined.hidden ? close_ined(false) : open ? toggle(false) : pd && !pd.closing ? shut() : draft ? done() : toggle(false);
+      // our esc, the site shouldn't close its own stuff on it too
+      e.stopPropagation();
     });
     if (state) st.state(state);
     st.say({ t: "panel" });
   }
   addEventListener("keydown", e => {
-    if (e.key === "Escape" && pd && !pd.closing && ined?.hidden && !e.composedPath().includes(host)) return shut();
+    if (e.key === "Escape" && pd && !pd.closing && ined?.hidden && !open && !modal && !e.composedPath().includes(host)) return shut();
     if (!e.ctrlKey || e.altKey || e.shiftKey) return;
     if (e.code === "Comma") toggle();
     else if (e.code === "KeyK" && st.site) st.find();

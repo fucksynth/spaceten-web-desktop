@@ -114,7 +114,8 @@ static PROXY: OnceLock<Mutex<EventLoopProxy<Msg>>> = OnceLock::new();
 
 pub fn tell(m: Msg) {
     if let Some(p) = PROXY.get() {
-        let _ = p.lock().unwrap().send_event(m);
+        // a panic somewhere else shouldn't take every later message down with it
+        let _ = p.lock().unwrap_or_else(|e| e.into_inner()).send_event(m);
     }
 }
 
@@ -564,7 +565,7 @@ impl App {
         let k = studio::who().and_then(|w| self.tab(&w.acct)).unwrap_or(self.cur);
         let v = &self.tabs[k].view;
         // our own "opening" page can't, only the site
-        if !v.url().is_ok_and(|u| u.starts_with(SITE)) {
+        if !v.url().is_ok_and(|u| local(&u).is_some()) {
             return studio::pulled(id, None);
         }
         let _ = v.evaluate_script(&format!("window.__st?.pull?__st.pull({id},{p}):window.ipc.postMessage(JSON.stringify({{t:'pulled',id:{id},ok:false,status:-1}}))", p = json!(path)));
@@ -738,19 +739,35 @@ impl App {
     /// when something changes we swap all of them, one swap at a time. the engine reuses the numbers,
     /// so if you rush it, you end up deleting the new ones
     fn inject(&mut self) {
+        // the scripts are the same for every account, read the plugins and build the state once
+        let mut all = None;
         for k in 0..self.tabs.len() {
-            self.inject_one(k);
+            if self.tabs[k].waiting > 0 {
+                self.tabs[k].again = true;
+                continue;
+            }
+            let all = all.get_or_insert_with(|| self.scripts());
+            self.put(k, all);
         }
     }
 
     fn inject_one(&mut self, k: usize) {
-        let mut all: Vec<String> = self.set.plugins.iter().filter_map(|(id, sha)| self.plugin(id, sha)).collect();
-        all.push(self.boot());
-        let t = &mut self.tabs[k];
-        if t.waiting > 0 {
-            t.again = true;
+        if self.tabs[k].waiting > 0 {
+            self.tabs[k].again = true;
             return;
         }
+        let all = self.scripts();
+        self.put(k, &all);
+    }
+
+    fn scripts(&self) -> Vec<String> {
+        let mut all: Vec<String> = self.set.plugins.iter().filter_map(|(id, sha)| self.plugin(id, sha)).collect();
+        all.push(self.boot());
+        all
+    }
+
+    fn put(&mut self, k: usize, all: &[String]) {
+        let t = &mut self.tabs[k];
         let Ok(core) = (unsafe { t.view.controller().CoreWebView2() }) else { return };
         for id in t.scripts.drain(..).rev() {
             let _ = unsafe { core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id)) };
@@ -761,8 +778,14 @@ impl App {
                 tell(Msg::Script(acct.clone(), id));
                 Ok(())
             }));
-            if unsafe { core.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(js), &done) }.is_ok() {
+            if unsafe { core.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(js.as_str()), &done) }.is_ok() {
                 t.waiting += 1;
+            }
+        }
+        // the engine took none of them, so nobody will call back. don't leave the page blank forever
+        if t.waiting == 0 {
+            if let Some(p) = t.start.take() {
+                let _ = t.view.load_url(&own(&p, false));
             }
         }
     }
@@ -800,6 +823,11 @@ impl App {
         }
         (self.mood, self.nagged) = (None, None);
         self.run("window.__st?.close&&__st.close()");
+        // a video in full screen belongs to the old page, the new one would be stuck in it
+        if self.full {
+            self.run("document.fullscreenElement&&document.exitFullscreen()");
+            self.fill(false);
+        }
         self.design_shut();
         let old = &self.tabs[self.cur].view;
         let _ = old.set_visible(false);
@@ -823,7 +851,9 @@ impl App {
         if self.tabs.len() >= 4 {
             return;
         }
-        let Some(id) = (1..9).map(|n| format!("a{n}")).find(|id| self.tab(id).is_none()) else { return };
+        // a name removed this session may still have its engine holding the folder, with the old cookies inside. take a fresh one if there is
+        let ids: Vec<String> = (1..9).map(|n| format!("a{n}")).filter(|id| self.tab(id).is_none()).collect();
+        let Some(id) = ids.iter().find(|id| !self.set.trash.contains(id)).or(ids.first()).cloned() else { return };
         // leftovers of an old account with the same name
         let _ = std::fs::remove_dir_all(engine_dir(&id));
         self.set.trash.retain(|t| *t != id);
@@ -1004,6 +1034,10 @@ impl App {
     }
 
     fn switch(&mut self, id: &str, on: bool) {
+        // already downloading, a second thread would write the same file
+        if on && self.busy.get(id) == Some(&"wait") {
+            return;
+        }
         self.busy.remove(id);
         if !on {
             // turned off, not thrown out: it stays installed and comes back with one click
@@ -1151,6 +1185,10 @@ impl App {
     }
 
     fn leave(&mut self) {
+        // the site's answer and the timer can both land here
+        if self.quit {
+            return;
+        }
         // leaving anyway, so next time you open it, it's already new
         if !self.swap() {
             self.keep();
@@ -1328,7 +1366,8 @@ impl App {
             }
             Some("who") => {
                 let t = &mut self.tabs[k];
-                t.who = v["list"].as_array().into_iter().flatten().filter_map(|p| Some(person(p, p["name"].as_str()?))).collect();
+                // the panel only ever shows two faces, no need to decode a hundred pictures
+                t.who = v["list"].as_array().into_iter().flatten().filter_map(|p| Some(person(p, p["name"].as_str()?))).take(2).collect();
                 t.chats = v["n"].as_u64().unwrap_or(0);
                 self.show();
             }
@@ -1357,7 +1396,9 @@ fn speak() -> String {
 
 /// what this version brought, in your language. nothing listed, nothing to show
 fn notes(lang: &str) -> Option<Value> {
-    let all: Value = serde_json::from_str(include_str!("../web/changes.json")).ok()?;
+    // the state goes out on every song change, no need to parse this every time
+    static ALL: OnceLock<Value> = OnceLock::new();
+    let all = ALL.get_or_init(|| serde_json::from_str(include_str!("../web/changes.json")).unwrap_or(Value::Null));
     let l = all[update::VERSION][lang].as_array()?;
     (!l.is_empty()).then(|| json!(l))
 }
@@ -1368,7 +1409,8 @@ fn find<'a>(list: &'a Value, id: &str) -> Option<&'a Value> {
 
 /// someone with a face, as the page describes them
 fn person(v: &Value, name: &str) -> side::Person {
-    let pic = v["image"].as_str().and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()).and_then(|b| pic::load(&b, false));
+    // an avatar is a few kb. anything huge is not worth decoding
+    let pic = v["image"].as_str().filter(|s| s.len() < 4_000_000).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()).and_then(|b| pic::load(&b, false));
     side::Person { name: name.chars().take(80).collect(), path: v["path"].as_str().and_then(path).unwrap_or("/home".into()), pic }
 }
 
@@ -1535,6 +1577,12 @@ fn main() {
         tabs.push(tab);
     }
     let cur = tabs.iter().position(|t| t.id == set.current).unwrap_or(0);
+    // the current account didn't load, so the first one takes over. it was hidden as a background one
+    if let Some(t) = tabs.get_mut(cur).filter(|t| t.id != set.current) {
+        let _ = t.view.set_visible(true);
+        let _ = t.view.set_memory_usage_level(MemoryUsageLevel::Normal);
+        t.start = Some(start.clone());
+    }
     tray::start(&set);
 
     let grow = hidden && set.max;
@@ -1628,11 +1676,16 @@ fn main() {
                 Msg::Leave if app.leaving => app.leave(),
                 Msg::Leave => {}
                 Msg::Update(r) => app.found(r),
+                // turned off or removed while it was downloading, so it stays that way
+                Msg::Plugin(id, ..) if app.busy.get(&id) != Some(&"wait") => {}
                 Msg::Plugin(id, _, false) => {
                     app.busy.insert(id, "bad");
                     app.changed();
                 }
-                Msg::Plugin(id, ..) => app.switch(&id, true),
+                Msg::Plugin(id, ..) => {
+                    app.busy.remove(&id);
+                    app.switch(&id, true);
+                }
                 Msg::Down(a, p) => {
                     if let Some(k) = app.tab(&a) {
                         let _ = app.tabs[k].view.load_url(&own(&p, true));

@@ -52,17 +52,29 @@ pub fn message(text: &str) {
 
 /// keeps only the last hundred lines. you only need the log when something broke
 pub fn log(text: &str) {
+    // several threads log, without this two of them read the same file and one line gets lost
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    // a hundred lines but each one capped, so one giant error can't bloat the file
+    let text: String = text.lines().collect::<Vec<_>>().join(" | ").chars().take(1000).collect();
     let p = dir().join("log.txt");
     let old = std::fs::read_to_string(&p).unwrap_or_default();
     let mut lines: Vec<&str> = old.lines().rev().take(99).collect();
     lines.reverse();
-    lines.push(text);
+    lines.push(&text);
     let _ = std::fs::write(p, lines.join("\n") + "\n");
 }
 
 /// opens a link in your normal browser
 pub fn open_url(u: &str) {
-    if ["https://", "http://", "mailto:", "ms-settings:"].iter().any(|p| u.starts_with(p)) {
+    // pages decide what lands here, so only plain web links plus our one settings page.
+    // and mail links, those just open your mail app. no file:, javascript: or random protocol handlers that could start programs
+    let l = u.to_ascii_lowercase();
+    let web = ["https://", "http://"].iter().any(|p| l.len() > p.len() && l.starts_with(p));
+    // quotes, spaces and control chars could break out of "%1" on the browser's command line
+    let clean = !u.chars().any(|c| c.is_whitespace() || c.is_control() || c == '"');
+    let mail = l.starts_with("mailto:") && l.len() > 7;
+    if (web || mail || u == "ms-settings:notifications") && clean {
         unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(u), None, None, SW_SHOWNORMAL) };
     }
 }
@@ -151,10 +163,13 @@ pub fn register() {
     write(&app, "IconUri", &png.to_string_lossy());
     write(&app, "IconBackgroundColor", "0");
     let link = format!("Software\\Classes\\{ID}");
-    write(&link, "", &format!("URL:{NAME}"));
-    write(&link, "URL Protocol", "");
-    write(&format!("{link}\\DefaultIcon"), "", &format!("\"{}\",0", exe()));
-    write(&format!("{link}\\shell\\open\\command"), "", &format!("\"{}\" \"%1\"", exe()));
+    let e = exe();
+    if !e.is_empty() {
+        write(&link, "", &format!("URL:{NAME}"));
+        write(&link, "URL Protocol", "");
+        write(&format!("{link}\\DefaultIcon"), "", &format!("\"{e}\",0"));
+        write(&format!("{link}\\shell\\open\\command"), "", &format!("\"{e}\" \"%1\""));
+    }
     // you might've moved the exe since last time
     if auto() {
         set_auto(true);
@@ -170,7 +185,12 @@ pub fn auto() -> bool {
 
 pub fn set_auto(on: bool) {
     if on {
-        write(RUN, ID, &format!("\"{}\" --hidden", exe()));
+        let e = exe();
+        // don't leave a broken "" in autostart if windows wouldn't tell us where we are
+        if e.is_empty() {
+            return log("autostart: no exe path");
+        }
+        write(RUN, ID, &format!("\"{e}\" --hidden"));
     } else {
         unsafe {
             let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(RUN), &HSTRING::from(ID));

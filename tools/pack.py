@@ -3,12 +3,21 @@ import hashlib, json, pathlib, re, sys, time
 
 root = pathlib.Path(__file__).resolve().parent.parent / "extras"
 themes, plugins = [], []
+# same rules as the app (src/extras.rs). one bad entry and it throws the whole list away
+good_id = re.compile(r"[A-Za-z0-9-]{1,64}")
+colors = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"]
 
 for p in root.glob("themes/*.json"):
     t = json.loads(p.read_text("utf-8"))
+    if not good_id.fullmatch(p.stem) or p.stem == "day" or p.stem.startswith("my-"):
+        sys.exit(f"{p.name}: a theme name can only have letters, digits and dashes, and not be day or my-*")
+    if any(not re.fullmatch(r"#[0-9a-fA-F]{6}", str(t.get(c, ""))) for c in colors) or not t.get("name"):
+        sys.exit(f"{p.name} needs a name and all of {', '.join(colors)} as #rrggbb")
     themes.append((t.pop("order", 99), {"id": p.stem, **t}))
 
 for p in root.glob("plugins/*.js"):
+    if not good_id.fullmatch(p.stem):
+        sys.exit(f"{p.name}: a plugin name can only have letters, digits and dashes")
     code = p.read_bytes()
     if b"\r" in code:
         sys.exit(f"{p.name} has windows line endings, the hash won't match on github")
