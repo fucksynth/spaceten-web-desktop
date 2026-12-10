@@ -422,6 +422,12 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         b.textContent = w.press;
         b.classList.add("on");
       }, "kb");
+      // the page got redrawn while you were picking: keep listening on the new button
+      if (grab?.[0] === id) {
+        grab[1] = b;
+        b.textContent = w.press;
+        b.classList.add("on");
+      }
       return el("div", { className: "row" }, label(w["k_" + id]), b);
     };
     return [head(w.keys, btn(w.reset, () => send("keys", null))), el("small", {}, w.keys2),
@@ -1147,7 +1153,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       }
       if (e.key === "Backspace" || e.key === "Delete") {
         grab = null;
-        return send("keys", { id, key: "" });
+        send("keys", { id, key: "" });
+        return draw();
       }
       // a plain letter would fire every time you type it
       if (!e.ctrlKey && !e.altKey && !/^F\d{1,2}$/.test(e.code)) {
@@ -1158,7 +1165,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       grab = null;
       // one combo, one job
       for (const [other, k] of Object.entries(bound())) if (other !== id && k === c) send("keys", { id: other, key: "" });
-      return send("keys", { id, key: c });
+      send("keys", { id, key: c });
+      return draw();
     }
     if (e.key === "Escape" && pd && !pd.closing && ined?.hidden && !open && !modal && !e.composedPath().includes(host)) return shut();
     if (e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyS" && pd && !pd.closing) {
@@ -1166,13 +1174,16 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     } else {
       const c = combo(e), id = Object.entries(bound()).find(([, k]) => k && k === c)?.[0];
       if (!id) return;
+      // typing somewhere: alt+digits and alt+arrows belong to the text, not to a page you'd lose it on
+      const at = e.composedPath()[0];
+      if ((GO[id] || id === "back" || id === "forward") && at instanceof Element && at.matches("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),[contenteditable],[contenteditable] *")) return;
       if (GO[id]) {
         if (!st.site) return;
         visit(GO[id]);
       } else if (id === "settings") toggle();
       else if (id === "search" && st.site) st.find();
       else if (id === "design" && st.site) pd && !pd.closing ? shut() : design();
-      else if (id === "back" || id === "forward") window.__nav?.(id === "back" ? -1 : 1);
+      else if (id === "back" || id === "forward") window.__nav ? __nav(id === "back" ? -1 : 1) : history.go(id === "back" ? -1 : 1);
       else if (id === "reload") window.__nav ? __nav(0) : location.reload();
       else return;
     }

@@ -7,7 +7,7 @@
 // @tags ru: удобство, чтение
 // @tags en: handy, reading
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.2
 // custom profiles scroll inside their own frame in a shadow root, everything else scrolls the page
 const pane = () => {
   const r = document.querySelector(".st-layout-boundary")?.shadowRoot;
@@ -28,11 +28,11 @@ const note = () => {
   spots.set(k, scroller().scrollTop);
   if (spots.size > 200) spots.delete(spots.keys().next().value);
 };
-const stop = () => {
+const stop = (gaveUp = false) => {
   if (!job) return;
   clearInterval(job.t);
-  // whatever it ended on is the spot now
-  if (at() === job.k) {
+  // whatever it ended on is the spot now. unless the page never got there, then keep the old spot for next time
+  if (!gaveUp && at() === job.k) {
     spots.delete(job.k);
     spots.set(job.k, scroller().scrollTop);
   }
@@ -40,7 +40,8 @@ const stop = () => {
 };
 const step = () => {
   if (!job) return;
-  if (at() !== job.k || performance.now() - job.t0 > 2000) return stop();
+  if (at() !== job.k) return stop();
+  if (performance.now() - job.t0 > 2000) return stop(true);
   const s = scroller(), room = s.scrollHeight - s.clientHeight;
   if (room + 1 < job.y) return void (job.ok = 0);
   if (Math.abs(s.scrollTop - job.y) > 2) {

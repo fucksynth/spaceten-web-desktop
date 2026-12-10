@@ -4,76 +4,105 @@
 
 [ english | [русский](README-RU.md) ]
 
-[spaceten](https://144.31.192.138/) in its own window. close it and it keeps living in
-the tray, sending notifications straight to windows. no more pinned tab.
+[spaceten](https://144.31.192.138/) in its own window. close it and it keeps living in the tray,
+sending notifications straight to windows. no more pinned tab. 1.0.0 is the first stable one.
 
 ![spaceten web desktop window with the panel on the left](docs/screen-en.png)
+
+| | |
+| --- | --- |
+| ![the plugin market](docs/market-en.png) | ![your own hotkeys](docs/keys-en.png) |
 
 ## how to get it
 
 grab `spaceten-web-desktop.exe` from
-[releases](https://github.com/fucksynth/spaceten-web-desktop/releases) and run it.
-nothing to install.
+[releases](https://github.com/fucksynth/spaceten-web-desktop/releases) and run it. nothing to install.
 
-needs windows 10 or newer. the window runs on webview2, almost everyone has it
-already. if you don't, the app tells you where to get it.
+needs windows 10 or newer. the window runs on webview2, almost everyone has it already. if you
+don't, the app tells you where to get it.
 
-sign in once, same as on the site, and it remembers you.
+sign in once, same as on the site, and it remembers you. on the first start a small window says hi
+and lets you pick the language.
 
 ## what it does
 
-- **notifications**: messages with the name, text and avatar, friend requests,
-  relationships, likes, comments, replies, mentions. click one and it opens the
-  right place
-- **answer right in the notification**: type, hit send, done. no need to open anything
+### notifications
+- messages with the name, text and avatar, friend requests, relationships, likes, comments,
+  replies, mentions. click one and it opens the right place
+- **answer right in the notification**: type, hit send, done
 - muted chats stay quiet. read it on your phone and it's gone here too
-- **tray**: the x hides the window, music and connection stay on. got something new?
-  the taskbar button shows how many
+- **the activity badge goes out as soon as you open activity**, and only lights up again for
+  stuff that came after. the ones you haven't opened yet stand out on the page
+- do not disturb for an hour, until morning or on schedule
+
+### the window
+- **tray**: the x hides the window, music and connection stay on. the taskbar button shows how
+  many new things you've got
+- **panel on the left** instead of the site's top bar: pages, counters, who wrote, your profile,
+  back, forward and reload. in a narrow window it shrinks to icons, or keep it that way
+- **pages that don't flicker**: the old page stays up while the new one loads, then they swap
+- **new stuff comes in by itself**: new posts and comments show up on the open page without a
+  reload, your scroll and whatever you're typing stay put
+- **pictures** the site opens "in a new window" show right over the page, with a download button
+- **quick reply**: "reply" under a comment on a themed profile opens a box right there, no
+  separate page. `ctrl` + `enter` sends
 - **search**: `ctrl` + `k` looks through all your chats at once, and people too
-- **a few accounts**: up to four, each with its own login and its own notifications.
-  hop between them with the button next to the settings
-- **profile design**: `ctrl` + `e` turns your profile into a canvas with spaceten studio on the
-  right: themes, widgets, players, colors, fonts, even the bulletins box. click a label or a text on the page and change it
-  right there, click a widget and its settings open, click the background and you get the background.
-  nothing goes up until you hit save, and "put it back" brings back what was there before
-- **panel on the left** instead of the site's top bar: pages, counters, who wrote, your
-  profile, back, forward and reload. in a narrow window it shrinks to icons, or keep it that way
-- **pages that don't flicker**: the old page stays up while the new one loads, then they swap smoothly.
-  back and forward also sit on `alt` + arrows and the side buttons of your mouse
-- **new stuff comes in by itself**: new posts and comments show up on the open page without a reload,
-  your scroll and whatever you're typing stay put. you can turn it off in the settings
-- **player** at the bottom of the panel: shows what's playing on your pc, with back,
-  pause, next and seek. panel's slim? point at the cover and it slides out. don't need
-  it? turn it off
-- **song in your mood**: the track shows up in your profile and changes when the song
-  does. pause or quit and your old mood comes back. off until you turn it on
-- **settings**: the button in the panel or `ctrl` + `,`. language of the app and the site, volume, zoom,
-  autostart, do not disturb for an hour, until morning or on schedule
-- **themes**: 12 ready-made, or make your own right in the app and send friends the
-  code. profiles with their own style stay the way their owners made them
-- **plugin market**: what each one does, who made it, version and size, search. install, turn off
-  and remove in one click, updates come in by themselves. inside: full width, big pictures, hotkeys,
-  drafts, clean links, dense chat, big text, no animations, no music autoplay, no letter counters, notes on people,
-  hide people, videos and music from links, keep your scroll, back to top, fold long stuff, warm screen at night
-- **the site in your language**: menus, buttons and labels follow the app's language. people's posts
-  and messages stay as they wrote them
-- **what's new**: after an update a small window tells you what changed
-- **updates itself**. like, really itself: sees a new version, downloads it, checks it,
-  restarts on the same page. it waits if you're typing or there's music on
+- **a few accounts**: each with its own login and its own notifications. hop between them with
+  the button next to the settings
+- **the site in your language**: menus, buttons and labels follow the app's language. people's
+  posts and messages stay as they wrote them
 - no internet or the site is down? it waits and opens by itself
+
+### hotkeys
+all of them live in settings → hotkeys, click one and press your own. backspace turns it off.
+
+| what | out of the box |
+| --- | --- |
+| home, messages, activity, people, blog, bulletins, forum, layouts, favorites | `alt` + `1` … `9` |
+| search | `ctrl` + `k` |
+| settings | `ctrl` + `,` |
+| profile design | `ctrl` + `e` |
+| back / forward | `alt` + `←` / `→`, and the side buttons of your mouse |
+| reload the page | off, set your own |
+
+### your profile
+- `ctrl` + `e` turns your profile into a canvas with spaceten studio on the right: themes,
+  widgets, players, colors, fonts, even the bulletins box. click a label or a text on the page and
+  change it right there, click a widget and its settings open. nothing goes up until you hit save
+- **song in your mood**: the track shows up in your profile and changes when the song does.
+  pause or quit and your old mood comes back. off until you turn it on
+
+### music
+- **player** at the bottom of the panel: shows what's playing on your pc, with back, pause, next
+  and seek. panel's slim? point at the cover and it slides out
+
+### themes and plugins
+- **themes**: 12 ready-made, or make your own right in the app and send friends the code.
+  profiles with their own style stay the way their owners made them
+- **plugin market**: what each one does, who made it, version and size, search. install, turn off
+  and remove in one click, updates come in by themselves straight from this repo. 17 right now:
+  full width, big pictures, drafts, clean links, dense chat, big text, no animations, no music
+  autoplay, no letter counters, notes on people, hide people, videos and music from links, keep your
+  scroll, back to top, fold long stuff, warm screen at night and the old hotkeys
+
+### updates
+- **updates itself**. sees a new version, downloads it, checks it, restarts on the same page. it
+  waits if you're typing or there's music on
+- **what's new**: after an update a small window tells you what changed
 
 ## password and data
 
 - you sign in on the site's own page. the app never sees or keeps your password
-- your login token is encrypted on disk, and windows ties the key to your account.
-  copying the folder to another pc won't log anyone in. it won't save you from a virus
-  on your own pc though, same as any browser
-- the app doesn't like or mark anything as read. it only writes when you tell it to: an
-  answer you typed into a notification, and your mood if you turned that on
+- your login token is encrypted on disk, and windows ties the key to your account. copying the
+  folder to another pc won't log anyone in. it won't save you from a virus on your own pc though,
+  same as any browser
+- the app doesn't like or mark anything as read. it only writes when you tell it to: an answer you
+  typed into a notification or under a comment, and your mood if you turned that on
+- the activity badge remembers when you last looked on your pc, the site isn't told anything
 - search asks the site, nothing from your chats gets saved on disk
 - what's playing comes from windows itself, no logging into spotify or anything
-- everything lives in `%LOCALAPPDATA%\spaceten-web-desktop`. to wipe it, turn off
-  autostart, quit, delete that folder and the exe
+- everything lives in `%LOCALAPPDATA%\spaceten-web-desktop`. to wipe it, turn off autostart, quit,
+  delete that folder and the exe
 
 ## make your own plugin or theme
 

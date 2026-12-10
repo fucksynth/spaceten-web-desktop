@@ -1,5 +1,5 @@
 {
- "rev": 1796918592,
+ "rev": 1796919211,
  "format": 1,
  "themes": [
   {
@@ -559,9 +559,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 3644,
-   "sha256": "7c7b24dac7b41e8699b89c3ccdd214749d1fe0b01e624ee3cb1651c64126f64e"
+   "version": "1.2",
+   "size": 3763,
+   "sha256": "a63c61986f57b6592e4ba63343237fc5602c6d004e652f8ff6998b1089fa8bac"
   },
   {
    "id": "still",

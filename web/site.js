@@ -213,7 +213,9 @@
     let u = null;
     try { u = new URL(String(path), location.origin); } catch {}
     if (!u || u.origin !== location.origin || !u.pathname.startsWith("/api/v1/media/") || !document.body) return;
+    document.querySelector("body > .stq-view")?.click();
     const box = document.createElement("div"), img = document.createElement("img");
+    box.className = "stq-view";
     box.setAttribute("style", "position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.86);cursor:zoom-out;opacity:0;transition:opacity .15s");
     img.setAttribute("style", "max-width:94vw;max-height:94vh;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px");
     img.src = u.href;
@@ -262,7 +264,7 @@
   addEventListener("click", e => {
     if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
     const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
-    if (!a || !a.classList.contains("st-classic-button")) return;
+    if (!a || !a.classList.contains("st-classic-button") || a.origin !== location.origin) return;
     let q = null;
     try { q = new URL(a.href).searchParams; } catch {}
     const res = q?.get("resource"), target = q?.get("target"), parent = q?.get("parent");
@@ -390,12 +392,13 @@
 
   // the activity badge goes out once you've been to the activity page, and only lights up again for stuff that came after.
   // the site itself counts until you click every single one, which nobody does. this stays here, the server isn't told anything
-  let mail = 0;
+  let mail = 0, newest = 0;
   const visitKey = () => "spaceten-desktop:visit:" + me;
   const visited = () => +localStorage.getItem(visitKey()) || 0;
   const visit = () => {
     if (!me || !/^\/activity/.test(location.pathname) || !document.hasFocus()) return;
-    localStorage.setItem(visitKey(), Date.now());
+    // the site's clock, not this computer's: a pc that runs late would count stuff you've already seen
+    localStorage.setItem(visitKey(), Math.max(Date.now(), newest));
     count(mail, 0);
   };
   addEventListener("focus", () => setTimeout(visit));
@@ -449,6 +452,7 @@
     const was = old?.at?.[g] ?? 0;
     const fresh = old ? items.filter(x => !x.read_at && !x.seen_at && Date.parse(x.created_at) > was) : [];
     next.at[g] = Math.max(was, ...items.map(x => Date.parse(x.created_at) || 0));
+    newest = Math.max(newest, next.at[g]);
     // for the badge: not opened yet and newer than your last look at the activity page
     const since = visited();
     const n = items.filter(x => !x.read_at && Date.parse(x.created_at) > since).length;
@@ -466,6 +470,7 @@
     const counts = d.counts ?? await get("/notifications/summary");
     me ??= (await get("/auth/me")).id;
     mail = counts.messages | 0;
+    visit();
     // nobody ever looked at activity on this account in the app: the site's own number, as before
     if (!visited()) count(mail, GROUPS.reduce((s, g) => s + (counts[g] | 0), 0));
     if (told === "" || told === "out") hello().catch(() => {});
@@ -485,6 +490,8 @@
     await Promise.all(keep);
     const n = (await Promise.all(other)).reduce((s, n) => s + (n | 0), 0);
     if (visited()) count(mail, n);
+    // you were looking at activity while this was on its way
+    visit();
     localStorage.setItem(key, JSON.stringify(next));
   }
 
