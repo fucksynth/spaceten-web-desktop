@@ -1,5 +1,5 @@
 {
- "rev": 1796919211,
+ "rev": 1796920595,
  "format": 1,
  "themes": [
   {
@@ -367,6 +367,35 @@
    "version": "1.0",
    "size": 5312,
    "sha256": "6c73fedef2ae050f3fc2df44a7438b3c304833bcb59497a0489047d7ac0e8f73"
+  },
+  {
+   "id": "handle",
+   "name": {
+    "ru": "ник в углу",
+    "en": "username in the corner"
+   },
+   "about": {
+    "ru": "на чужом профиле слева сверху маленькое окошко с ником, типа @claude22. ткнул — скопировалось",
+    "en": "a small box with the username in the top left of a profile, like @claude22. click it and it's copied"
+   },
+   "more": {
+    "ru": "на странице профиля слева сверху висит окошко с юзернеймом человека: @ник. на профилях с темой ник часто не видно вообще, а тут он всегда есть. клик копирует @ник, чтобы упомянуть или скинуть кому-то.",
+    "en": "a profile page gets a small box in the top left with the person's username: @name. themed profiles often hide it completely, this one is always there. a click copies @name so you can mention them or send it to someone."
+   },
+   "tags": {
+    "ru": [
+     "люди",
+     "удобство"
+    ],
+    "en": [
+     "people",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 3417,
+   "sha256": "e3fc2485d2f12fb228a586a7c55aee0c3287208b70e1e4d943477968c8f8c686"
   },
   {
    "id": "hotkeys",
