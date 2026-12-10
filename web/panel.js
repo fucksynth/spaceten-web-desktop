@@ -543,6 +543,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     pd = { me: { id, username: p.username }, saved, draft: { ...saved }, studio: false };
     if (location.pathname.toLowerCase() !== "/profile/" + p.username.toLowerCase()) window.__go("/profile/" + encodeURIComponent(p.username));
     document.documentElement.toggleAttribute("data-spaceten-canvas", true);
+    // labels get edited right on the page, so they have to be the real ones, not our translation
+    window.__sttr_set?.("en");
     st.say({ t: "design-open", id, nick: p.username, now: only(saved, FIELDS) });
     say(words().phello, [], 7000);
   }
@@ -558,6 +560,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     last.draft = { ...last.saved };
     last.closing = true;
     document.documentElement.removeAttribute("data-spaceten-canvas");
+    window.__sttr_set?.(state?.lang ?? "en");
     st.say({ t: "design-close" });
     helper().then(rq => rq?.("/me/profile", "PATCH", { __spaceten_preview: 1 })).catch(() => {}).finally(() => pd === last && (pd = null));
   }
