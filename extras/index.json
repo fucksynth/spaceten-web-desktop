@@ -1,5 +1,5 @@
 {
- "rev": 1796915018,
+ "rev": 1796917110,
  "format": 1,
  "themes": [
   {
@@ -311,6 +311,64 @@
    "sha256": "60802c86d4244599ecd34539f42a5674365748c98bd0be91e82c77a8dbae26b2"
   },
   {
+   "id": "embeds",
+   "name": {
+    "ru": "видео и музыка из ссылок",
+    "en": "video and music from links"
+   },
+   "about": {
+    "ru": "ссылка на youtube, vimeo, spotify или soundcloud сразу показывает плеер под постом",
+    "en": "a youtube, vimeo, spotify or soundcloud link shows its player right under the post"
+   },
+   "more": {
+    "ru": "находит в постах, комментах и сообщениях ссылки на youtube, vimeo, spotify и soundcloud и ставит под текстом их плеер. не больше трёх на пост, сами не играют, грузятся только когда докрутишь. ютуб открывается в режиме без куки. сама ссылка остаётся как была.",
+    "en": "finds youtube, vimeo, spotify and soundcloud links in posts, comments and messages and puts their player under the text. three per post at most, they never start by themselves and only load once you scroll to them. youtube runs in its no-cookie mode. the link itself stays as it was."
+   },
+   "tags": {
+    "ru": [
+     "музыка",
+     "видео"
+    ],
+    "en": [
+     "music",
+     "video"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 7359,
+   "sha256": "97682a8bc298cb611779d5f8568c5e2c0bfef2b1b4ab0a5d020c9394dc461ebc"
+  },
+  {
+   "id": "fold",
+   "name": {
+    "ru": "длинное свернуть",
+    "en": "fold long stuff"
+   },
+   "about": {
+    "ru": "простыни в комментах и чатах сворачиваются, чтобы не листать их до конца",
+    "en": "walls of text in comments and chats fold up so you don't have to scroll past all of it"
+   },
+   "more": {
+    "ru": "комменты и сообщения в чатах выше ~420 пикселей сворачиваются до 280 с плавным краем и кнопкой «развернуть». нажал, и видно всё, там же появится «свернуть». сам пост, который читаешь, не сворачивает, только комменты под ним.",
+    "en": "comments and chat messages taller than about 420 pixels fold down to 280 with a soft edge and an \"unfold\" button. click it to see everything, and \"fold\" shows up in the same place. the post you're reading never folds, only the comments under it."
+   },
+   "tags": {
+    "ru": [
+     "чтение",
+     "чат"
+    ],
+    "en": [
+     "reading",
+     "chat"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 5312,
+   "sha256": "6c73fedef2ae050f3fc2df44a7438b3c304833bcb59497a0489047d7ac0e8f73"
+  },
+  {
    "id": "hotkeys",
    "name": {
     "ru": "быстрые клавиши",
@@ -363,6 +421,64 @@
    "version": "1.0",
    "size": 1247,
    "sha256": "90ad3e870eb9f6203cdca19a93f81584eecc7c92bf8e3d99cce70be501f07319"
+  },
+  {
+   "id": "mute",
+   "name": {
+    "ru": "скрыть людей",
+    "en": "mute people"
+   },
+   "about": {
+    "ru": "прячет комменты, бюллетени и записи тех, кого не хочешь читать",
+    "en": "hides comments, bulletins and posts from people you'd rather not read"
+   },
+   "more": {
+    "ru": "на странице профиля внизу слева кнопка «скрыть его комменты». после неё его комменты, ответы, бюллетени, темы на форуме и записи в блогах сворачиваются в тонкую строку «скрытый комментарий · показать», так что ничего не пропадает молча. если он ответил в чужой ветке, прячется только его ответ. чаты не трогает. список лежит только на этом компьютере, сам человек ничего не узнает.",
+    "en": "a profile page gets a \"hide their comments\" button in the bottom left corner. after that their comments, replies, bulletins, forum topics and blog posts fold into a thin \"hidden comment · show\" line, so nothing vanishes quietly. if they replied in someone else's thread, only their reply is hidden. chats are left alone. the list stays on this computer only, the person never finds out."
+   },
+   "tags": {
+    "ru": [
+     "люди",
+     "чтение"
+    ],
+    "en": [
+     "people",
+     "reading"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 9371,
+   "sha256": "ac89900f32210fcc989dbff7285a778eb6b3e422d2d6109fa338571290a8dd07"
+  },
+  {
+   "id": "notes",
+   "name": {
+    "ru": "заметки о людях",
+    "en": "notes on people"
+   },
+   "about": {
+    "ru": "своя заметка в углу профиля: кто это, откуда знаешь, о чём говорили",
+    "en": "your own note in the corner of a profile: who that is, how you know them, what you talked about"
+   },
+   "more": {
+    "ru": "на странице профиля в правом нижнем углу есть маленькая карточка с заметкой об этом человеке. пишешь, и оно сохраняется само. если заметка есть, рядом с именем карандаш. заметки лежат только на этом компьютере и никуда не уходят.",
+    "en": "a small card in the bottom right corner of a profile page holds your note about that person. type and it saves by itself. a pencil next to the name means there's a note. notes stay on this computer only and never go anywhere."
+   },
+   "tags": {
+    "ru": [
+     "люди",
+     "удобство"
+    ],
+    "en": [
+     "people",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 5606,
+   "sha256": "e1e7f646a6cfb31285fc28d1a98bc4d373f94275bb501cf00f7d2b70e3f8d3d5"
   },
   {
    "id": "pictures",
@@ -419,6 +535,35 @@
    "sha256": "bdcad732566e889805d30b2b57e5cf3305beacf4f9c5d8eb0606025a4b1cd02e"
   },
   {
+   "id": "scroll",
+   "name": {
+    "ru": "прокрутка на месте",
+    "en": "keep the scroll"
+   },
+   "about": {
+    "ru": "вернулся назад, и страница там же, где ты её оставил, а не в самом верху",
+    "en": "go back and the page is right where you left it, not at the very top"
+   },
+   "more": {
+    "ru": "запоминает, докуда ты докрутил каждую страницу, и когда возвращаешься назад или идёшь вперёд, крутит туда же. ждёт до двух секунд, пока страница догрузится. начнёшь крутить сам в это время, и он отстанет.",
+    "en": "remembers how far down you were on every page, and when you go back or forward, takes you to the same spot. waits up to two seconds for the page to finish loading. start scrolling yourself in that time and it backs off."
+   },
+   "tags": {
+    "ru": [
+     "удобство",
+     "чтение"
+    ],
+    "en": [
+     "handy",
+     "reading"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 3644,
+   "sha256": "7c7b24dac7b41e8699b89c3ccdd214749d1fe0b01e624ee3cb1651c64126f64e"
+  },
+  {
    "id": "still",
    "name": {
     "ru": "без анимаций",
@@ -446,6 +591,62 @@
    "version": "1.1",
    "size": 3532,
    "sha256": "d455bc6f9edc12864f785f9a60a2c862b9047eca09b0327b566f957c22b5bfcc"
+  },
+  {
+   "id": "top",
+   "name": {
+    "ru": "кнопка наверх",
+    "en": "back to top"
+   },
+   "about": {
+    "ru": "круглая кнопка в углу, чтобы одним нажатием вернуться наверх длинной страницы",
+    "en": "a round button in the corner takes you back to the top of a long page in one click"
+   },
+   "more": {
+    "ru": "когда прокрутишь страницу вниз, в правом нижнем углу появляется круглая кнопка. нажал, и страница плавно уезжает наверх. если включены заметки о людях, кнопка встаёт над их карточкой.",
+    "en": "once you scroll down a page, a round button shows up in the bottom right corner. click it and the page glides back to the top. with notes on people turned on, the button sits above their card."
+   },
+   "tags": {
+    "ru": [
+     "удобство"
+    ],
+    "en": [
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 3291,
+   "sha256": "412586ed5d678fcb915a78e80eb21c2d361d3ba978624909dbeaf3c49f1b7acd"
+  },
+  {
+   "id": "warm",
+   "name": {
+    "ru": "тёплый экран вечером",
+    "en": "warm screen at night"
+   },
+   "about": {
+    "ru": "с девяти вечера до семи утра сайт становится чуть теплее и темнее, глазам легче",
+    "en": "from 9 pm to 7 am the site gets a bit warmer and dimmer, easier on the eyes"
+   },
+   "more": {
+    "ru": "с 21:00 до 7:00 по часам компьютера накрывает сайт лёгким тёплым оттенком и чуть приглушает яркость. включается и выключается плавно, время проверяет раз в минуту. кликать он не мешает.",
+    "en": "from 21:00 to 7:00 by your computer's clock, lays a light warm tint over the site and dims it a little. fades in and out smoothly and checks the time once a minute. it never gets in the way of clicks."
+   },
+   "tags": {
+    "ru": [
+     "вид",
+     "глаза"
+    ],
+    "en": [
+     "look",
+     "eyes"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 2311,
+   "sha256": "366afb67b58b7c69922a40bfdc8fdf789d0ca457f01fc68c77a9f92ddb1c6e9c"
   },
   {
    "id": "wide",

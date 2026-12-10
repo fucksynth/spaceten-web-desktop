@@ -53,7 +53,8 @@ sign in once, same as on the site, and it remembers you.
   code. profiles with their own style stay the way their owners made them
 - **plugin market**: what each one does, who made it, version and size, search. install, turn off
   and remove in one click, updates come in by themselves. inside: full width, big pictures, hotkeys,
-  drafts, clean links, dense chat, big text, no animations, no music autoplay, no letter counters
+  drafts, clean links, dense chat, big text, no animations, no music autoplay, no letter counters, notes on people,
+  hide people, videos and music from links, keep your scroll, back to top, fold long stuff, warm screen at night
 - **the site in your language**: menus, buttons and labels follow the app's language. people's posts
   and messages stay as they wrote them
 - **what's new**: after an update a small window tells you what changed
