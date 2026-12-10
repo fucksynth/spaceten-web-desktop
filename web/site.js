@@ -212,6 +212,33 @@
     x.send();
   };
 
+  // a picture opened "in a new window" shows up right over the page. click or esc and it's gone
+  if (window.__st) window.__st.view = path => {
+    let u = null;
+    try { u = new URL(String(path), location.origin); } catch {}
+    if (!u || u.origin !== location.origin || !u.pathname.startsWith("/api/v1/media/") || !document.body) return;
+    const box = document.createElement("div"), img = document.createElement("img");
+    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.86);cursor:zoom-out;opacity:0;transition:opacity .15s");
+    img.setAttribute("style", "max-width:94vw;max-height:94vh;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px");
+    img.src = u.href;
+    img.alt = "";
+    box.append(img);
+    const close = () => {
+      box.remove();
+      removeEventListener("keydown", key, true);
+    };
+    const key = e => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    };
+    box.addEventListener("click", close);
+    addEventListener("keydown", key, true);
+    document.body.append(box);
+    requestAnimationFrame(() => { box.style.opacity = "1"; });
+  };
+
   // the site's own notification categories
   const GROUPS = ["activity", "friends", "relationships"];
   // already staring at that section? then don't bother you about it

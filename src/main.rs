@@ -448,6 +448,13 @@ impl App {
     }
 
     fn go(&self, p: &str) {
+        // a picture or a file isn't a page. the site can't show it, so pictures open in the viewer and the rest in your browser
+        if p.starts_with("/api/v1/media/") {
+            return self.run(&format!("window.__st?.view?__st.view({}):0", json!(p)));
+        }
+        if ["/api/", "/public/", "/assets/"].iter().any(|s| p.starts_with(s)) {
+            return win::open_url(&format!("{SITE}{p}"));
+        }
         let _ = self.view().evaluate_script(&format!("(p=>window.__go?__go(p):location.assign({}+p))({})", json!(SITE), json!(p)));
     }
 
