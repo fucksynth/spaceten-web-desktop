@@ -2,6 +2,12 @@
 // @name en: full width
 // @about ru: сайт занимает всё окно, а не узкую полосу посередине
 // @about en: the site takes the whole window instead of a skinny strip in the middle
+// @more ru: убирает ограничение ширины, и сайт растягивается на всё окно, до 1500 пикселей.
+// @more en: removes the width limit, so the site stretches across the window, up to 1500 pixels.
+// @tags ru: вид
+// @tags en: look
+// @author: fucksynth
+// @version: 1.0
 spaceten.css(`
 @media (min-width: 821px) {
   .container { max-width: min(1500px, 96vw) !important; width: auto !important; }

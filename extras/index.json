@@ -1,5 +1,5 @@
 {
- "rev": 1796729488,
+ "rev": 1796917110,
  "format": 1,
  "themes": [
   {
@@ -206,7 +206,24 @@
     "ru": "сообщения, записи и комментарии читаются издалека",
     "en": "messages, posts and comments you can read from across the room"
    },
-   "sha256": "c3fb5e3a08c7494e46185e6e9ea6c3b28f066bad6b1d678ab5e78eaf457594ab"
+   "more": {
+    "ru": "увеличивает шрифт в чате, записях блога, бюллетенях, комментариях и блоке «о себе». удобно на большом мониторе или если глаза устали.",
+    "en": "makes the text bigger in chats, blog entries, bulletins, comments and blurbs. handy on a big screen or when your eyes are tired."
+   },
+   "tags": {
+    "ru": [
+     "чтение",
+     "вид"
+    ],
+    "en": [
+     "reading",
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 1024,
+   "sha256": "9814177c3dddd3d81373dce764f08dc214d19364ff11454c453fb989c879bf59"
   },
   {
    "id": "clean",
@@ -218,7 +235,22 @@
     "ru": "убирает «0 / 254 characters» под полями. если перебрал, счётчик вернётся",
     "en": "hides \"0 / 254 characters\" under the fields. go over the limit and it comes back"
    },
-   "sha256": "59067362c3379df8381a2f0ec22dc0febe238911f5a9d2676547bb0d3712ca4f"
+   "more": {
+    "ru": "под полями ввода сайт пишет, сколько букв осталось. плагин прячет счётчик, пока ты не упёрся в лимит.",
+    "en": "the site shows how many letters are left under every field. this hides the counter until you hit the limit."
+   },
+   "tags": {
+    "ru": [
+     "вид"
+    ],
+    "en": [
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 790,
+   "sha256": "bae990f6c2ba61fc637a59c3584bf44fc1f96ed13a1868df3a917c574c019466"
   },
   {
    "id": "dense",
@@ -230,7 +262,24 @@
     "ru": "больше сообщений на экране, кнопки видны при наведении",
     "en": "more messages on the screen, buttons show up when you hover"
    },
-   "sha256": "7ddfeeb3ce3ef4cbe82681e1c7329261c235f6e7382275cbab102e5a385f72fd"
+   "more": {
+    "ru": "сжимает отступы между сообщениями, прячет пустые реакции, а кнопки ответа и закрепа показывает только при наведении.",
+    "en": "tightens the gaps between messages, hides empty reactions and shows reply and pin buttons only on hover."
+   },
+   "tags": {
+    "ru": [
+     "чат",
+     "вид"
+    ],
+    "en": [
+     "chat",
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 1204,
+   "sha256": "8e8ce59cebd421045acaff091c9709f0a4964ff0edf0c5378e6760d7ab2a18c6"
   },
   {
    "id": "drafts",
@@ -242,7 +291,82 @@
     "ru": "недописанное сообщение не пропадёт, если уйти из чата",
     "en": "a message you didn't finish stays there when you leave the chat"
    },
-   "sha256": "75a6ae32788588813dc1bb8489d9ab275a27f50934fb49c4427873927ca96745"
+   "more": {
+    "ru": "запоминает недописанное сообщение для каждого чата отдельно и подставляет его, когда вернёшься. хранит последние 30 черновиков.",
+    "en": "remembers an unfinished message for every chat and puts it back when you return. keeps the last 30 drafts."
+   },
+   "tags": {
+    "ru": [
+     "чат",
+     "удобство"
+    ],
+    "en": [
+     "chat",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 2437,
+   "sha256": "60802c86d4244599ecd34539f42a5674365748c98bd0be91e82c77a8dbae26b2"
+  },
+  {
+   "id": "embeds",
+   "name": {
+    "ru": "видео и музыка из ссылок",
+    "en": "video and music from links"
+   },
+   "about": {
+    "ru": "ссылка на youtube, vimeo, spotify или soundcloud сразу показывает плеер под постом",
+    "en": "a youtube, vimeo, spotify or soundcloud link shows its player right under the post"
+   },
+   "more": {
+    "ru": "находит в постах, комментах и сообщениях ссылки на youtube, vimeo, spotify и soundcloud и ставит под текстом их плеер. не больше трёх на пост, сами не играют, грузятся только когда докрутишь. ютуб открывается в режиме без куки. сама ссылка остаётся как была.",
+    "en": "finds youtube, vimeo, spotify and soundcloud links in posts, comments and messages and puts their player under the text. three per post at most, they never start by themselves and only load once you scroll to them. youtube runs in its no-cookie mode. the link itself stays as it was."
+   },
+   "tags": {
+    "ru": [
+     "музыка",
+     "видео"
+    ],
+    "en": [
+     "music",
+     "video"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 7359,
+   "sha256": "97682a8bc298cb611779d5f8568c5e2c0bfef2b1b4ab0a5d020c9394dc461ebc"
+  },
+  {
+   "id": "fold",
+   "name": {
+    "ru": "длинное свернуть",
+    "en": "fold long stuff"
+   },
+   "about": {
+    "ru": "простыни в комментах и чатах сворачиваются, чтобы не листать их до конца",
+    "en": "walls of text in comments and chats fold up so you don't have to scroll past all of it"
+   },
+   "more": {
+    "ru": "комменты и сообщения в чатах выше ~420 пикселей сворачиваются до 280 с плавным краем и кнопкой «развернуть». нажал, и видно всё, там же появится «свернуть». сам пост, который читаешь, не сворачивает, только комменты под ним.",
+    "en": "comments and chat messages taller than about 420 pixels fold down to 280 with a soft edge and an \"unfold\" button. click it to see everything, and \"fold\" shows up in the same place. the post you're reading never folds, only the comments under it."
+   },
+   "tags": {
+    "ru": [
+     "чтение",
+     "чат"
+    ],
+    "en": [
+     "reading",
+     "chat"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 5312,
+   "sha256": "6c73fedef2ae050f3fc2df44a7438b3c304833bcb59497a0489047d7ac0e8f73"
   },
   {
    "id": "hotkeys",
@@ -251,10 +375,25 @@
     "en": "hotkeys"
    },
    "about": {
-    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди, ctrl+k поиск",
-    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people, ctrl+k search"
+    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди",
+    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people"
    },
-   "sha256": "540e687faca1d75650bc7583006f2aeb1c17f3ffc2a296e4f9ab23ddfa4389a1"
+   "more": {
+    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди. поиск и так на ctrl+k.",
+    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people. search is already on ctrl+k."
+   },
+   "tags": {
+    "ru": [
+     "удобство"
+    ],
+    "en": [
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 830,
+   "sha256": "eda5fd3c05a9f930053b1fd82f02e9eeb887916a68f138e7f2b234cf4f35a010"
   },
   {
    "id": "links",
@@ -266,7 +405,80 @@
     "ru": "отрезает от ссылок метки слежки вроде utm и fbclid",
     "en": "cuts tracking junk like utm and fbclid off links"
    },
-   "sha256": "4dbcbcbd076fc77bdef79a403a1948d06ac97a39e933ea0df7f15498cc1783e5"
+   "more": {
+    "ru": "перед тем как ты откроешь или скопируешь внешнюю ссылку, вырезает из неё utm, fbclid, gclid, yclid и похожие метки.",
+    "en": "right before you open or copy an outside link, cuts utm, fbclid, gclid, yclid and similar tags out of it."
+   },
+   "tags": {
+    "ru": [
+     "приватность"
+    ],
+    "en": [
+     "privacy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 1247,
+   "sha256": "90ad3e870eb9f6203cdca19a93f81584eecc7c92bf8e3d99cce70be501f07319"
+  },
+  {
+   "id": "mute",
+   "name": {
+    "ru": "скрыть людей",
+    "en": "mute people"
+   },
+   "about": {
+    "ru": "прячет комменты, бюллетени и записи тех, кого не хочешь читать",
+    "en": "hides comments, bulletins and posts from people you'd rather not read"
+   },
+   "more": {
+    "ru": "на странице профиля внизу слева кнопка «скрыть его комменты». после неё его комменты, ответы, бюллетени, темы на форуме и записи в блогах сворачиваются в тонкую строку «скрытый комментарий · показать», так что ничего не пропадает молча. если он ответил в чужой ветке, прячется только его ответ. чаты не трогает. список лежит только на этом компьютере, сам человек ничего не узнает.",
+    "en": "a profile page gets a \"hide their comments\" button in the bottom left corner. after that their comments, replies, bulletins, forum topics and blog posts fold into a thin \"hidden comment · show\" line, so nothing vanishes quietly. if they replied in someone else's thread, only their reply is hidden. chats are left alone. the list stays on this computer only, the person never finds out."
+   },
+   "tags": {
+    "ru": [
+     "люди",
+     "чтение"
+    ],
+    "en": [
+     "people",
+     "reading"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 9371,
+   "sha256": "ac89900f32210fcc989dbff7285a778eb6b3e422d2d6109fa338571290a8dd07"
+  },
+  {
+   "id": "notes",
+   "name": {
+    "ru": "заметки о людях",
+    "en": "notes on people"
+   },
+   "about": {
+    "ru": "своя заметка в углу профиля: кто это, откуда знаешь, о чём говорили",
+    "en": "your own note in the corner of a profile: who that is, how you know them, what you talked about"
+   },
+   "more": {
+    "ru": "на странице профиля в правом нижнем углу есть маленькая карточка с заметкой об этом человеке. пишешь, и оно сохраняется само. если заметка есть, рядом с именем карандаш. заметки лежат только на этом компьютере и никуда не уходят.",
+    "en": "a small card in the bottom right corner of a profile page holds your note about that person. type and it saves by itself. a pencil next to the name means there's a note. notes stay on this computer only and never go anywhere."
+   },
+   "tags": {
+    "ru": [
+     "люди",
+     "удобство"
+    ],
+    "en": [
+     "people",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 5606,
+   "sha256": "e1e7f646a6cfb31285fc28d1a98bc4d373f94275bb501cf00f7d2b70e3f8d3d5"
   },
   {
    "id": "pictures",
@@ -278,7 +490,22 @@
     "ru": "жмёшь на картинку, и она открывается на весь экран. ещё раз или esc, и закрылась",
     "en": "click a picture to see it full screen. click again or hit esc to close"
    },
-   "sha256": "a7a348043d11c13da4939d333c562396408c2e6e509cae0cd8fe9ed9ac13275f"
+   "more": {
+    "ru": "клик по картинке в посте или комменте открывает её на весь экран. клик ещё раз или esc закрывает. картинки внутри кнопок и ссылок на другие страницы не трогает.",
+    "en": "click a picture in a post or comment to see it full screen. click again or press esc to close. pictures inside buttons and links to other pages are left alone."
+   },
+   "tags": {
+    "ru": [
+     "картинки"
+    ],
+    "en": [
+     "pictures"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 2302,
+   "sha256": "5361f3b77b06c3d385ce109c207c525bcd5d11dc44a79f4ad3e442b8a7d121cc"
   },
   {
    "id": "quiet",
@@ -290,7 +517,51 @@
     "ru": "плееры в чужих профилях молчат, пока сам не нажмёшь",
     "en": "players on other people's profiles stay quiet until you press play"
    },
-   "sha256": "2ab90b456f8100d4739f41b75703d8a88822690482f92af92f5f22f202fa2acf"
+   "more": {
+    "ru": "встроенные плееры в чужих профилях больше не начинают играть сами. нажал play — играет.",
+    "en": "embedded players on other people's profiles stop starting by themselves. you press play, it plays."
+   },
+   "tags": {
+    "ru": [
+     "музыка"
+    ],
+    "en": [
+     "music"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 2285,
+   "sha256": "bdcad732566e889805d30b2b57e5cf3305beacf4f9c5d8eb0606025a4b1cd02e"
+  },
+  {
+   "id": "scroll",
+   "name": {
+    "ru": "прокрутка на месте",
+    "en": "keep the scroll"
+   },
+   "about": {
+    "ru": "вернулся назад, и страница там же, где ты её оставил, а не в самом верху",
+    "en": "go back and the page is right where you left it, not at the very top"
+   },
+   "more": {
+    "ru": "запоминает, докуда ты докрутил каждую страницу, и когда возвращаешься назад или идёшь вперёд, крутит туда же. ждёт до двух секунд, пока страница догрузится. начнёшь крутить сам в это время, и он отстанет.",
+    "en": "remembers how far down you were on every page, and when you go back or forward, takes you to the same spot. waits up to two seconds for the page to finish loading. start scrolling yourself in that time and it backs off."
+   },
+   "tags": {
+    "ru": [
+     "удобство",
+     "чтение"
+    ],
+    "en": [
+     "handy",
+     "reading"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 3644,
+   "sha256": "7c7b24dac7b41e8699b89c3ccdd214749d1fe0b01e624ee3cb1651c64126f64e"
   },
   {
    "id": "still",
@@ -302,7 +573,80 @@
     "ru": "гифки на сайте стоят, пока не наведёшь мышь. профили со своим оформлением не трогает",
     "en": "gifs on the site stand still until you point at them. profiles with a custom look stay as they are"
    },
-   "sha256": "2004ce2945fd0729ea74eb3099267e57957b5ad84d4b832c55ceada34af16e29"
+   "more": {
+    "ru": "гифки стоят на месте, пока не наведёшь мышь, а анимации интерфейса выключены. профили со своим оформлением не трогает.",
+    "en": "gifs stay still until you point at them, and the interface animations are off. profiles with their own look stay as they are."
+   },
+   "tags": {
+    "ru": [
+     "вид",
+     "чтение"
+    ],
+    "en": [
+     "look",
+     "reading"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 3532,
+   "sha256": "d455bc6f9edc12864f785f9a60a2c862b9047eca09b0327b566f957c22b5bfcc"
+  },
+  {
+   "id": "top",
+   "name": {
+    "ru": "кнопка наверх",
+    "en": "back to top"
+   },
+   "about": {
+    "ru": "круглая кнопка в углу, чтобы одним нажатием вернуться наверх длинной страницы",
+    "en": "a round button in the corner takes you back to the top of a long page in one click"
+   },
+   "more": {
+    "ru": "когда прокрутишь страницу вниз, в правом нижнем углу появляется круглая кнопка. нажал, и страница плавно уезжает наверх. если включены заметки о людях, кнопка встаёт над их карточкой.",
+    "en": "once you scroll down a page, a round button shows up in the bottom right corner. click it and the page glides back to the top. with notes on people turned on, the button sits above their card."
+   },
+   "tags": {
+    "ru": [
+     "удобство"
+    ],
+    "en": [
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 3291,
+   "sha256": "412586ed5d678fcb915a78e80eb21c2d361d3ba978624909dbeaf3c49f1b7acd"
+  },
+  {
+   "id": "warm",
+   "name": {
+    "ru": "тёплый экран вечером",
+    "en": "warm screen at night"
+   },
+   "about": {
+    "ru": "с девяти вечера до семи утра сайт становится чуть теплее и темнее, глазам легче",
+    "en": "from 9 pm to 7 am the site gets a bit warmer and dimmer, easier on the eyes"
+   },
+   "more": {
+    "ru": "с 21:00 до 7:00 по часам компьютера накрывает сайт лёгким тёплым оттенком и чуть приглушает яркость. включается и выключается плавно, время проверяет раз в минуту. кликать он не мешает.",
+    "en": "from 21:00 to 7:00 by your computer's clock, lays a light warm tint over the site and dims it a little. fades in and out smoothly and checks the time once a minute. it never gets in the way of clicks."
+   },
+   "tags": {
+    "ru": [
+     "вид",
+     "глаза"
+    ],
+    "en": [
+     "look",
+     "eyes"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 2311,
+   "sha256": "366afb67b58b7c69922a40bfdc8fdf789d0ca457f01fc68c77a9f92ddb1c6e9c"
   },
   {
    "id": "wide",
@@ -314,7 +658,22 @@
     "ru": "сайт занимает всё окно, а не узкую полосу посередине",
     "en": "the site takes the whole window instead of a skinny strip in the middle"
    },
-   "sha256": "7d9e3b92e947ae93f796dd776fcf379efad5495856b2b50a9265feb1508be283"
+   "more": {
+    "ru": "убирает ограничение ширины, и сайт растягивается на всё окно, до 1500 пикселей.",
+    "en": "removes the width limit, so the site stretches across the window, up to 1500 pixels."
+   },
+   "tags": {
+    "ru": [
+     "вид"
+    ],
+    "en": [
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 717,
+   "sha256": "d9b397e2543523c2dc772c358e5f8f1e6f91a2362b8da67c3982502d3911c5a1"
   }
  ]
 }
