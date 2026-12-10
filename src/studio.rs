@@ -4,7 +4,7 @@ use crate::{dir, tell, Msg, TEST};
 use serde_json::{json, Value};
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -138,6 +138,9 @@ fn answer(get: bool, url: &str, lang: &str, body: &[u8]) -> (u16, String, String
     (a.code, a.ct.into(), a.cache.into(), a.body)
 }
 
+/// the editor had the keyboard last, so coming back to the window gives it back there
+pub static HELD: AtomicBool = AtomicBool::new(false);
+
 pub struct Pane {
     pub view: WebView,
     _ctx: WebContext,
@@ -200,6 +203,16 @@ impl Pane {
             .with_url("about:blank")
             .with_bounds(at)
             .build_as_child(w)?;
+        let mut token = Default::default();
+        let _ = unsafe {
+            wry::WebViewExtWindows::controller(&view).add_GotFocus(
+                &webview2_com::FocusChangedEventHandler::create(Box::new(|_, _| {
+                    HELD.store(true, Ordering::Relaxed);
+                    Ok(())
+                })),
+                &mut token,
+            )
+        };
         Ok(Pane { view, _ctx: ctx, acct: String::new(), open: false })
     }
 

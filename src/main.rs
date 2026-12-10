@@ -40,7 +40,7 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::{Fullscreen, Icon, Theme, Window, WindowBuilder};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::{AddScriptToExecuteOnDocumentCreatedCompletedHandler, ContainsFullScreenElementChangedEventHandler, HistoryChangedEventHandler, MoveFocusRequestedEventHandler, NavigationCompletedEventHandler, ProcessFailedEventHandler};
+use webview2_com::{AddScriptToExecuteOnDocumentCreatedCompletedHandler, ContainsFullScreenElementChangedEventHandler, FocusChangedEventHandler, HistoryChangedEventHandler, MoveFocusRequestedEventHandler, NavigationCompletedEventHandler, ProcessFailedEventHandler};
 use windows::core::{Interface, HSTRING};
 use wry::http::Response;
 use wry::{MemoryUsageLevel, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
@@ -309,6 +309,13 @@ fn watch(view: &WebView, acct: &str) -> windows::core::Result<()> {
             })),
             &mut token,
         )?;
+        view.controller().add_GotFocus(
+            &FocusChangedEventHandler::create(Box::new(|_, _| {
+                studio::HELD.store(false, std::sync::atomic::Ordering::Relaxed);
+                Ok(())
+            })),
+            &mut token,
+        )?;
         view.controller().add_MoveFocusRequested(
             &MoveFocusRequestedEventHandler::create(Box::new(|_, args| {
                 if let Some(a) = args {
@@ -516,6 +523,14 @@ impl App {
             let _ = p.view.set_background_color(back(t));
         }
         studio::set_look(c);
+    }
+
+    /// back in the window: the keyboard goes where it was, the editor or the page
+    fn refocus(&self) {
+        match &self.pane {
+            Some(p) if p.open && studio::HELD.load(std::sync::atomic::Ordering::Relaxed) => drop(p.view.focus()),
+            _ => drop(self.view().focus()),
+        }
     }
 
     fn design_shut(&mut self) {
@@ -1515,7 +1530,7 @@ fn main() {
                 }
             }
             // clicked the title bar or came back with alt+tab, keep typing where you were
-            Event::WindowEvent { event: WindowEvent::Focused(true), .. } if app.awake => drop(app.view().focus()),
+            Event::WindowEvent { event: WindowEvent::Focused(true), .. } if app.awake => app.refocus(),
             Event::UserEvent(m) => match m {
                 Msg::Studio(body) => app.studio(&body),
                 Msg::Pull(id, path) => app.pull(id, &path),
