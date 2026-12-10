@@ -1,0 +1,26 @@
+{
+ "1.0.0": {
+  "ru": [
+   "первая стабильная версия",
+   "сайт теперь говорит на языке программы: меню, кнопки и подписи. посты и сообщения людей остаются как есть",
+   "маркет плагинов: описание, автор, версия, поиск. ставишь, выключаешь и удаляешь в один клик, обновления приходят сами",
+   "блок bulletins в профиле красится вместе с темой, его можно настроить в оформлении",
+   "окошко «что нового» после каждого обновления, вот оно",
+   "в настройках появился раздел «о программе»: github, канал и поддержка",
+   "интерфейс стал мягче и плавнее",
+   "поле ника в оформлении снова печатается",
+   "плагин «крупный текст» снова работает с постами и комментами"
+  ],
+  "en": [
+   "the first stable version",
+   "the site now speaks the app's language: menus, buttons and labels. people's posts and messages stay as they are",
+   "a plugin market: what it does, who made it, version, search. install, turn off and remove in one click, updates come by themselves",
+   "the bulletins box on your profile takes your theme's colors, and you can tune it in the profile designer",
+   "a \"what's new\" window after every update, this one",
+   "settings got an \"about\" section: github, channel and support",
+   "the interface got softer and smoother",
+   "the nick field in the profile designer takes typing again",
+   "the big text plugin works with posts and comments again"
+  ]
+ }
+}

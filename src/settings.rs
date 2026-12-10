@@ -60,6 +60,15 @@ pub struct Settings {
     pub names: BTreeMap<String, String>,
     /// folders of accounts you removed. the engine holds onto them for a while, so they go on the next start
     pub trash: Vec<String>,
+    /// the hello window was shown and closed
+    pub hello: bool,
+    /// the version whose "what's new" you already saw
+    pub seen: String,
+    /// plugins you installed but turned off. the code stays, it just doesn't run
+    pub resting: BTreeMap<String, String>,
+    /// there was no settings file, so this is a fresh install and there's nothing "new" to tell
+    #[serde(skip)]
+    pub first: bool,
 }
 
 impl Default for Settings {
@@ -98,6 +107,10 @@ impl Default for Settings {
             current: "a0".into(),
             names: BTreeMap::new(),
             trash: vec![],
+            hello: false,
+            seen: String::new(),
+            resting: BTreeMap::new(),
+            first: false,
         }
     }
 }
@@ -115,7 +128,10 @@ impl Settings {
     }
 
     pub fn load() -> Self {
-        let mut s: Settings = std::fs::read_to_string(crate::dir().join("settings.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        let file = std::fs::read_to_string(crate::dir().join("settings.json")).ok();
+        let first = file.is_none();
+        let mut s: Settings = file.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        s.first = first;
         s.fix();
         s
     }

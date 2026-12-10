@@ -2,6 +2,12 @@
 // @name en: big pictures
 // @about ru: жмёшь на картинку, и она открывается на весь экран. ещё раз или esc, и закрылась
 // @about en: click a picture to see it full screen. click again or hit esc to close
+// @more ru: клик по картинке в посте или комменте открывает её на весь экран. клик ещё раз или esc закрывает. картинки внутри ссылок и кнопок не трогает.
+// @more en: click a picture in a post or comment to see it full screen. click again or press esc to close. pictures inside links and buttons are left alone.
+// @tags ru: картинки
+// @tags en: pictures
+// @author: fucksynth
+// @version: 1.0
 const box = document.createElement("div"), img = document.createElement("img");
 box.append(img);
 box.className = "stp-pictures";

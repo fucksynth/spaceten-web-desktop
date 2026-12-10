@@ -2,6 +2,12 @@
 // @name en: no animations
 // @about ru: гифки на сайте стоят, пока не наведёшь мышь. профили со своим оформлением не трогает
 // @about en: gifs on the site stand still until you point at them. profiles with a custom look stay as they are
+// @more ru: гифки стоят на месте, пока не наведёшь мышь, а анимации интерфейса выключены. профили со своим оформлением не трогает.
+// @more en: gifs stay still until you point at them, and the interface animations are off. profiles with their own look stay as they are.
+// @tags ru: вид, чтение
+// @tags en: look, reading
+// @author: fucksynth
+// @version: 1.0
 spaceten.css(`
 *, ::before, ::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
 canvas.stp-still { pointer-events: none; position: absolute; }`);

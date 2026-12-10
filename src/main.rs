@@ -703,7 +703,9 @@ impl App {
         let plugins: Vec<Value> = list("plugins").iter().map(|p| {
             let id = p["id"].as_str().unwrap_or("");
             let mine = self.set.plugins.get(id);
-            json!({"id": id, "name": p["name"], "about": p["about"], "on": mine.is_some(), "update": mine.is_some_and(|s| p["sha256"] != json!(s)), "state": self.busy.get(id)})
+            let resting = self.set.resting.contains_key(id);
+            json!({"id": id, "name": p["name"], "about": p["about"], "more": p["more"], "author": p["author"], "version": p["version"], "tags": p["tags"], "size": p["size"],
+                "on": mine.is_some(), "installed": mine.is_some() || resting, "update": mine.is_some_and(|s| p["sha256"] != json!(s)), "state": self.busy.get(id)})
         }).collect();
         let s = &self.set;
         let (now, clock) = win::now();
@@ -718,6 +720,7 @@ impl App {
             "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
             "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "auto": win::auto(), "allowed": toast::allowed(),
+            "hello": !s.hello, "notes": notes(tr!("ru", "en")), "unseen": s.seen != update::VERSION,
             "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
         })
     }
@@ -984,15 +987,31 @@ impl App {
         self.changed();
     }
 
+    /// gone for good: off, out of the list, and the downloaded code goes too
+    fn remove(&mut self, id: &str) {
+        self.busy.remove(id);
+        self.set.plugins.remove(id);
+        self.set.resting.remove(id);
+        self.all(&format!("window.__st&&__st.off({})", json!(id)));
+        if crate::toast::clean(id) {
+            let _ = std::fs::remove_file(dir().join("extras").join(format!("{id}.js")));
+        }
+        self.changed();
+    }
+
     fn switch(&mut self, id: &str, on: bool) {
         self.busy.remove(id);
         if !on {
-            self.set.plugins.remove(id);
+            // turned off, not thrown out: it stays installed and comes back with one click
+            if let Some(sha) = self.set.plugins.remove(id) {
+                self.set.resting.insert(id.into(), sha);
+            }
             self.all(&format!("window.__st&&__st.off({})", json!(id)));
             return self.changed();
         }
         let Some(sha) = find(&self.index["plugins"], id).and_then(|p| p["sha256"].as_str()).map(String::from) else { return };
         if let Some(js) = self.plugin(id, &sha) {
+            self.set.resting.remove(id);
             self.set.plugins.insert(id.into(), sha);
             self.all(&js);
             return self.changed();
@@ -1023,6 +1042,12 @@ impl App {
             for id in gone {
                 self.set.plugins.remove(&id);
                 self.all(&format!("window.__st&&__st.off({})", json!(id)));
+            }
+            self.set.resting.retain(|id, _| find(&self.index["plugins"], id).is_some());
+            // a newer version of something you run: it just comes in, same as the app does
+            let old: Vec<String> = self.set.plugins.iter().filter(|(id, sha)| find(&self.index["plugins"], id).is_some_and(|p| p["sha256"] != json!(sha))).map(|(id, _)| id.clone()).collect();
+            for id in old {
+                self.switch(&id, true);
             }
             self.look();
         }
@@ -1256,8 +1281,20 @@ impl App {
                 studio::set_now(v["now"].clone());
                 self.pane_call(&format!("(__desk.saved(false,{}),{})", json!(v["text"]), if v["ok"] == true { "__desk.again()" } else { "0" }));
             }
+            Some("hello") => {
+                self.set.hello = true;
+                self.changed();
+            }
+            Some("seen") => {
+                self.set.seen = update::VERSION.into();
+                self.changed();
+            }
             Some("set") => self.change(v["key"].as_str().unwrap_or(""), &v["value"]),
-            Some("plugin") => self.switch(v["id"].as_str().unwrap_or(""), v["on"] == true),
+            Some("plugin") => match v["do"].as_str() {
+                Some("remove") => self.remove(v["id"].as_str().unwrap_or("")),
+                Some("look") => self.refresh(),
+                _ => self.switch(v["id"].as_str().unwrap_or(""), v["on"] == true),
+            },
             Some("free") if v["ok"] == true && self.ready.is_some() => self.upgrade(v["at"].as_str().unwrap_or("/")),
             Some("mood") => self.moody(&v),
             Some("theme") => self.make(&v),
@@ -1306,6 +1343,13 @@ impl App {
             _ => {}
         }
     }
+}
+
+/// what this version brought, in your language. nothing listed, nothing to show
+fn notes(lang: &str) -> Option<Value> {
+    let all: Value = serde_json::from_str(include_str!("../web/changes.json")).ok()?;
+    let l = all[update::VERSION][lang].as_array()?;
+    (!l.is_empty()).then(|| json!(l))
 }
 
 fn find<'a>(list: &'a Value, id: &str) -> Option<&'a Value> {
@@ -1403,7 +1447,11 @@ fn main() {
     win::register();
     toast::sweep();
 
-    let set = Settings::load();
+    let mut set = Settings::load();
+    // a fresh install has nothing "new" to tell you, it's all new
+    if set.first {
+        set.seen = update::VERSION.into();
+    }
     win::speak(&set.lang);
     let index = extras::load();
     let theme = set.mine.iter().find(|t| t["id"] == json!(set.theme)).or_else(|| find(&index["themes"], &set.theme)).cloned();

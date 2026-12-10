@@ -2,6 +2,12 @@
 // @name en: clean links
 // @about ru: отрезает от ссылок метки слежки вроде utm и fbclid
 // @about en: cuts tracking junk like utm and fbclid off links
+// @more ru: перед тем как ты откроешь или скопируешь внешнюю ссылку, вырезает из неё utm, fbclid, gclid, yclid и похожие метки.
+// @more en: right before you open or copy an outside link, cuts utm, fbclid, gclid, yclid and similar tags out of it.
+// @tags ru: приватность
+// @tags en: privacy
+// @author: fucksynth
+// @version: 1.0
 const junk = /^(utm_\w+|fbclid|gclid|yclid|ysclid|igsh|igshid|mc_[ce]id|_openstat|twclid|ttclid)$/i;
 const clean = e => {
   const a = e.composedPath().find(x => x instanceof HTMLAnchorElement && x.href);

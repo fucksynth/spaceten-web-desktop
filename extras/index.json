@@ -1,5 +1,5 @@
 {
- "rev": 1796729488,
+ "rev": 1796912932,
  "format": 1,
  "themes": [
   {
@@ -206,7 +206,24 @@
     "ru": "сообщения, записи и комментарии читаются издалека",
     "en": "messages, posts and comments you can read from across the room"
    },
-   "sha256": "c3fb5e3a08c7494e46185e6e9ea6c3b28f066bad6b1d678ab5e78eaf457594ab"
+   "more": {
+    "ru": "увеличивает шрифт в чате, записях блога, бюллетенях, комментариях и блоке «о себе». удобно на большом мониторе или если глаза устали.",
+    "en": "makes the text bigger in chats, blog entries, bulletins, comments and blurbs. handy on a big screen or when your eyes are tired."
+   },
+   "tags": {
+    "ru": [
+     "чтение",
+     "вид"
+    ],
+    "en": [
+     "reading",
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 1024,
+   "sha256": "9814177c3dddd3d81373dce764f08dc214d19364ff11454c453fb989c879bf59"
   },
   {
    "id": "clean",
@@ -218,7 +235,22 @@
     "ru": "убирает «0 / 254 characters» под полями. если перебрал, счётчик вернётся",
     "en": "hides \"0 / 254 characters\" under the fields. go over the limit and it comes back"
    },
-   "sha256": "59067362c3379df8381a2f0ec22dc0febe238911f5a9d2676547bb0d3712ca4f"
+   "more": {
+    "ru": "под полями ввода сайт пишет, сколько букв осталось. плагин прячет счётчик, пока ты не упёрся в лимит.",
+    "en": "the site shows how many letters are left under every field. this hides the counter until you hit the limit."
+   },
+   "tags": {
+    "ru": [
+     "вид"
+    ],
+    "en": [
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 790,
+   "sha256": "bae990f6c2ba61fc637a59c3584bf44fc1f96ed13a1868df3a917c574c019466"
   },
   {
    "id": "dense",
@@ -230,7 +262,24 @@
     "ru": "больше сообщений на экране, кнопки видны при наведении",
     "en": "more messages on the screen, buttons show up when you hover"
    },
-   "sha256": "7ddfeeb3ce3ef4cbe82681e1c7329261c235f6e7382275cbab102e5a385f72fd"
+   "more": {
+    "ru": "сжимает отступы между сообщениями, прячет пустые реакции, а кнопки ответа и закрепа показывает только при наведении.",
+    "en": "tightens the gaps between messages, hides empty reactions and shows reply and pin buttons only on hover."
+   },
+   "tags": {
+    "ru": [
+     "чат",
+     "вид"
+    ],
+    "en": [
+     "chat",
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 1204,
+   "sha256": "8e8ce59cebd421045acaff091c9709f0a4964ff0edf0c5378e6760d7ab2a18c6"
   },
   {
    "id": "drafts",
@@ -242,7 +291,24 @@
     "ru": "недописанное сообщение не пропадёт, если уйти из чата",
     "en": "a message you didn't finish stays there when you leave the chat"
    },
-   "sha256": "75a6ae32788588813dc1bb8489d9ab275a27f50934fb49c4427873927ca96745"
+   "more": {
+    "ru": "запоминает недописанное сообщение для каждого чата отдельно и подставляет его, когда вернёшься. хранит последние 30 черновиков.",
+    "en": "remembers an unfinished message for every chat and puts it back when you return. keeps the last 30 drafts."
+   },
+   "tags": {
+    "ru": [
+     "чат",
+     "удобство"
+    ],
+    "en": [
+     "chat",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 1714,
+   "sha256": "4e8dd7a8d03cdac5ea1d64bac6c1a6c4dff7308c1de5382ede2cfc44e1c5ed54"
   },
   {
    "id": "hotkeys",
@@ -251,10 +317,25 @@
     "en": "hotkeys"
    },
    "about": {
-    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди, ctrl+k поиск",
-    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people, ctrl+k search"
+    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди",
+    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people"
    },
-   "sha256": "540e687faca1d75650bc7583006f2aeb1c17f3ffc2a296e4f9ab23ddfa4389a1"
+   "more": {
+    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди. поиск и так на ctrl+k.",
+    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people. search is already on ctrl+k."
+   },
+   "tags": {
+    "ru": [
+     "удобство"
+    ],
+    "en": [
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 830,
+   "sha256": "eda5fd3c05a9f930053b1fd82f02e9eeb887916a68f138e7f2b234cf4f35a010"
   },
   {
    "id": "links",
@@ -266,7 +347,22 @@
     "ru": "отрезает от ссылок метки слежки вроде utm и fbclid",
     "en": "cuts tracking junk like utm and fbclid off links"
    },
-   "sha256": "4dbcbcbd076fc77bdef79a403a1948d06ac97a39e933ea0df7f15498cc1783e5"
+   "more": {
+    "ru": "перед тем как ты откроешь или скопируешь внешнюю ссылку, вырезает из неё utm, fbclid, gclid, yclid и похожие метки.",
+    "en": "right before you open or copy an outside link, cuts utm, fbclid, gclid, yclid and similar tags out of it."
+   },
+   "tags": {
+    "ru": [
+     "приватность"
+    ],
+    "en": [
+     "privacy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 1247,
+   "sha256": "90ad3e870eb9f6203cdca19a93f81584eecc7c92bf8e3d99cce70be501f07319"
   },
   {
    "id": "pictures",
@@ -278,7 +374,22 @@
     "ru": "жмёшь на картинку, и она открывается на весь экран. ещё раз или esc, и закрылась",
     "en": "click a picture to see it full screen. click again or hit esc to close"
    },
-   "sha256": "a7a348043d11c13da4939d333c562396408c2e6e509cae0cd8fe9ed9ac13275f"
+   "more": {
+    "ru": "клик по картинке в посте или комменте открывает её на весь экран. клик ещё раз или esc закрывает. картинки внутри ссылок и кнопок не трогает.",
+    "en": "click a picture in a post or comment to see it full screen. click again or press esc to close. pictures inside links and buttons are left alone."
+   },
+   "tags": {
+    "ru": [
+     "картинки"
+    ],
+    "en": [
+     "pictures"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 2041,
+   "sha256": "1606db4fe81a8aed218ff1532b40658d915e397f8029d55bafb18c39ab39834c"
   },
   {
    "id": "quiet",
@@ -290,7 +401,22 @@
     "ru": "плееры в чужих профилях молчат, пока сам не нажмёшь",
     "en": "players on other people's profiles stay quiet until you press play"
    },
-   "sha256": "2ab90b456f8100d4739f41b75703d8a88822690482f92af92f5f22f202fa2acf"
+   "more": {
+    "ru": "встроенные плееры в чужих профилях больше не начинают играть сами. нажал play — играет.",
+    "en": "embedded players on other people's profiles stop starting by themselves. you press play, it plays."
+   },
+   "tags": {
+    "ru": [
+     "музыка"
+    ],
+    "en": [
+     "music"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 1572,
+   "sha256": "08217116cdfd9ddc6a75b6f75028e57a1bae3f02767d1e222cfc324aa4c52660"
   },
   {
    "id": "still",
@@ -302,7 +428,24 @@
     "ru": "гифки на сайте стоят, пока не наведёшь мышь. профили со своим оформлением не трогает",
     "en": "gifs on the site stand still until you point at them. profiles with a custom look stay as they are"
    },
-   "sha256": "2004ce2945fd0729ea74eb3099267e57957b5ad84d4b832c55ceada34af16e29"
+   "more": {
+    "ru": "гифки стоят на месте, пока не наведёшь мышь, а анимации интерфейса выключены. профили со своим оформлением не трогает.",
+    "en": "gifs stay still until you point at them, and the interface animations are off. profiles with their own look stay as they are."
+   },
+   "tags": {
+    "ru": [
+     "вид",
+     "чтение"
+    ],
+    "en": [
+     "look",
+     "reading"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 2846,
+   "sha256": "14b26c2aa04eb7531b28b82d3396f1985b0b8dcd38b05e5ba76862fa47ad6d1e"
   },
   {
    "id": "wide",
@@ -314,7 +457,22 @@
     "ru": "сайт занимает всё окно, а не узкую полосу посередине",
     "en": "the site takes the whole window instead of a skinny strip in the middle"
    },
-   "sha256": "7d9e3b92e947ae93f796dd776fcf379efad5495856b2b50a9265feb1508be283"
+   "more": {
+    "ru": "убирает ограничение ширины, и сайт растягивается на всё окно, до 1500 пикселей.",
+    "en": "removes the width limit, so the site stretches across the window, up to 1500 pixels."
+   },
+   "tags": {
+    "ru": [
+     "вид"
+    ],
+    "en": [
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 717,
+   "sha256": "d9b397e2543523c2dc772c358e5f8f1e6f91a2362b8da67c3982502d3911c5a1"
   }
  ]
 }

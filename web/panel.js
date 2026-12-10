@@ -8,7 +8,7 @@
     ru: {
       title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
-      speak: "язык", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
+      speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
       player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в mood профиля", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний mood",
       how: "как писать", tint: "плеер в цвет обложки", from: "откуда брать", spotify: "spotify", yandex: "яндекс музыка", apple: "apple music и itunes", players: "другие плееры", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer и похожие",
@@ -25,12 +25,15 @@
       phello: "щёлкай по чему угодно на странице: тексты правятся прямо тут, остальное откроется справа", psaved: "сохранено в профиль", pnothing: "на сайте и так всё это", pbacked: "вернул как было", pnoback: "возвращать нечего, программа ещё ничего не меняла",
       pleave: "закрыть без сохранения?", pclose: "закрыть", pstay: "остаться", pbroke: "сайт не дал подставить черновик, сохранить можно, но вида сразу не будет",
       aimw: "виджет", aiml: "надпись", aimint: "интересы", aimadd: "+ добавить сюда", aimwrite: "написать сюда", aimava: "имя и ава", aimbox: "блоки", aimbg: "фон", pkeys: "enter готово · esc отмена", pkeys2: "ctrl+enter готово · esc отмена",
+      about: "о программе", about2: "неофициальный клиент spaceten. его делает один человек", gh: "код на github", tg: "канал в telegram", donate: "поддержать автора", bug: "нашёл баг? напиши", whatsnew: "что нового в этой версии",
+      hi: "привет! это spaceten web desktop", hi1: "неофициальный клиент spaceten. его делает один человек в свободное время.", hi2: "поэтому баги тут вполне могут быть. нашёл — напиши в", hi3: "и я починю.", hilang: "язык программы и сайта", go: "понятно, поехали", newin: "что нового в {v}", cool: "круто",
+      market2: "плагины приходят из открытого репозитория на github. каждый проверен руками, свой можно предложить через pull request", repo: "открыть репозиторий", findp: "поиск плагинов", fall: "все", fmine: "установленные", fupd: "обновления", install: "установить", remove: "удалить", remove2: "точно удалить?", more: "подробнее", less: "свернуть", kb: "кб", none2: "ничего не нашлось", check: "проверить обновления", count: "установлено {n} из {m}",
       look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
       title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
-      speak: "language", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
+      speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
       player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your mood", mood2: "changes with the song. when you pause or quit, your old mood comes back",
       how: "how to write it", tint: "player takes the cover's color", from: "where to look", spotify: "spotify", yandex: "yandex music", apple: "apple music and itunes", players: "other players", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer and the like",
@@ -47,100 +50,144 @@
       phello: "click anything on the page: words change right here, the rest opens on the right", psaved: "saved to your profile", pnothing: "the site already has all of it", pbacked: "put back the way it was", pnoback: "nothing to put back, the app hasn't changed anything yet",
       pleave: "close without saving?", pclose: "close", pstay: "stay", pbroke: "the site didn't take the draft. saving works, you just won't see it right away",
       aimw: "widget", aiml: "label", aimint: "interests", aimadd: "+ add here", aimwrite: "write here", aimava: "name and pic", aimbox: "boxes", aimbg: "background", pkeys: "enter done · esc cancel", pkeys2: "ctrl+enter done · esc cancel",
+      about: "about", about2: "an unofficial spaceten client. one person makes it", gh: "code on github", tg: "telegram channel", donate: "support the author", bug: "found a bug? write", whatsnew: "what's new in this version",
+      hi: "hi! this is spaceten web desktop", hi1: "an unofficial spaceten client. one person makes it in their free time.", hi2: "so bugs can totally show up here. found one? write to", hi3: "and i'll fix it.", hilang: "language of the app and the site", go: "got it, let's go", newin: "what's new in {v}", cool: "cool",
+      market2: "plugins come from an open repo on github. each one is checked by hand, and you can suggest yours with a pull request", repo: "open the repo", findp: "search plugins", fall: "all", fmine: "installed", fupd: "updates", install: "install", remove: "remove", remove2: "remove for real?", more: "more", less: "less", kb: "kb", none2: "nothing found", check: "check for updates", count: "{n} of {m} installed",
       look: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
   const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
   const TABS = ["general", "music", "themes", "plugins", "alerts"];
+  const FONT = `13px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`;
   const CSS = `
 :host{all:initial}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-#set,#edit{position:fixed;top:0;right:0;bottom:0;z-index:2147483647;background:var(--card);color:var(--text);font:12px/1.45 Verdana,Tahoma,sans-serif;text-align:left;color-scheme:light}
-#set.dark,#edit.dark{color-scheme:dark}
-#set{left:0;display:grid;grid-template-columns:170px 1fr;outline:0}
-button,input,select{font:inherit;color:inherit;border-radius:0}
-button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
-:focus-visible{outline:1px solid var(--text);outline-offset:2px}
-h1{font:700 16px/1.3 Verdana,Tahoma,sans-serif;margin:0;flex:1}
-h2{font:700 12px/1.4 Verdana,Tahoma,sans-serif;margin:24px 0 4px}
-small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
-.tabs{border-right:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column}
-.tabs button{height:34px;padding:0 20px;color:var(--muted)}
-.tabs button:hover{color:var(--text)}
-.tabs button[aria-selected=true]{color:var(--text);font-weight:700}
-.ver{margin-top:auto;padding:0 20px;color:var(--muted);font-size:11px}
-.body{padding:18px 28px 28px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;margin-bottom:12px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+#set,#edit{position:fixed;top:0;right:0;bottom:0;z-index:2147483647;background:var(--card);color:var(--text);font:${FONT};text-align:left;color-scheme:light}
+#set.dark,#edit.dark,#find.dark,#hi.dark{color-scheme:dark}
+#set{left:0;display:grid;grid-template-columns:190px 1fr;outline:0;animation:fade .16s ease}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left;border-radius:6px;transition:background-color .15s,color .15s,opacity .15s}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+h1{font-size:18px;font-weight:600;line-height:1.3;margin:0;flex:1}
+h2{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:28px 0 6px}
+small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.tabs{border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.tabs button{height:36px;padding:0 14px;color:var(--muted)}
+.tabs button:hover{color:var(--text);background:var(--raised)}
+.tabs button[aria-selected=true]{color:var(--text);background:var(--raised);font-weight:600}
+.ver{margin-top:auto;padding:0 14px;color:var(--muted);font-size:11px}
+.body{padding:22px 34px 34px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;animation:rise .2s ease}
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px}
 .lnk{color:var(--link)}
 .lnk:hover,.quiet:hover{text-decoration:underline;text-underline-offset:3px}
 .quiet{color:var(--muted)}
-.row{display:flex;align-items:center;gap:20px;min-height:46px;padding:7px 0;border-bottom:1px solid var(--line);max-width:640px}
+.row{display:flex;align-items:center;gap:20px;min-height:50px;padding:8px 12px;margin:0 -12px;border-radius:8px;max-width:664px;transition:background-color .15s}
 .row>div:first-child{flex:1}
 label.row{cursor:pointer}
-label.row:hover{border-bottom-color:var(--muted)}
+label.row:hover{background:var(--raised)}
 .dim{opacity:.45}
-input[type=checkbox]{appearance:none;width:16px;height:16px;margin:0;border:1px solid var(--muted);flex:none;cursor:inherit;display:grid;place-items:center}
-input[type=checkbox]:checked{background:var(--text);border-color:var(--text)}
-input[type=checkbox]:checked::after{content:"";width:8px;height:4px;border:solid var(--card);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
-input[type=range]{appearance:none;background:none;height:16px;width:170px;margin:0;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--text) var(--p),var(--line) var(--p))}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:5px;height:13px;margin-top:-5px;background:var(--text)}
+input[type=checkbox]{appearance:none;width:36px;height:20px;margin:0;border-radius:10px;background:var(--line);flex:none;cursor:inherit;position:relative;transition:background-color .18s}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s ease}
+input[type=checkbox]:checked{background:var(--link)}
+input[type=checkbox]:checked::after{transform:translateX(16px)}
+input[type=range]{appearance:none;background:none;height:18px;width:170px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--link) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--card);border:2px solid var(--link);transition:transform .15s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15)}
 output{width:34px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.txt{background:var(--bg);border:1px solid var(--line);padding:6px 9px;width:220px;height:32px}
+.txt{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 10px;width:220px;height:34px;transition:border-color .15s}
 .txt:hover{border-color:var(--muted)}
-select.txt{width:180px}
+.txt:focus{border-color:var(--link);outline:0}
+select.txt{width:190px}
 input[type=time].txt{width:auto}
-.hint{display:flex;gap:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 14px;margin-top:8px}
-.th{display:block;width:100%}
-.pv{display:grid;grid-template-columns:30% 1fr;height:84px;border:1px solid var(--line);outline:2px solid transparent;outline-offset:2px}
-.th:hover .pv{border-color:var(--muted)}
-.th[aria-checked=true] .pv{outline-color:var(--text)}
+.hint{display:flex;gap:14px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;margin-top:8px}
+.th{display:block;width:100%;padding:0}
+.pv{display:grid;grid-template-columns:30% 1fr;height:84px;border:1px solid var(--line);border-radius:10px;overflow:hidden;outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s,transform .15s,border-color .15s}
+.th:hover .pv{border-color:var(--muted);transform:translateY(-2px)}
+.th[aria-checked=true] .pv{outline-color:var(--link)}
 .pv i{padding:9px 8px}
-.pv b{display:block;height:3px;margin-bottom:6px}
+.pv b{display:block;height:3px;margin-bottom:6px;border-radius:2px}
 .pv i+i b:first-child{height:9px}
 .th span.n{display:block;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.act{display:flex;gap:12px;font-size:11px;margin-top:2px}
-#edit{width:290px;display:flex;flex-direction:column;border-left:1px solid var(--line)}
-#edit .in{flex:1;padding:16px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-#edit h1{font-size:14px;margin-bottom:12px}
+.act{display:flex;gap:12px;font-size:12px;margin-top:2px}
+#edit{width:290px;display:flex;flex-direction:column;border-left:1px solid var(--line);animation:fade .16s ease}
+#edit .in{flex:1;padding:18px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#edit h1{font-size:15px;margin-bottom:12px}
 #edit .txt{width:100%;margin-bottom:8px}
-.c{display:flex;align-items:center;gap:10px;height:37px;border-bottom:1px solid var(--line);cursor:pointer}
+.c{display:flex;align-items:center;gap:10px;height:38px;border-bottom:1px solid var(--line);cursor:pointer}
 .c span{flex:1}
 .c code{font:12px Consolas,monospace;color:var(--muted)}
-.c input{width:26px;height:20px;padding:0;border:1px solid var(--muted);background:none;cursor:pointer}
+.c input{width:28px;height:22px;padding:0;border:1px solid var(--muted);border-radius:6px;overflow:hidden;background:none;cursor:pointer}
 .c input::-webkit-color-swatch-wrapper{padding:0}
 .c input::-webkit-color-swatch{border:0;border-radius:0}
 #edit p{color:var(--muted);margin:12px 0}
-#edit footer{display:flex;gap:18px;padding:13px 18px;border-top:1px solid var(--line)}
-#edit footer button:first-child{font-weight:700}
-#aim{position:fixed;z-index:2147483646;pointer-events:none;outline:2px solid #1751d5;outline-offset:2px;border-radius:2px}
-#aim b{position:absolute;left:-4px;bottom:100%;margin-bottom:4px;padding:2px 7px;background:#1751d5;color:#fff;font:11px/16px Verdana,Tahoma,sans-serif;white-space:nowrap}
+#edit footer{display:flex;gap:18px;padding:14px 18px;border-top:1px solid var(--line)}
+#edit footer button:first-child{font-weight:600}
+#aim{position:fixed;z-index:2147483646;pointer-events:none;outline:2px solid #1751d5;outline-offset:2px;border-radius:4px;transition:all .12s ease}
+#aim b{position:absolute;left:-4px;bottom:100%;margin-bottom:4px;padding:2px 8px;border-radius:5px;background:#1751d5;color:#fff;font:11px/16px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
 #aim.under b{bottom:auto;top:100%;margin:4px 0 0}
-#ined{position:fixed;z-index:2147483647;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.18);font:12px/1.45 Verdana,Tahoma,sans-serif}
-#ined textarea,#ined input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:6px 8px;font:inherit;outline:0;resize:vertical}
+#ined{position:fixed;z-index:2147483647;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:pop .14s ease}
+#ined textarea,#ined input{width:100%;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);padding:6px 9px;font:inherit;outline:0;resize:vertical}
+#ined textarea:focus,#ined input:focus{border-color:var(--link)}
 #ined textarea{min-height:90px}
 #ined small{color:var(--muted)}
-#pbar{position:fixed;z-index:2147483647;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:min(560px,90vw);padding:9px 16px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.18);font:12px/1.45 Verdana,Tahoma,sans-serif}
-#pbar button{font-weight:700;white-space:nowrap}
-#find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:2147483647;font:12px/1.45 Verdana,Tahoma,sans-serif;color-scheme:light}
-#find.dark{color-scheme:dark}
-#find>input{border:0;border-bottom:1px solid var(--line);background:none;padding:14px 16px;font-size:14px;outline:0}
-#find .res{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:4px 0}
-#find h2{margin:10px 16px 4px;color:var(--muted);font-weight:400;font-size:11px}
-#find .it{display:block;width:100%;padding:7px 16px}
+#pbar{position:fixed;z-index:2147483647;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:min(560px,90vw);padding:10px 18px;border-radius:12px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:fade .2s ease}
+#pbar button{font-weight:600;white-space:nowrap}
+#find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);z-index:2147483647;font:${FONT};color-scheme:light;animation:fade .14s ease}
+#find>input{border:0;border-bottom:1px solid var(--line);background:none;padding:15px 18px;font-size:15px;outline:0}
+#find .res{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:6px}
+#find h2{margin:10px 12px 4px;font-size:11px}
+#find .it{display:block;width:100%;padding:8px 12px;border-radius:8px}
 #find .it[aria-selected=true],#find .it:hover{background:var(--raised)}
-#find .it b{display:flex;gap:10px}
+#find .it b{display:flex;gap:10px;font-weight:600}
 #find .it b span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #find .it b em{font-style:normal;font-weight:400;color:var(--muted);font-size:11px}
 #find .it small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);opacity:.8}
 #find mark{background:none;color:var(--link);font-weight:700}
-#find p{margin:10px 16px;color:var(--muted)}
-#find footer{border-top:1px solid var(--line);padding:7px 16px;color:var(--muted);font-size:11px}
-@media(max-width:640px){#set{grid-template:auto 1fr/1fr}.tabs{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border:0;border-bottom:1px solid var(--line)}.tabs button{padding:0 8px;height:28px}.ver{display:none}.body{padding:14px 16px}.row{gap:12px;flex-wrap:wrap}}`;
+#find p{margin:10px 12px;color:var(--muted)}
+#find footer{border-top:1px solid var(--line);padding:8px 18px;color:var(--muted);font-size:11px}
+#hi{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);font:${FONT};color:var(--text);color-scheme:light;animation:fade .2s ease}
+#hi .card{width:min(480px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 30px 24px;box-shadow:0 24px 70px rgba(0,0,0,.4);animation:pop .22s ease}
+#hi h1{font-size:20px;margin-bottom:14px}
+#hi p{margin:0 0 10px}
+#hi ul{margin:0 0 6px;padding-left:18px}
+#hi li{margin:0 0 7px}
+#hi li::marker{color:var(--link)}
+#hi .row{margin:8px -12px 4px}
+#hi .links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.pill{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none}
+.pill:hover{background:var(--raised);text-decoration:none}
+.go{display:block;width:100%;margin-top:18px;padding:11px;border-radius:10px;background:var(--link);color:var(--card);font-weight:600;text-align:center}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0 16px}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--raised)}
+.seg button{padding:5px 12px;border-radius:7px;color:var(--muted)}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.pl{display:flex;gap:16px;align-items:flex-start;max-width:664px;margin-bottom:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;transition:border-color .15s,background-color .15s;animation:rise .2s ease}
+.pl:hover{border-color:var(--muted)}
+.pl.on{background:var(--raised)}
+.pl .meta{flex:1;display:flex;flex-direction:column;gap:3px}
+.pl .n{font-size:14px;font-weight:600}
+.pl .v{color:var(--muted);font-size:12px;margin-left:8px}
+.pl p{margin:4px 0}
+.pl .acts{flex:none;display:flex;align-items:center;min-height:30px}
+.chips{display:flex;gap:6px 12px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.chip{font-size:11px;padding:2px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.sm{font-size:12px}
+.btn{padding:7px 16px;border-radius:8px;background:var(--link);color:var(--card);font-weight:600;white-space:nowrap}
+.btn:hover{opacity:.9}
+.go:hover{opacity:.9}
+.go:focus-visible{outline:0;box-shadow:0 0 0 3px var(--line)}
+@media(max-width:640px){#set{grid-template:auto 1fr/1fr}.tabs{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border:0;border-bottom:1px solid var(--line)}.tabs button{padding:0 10px;height:30px}.ver{display:none}.body{padding:14px 16px}.row{gap:12px;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*,::after{animation:none!important;transition:none!important}}`;
 
-  let root, host, set, edit, look, aim, ined, pbar, state = null, tab = "general", open = false, note = "", sure = "";
+  let pf = "all", pq = "", opened = new Set();
+  let root, host, set, edit, look, aim, ined, pbar, hello, state = null, tab = "general", open = false, note = "", sure = "";
   // the theme you're making
   let draft = null;
 
@@ -182,7 +229,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   function colors() {
     const c = draft?.colors ?? (find(state.theme) ?? state.themes[0]).colors;
-    for (const box of [set, edit, look, ined, pbar].filter(Boolean)) {
+    for (const box of [set, edit, look, ined, pbar, hello].filter(Boolean)) {
       KEYS.forEach((k, i) => box.style.setProperty("--" + k, c[i]));
       box.classList.toggle("dark", dark(c[0]));
     }
@@ -226,12 +273,12 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const site = st.site && [el("h2", {}, w.site), el("div", { className: "row" }, label(w.design, w.design2), btn(w.design, () => design())), el("div", { className: "row" }, el("div", { className: "hint" },
         btn(w.help, () => visit("/help")), btn(w.support, () => visit("/support")), btn(w.logout, logout)))];
       return [head(w.general),
+        lang(w.speak, w.speak2),
         pick(w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
         check("news", w.news, w.news2),
         check("fresh", w.live, w.live2),
-        pick(w.speak, "", state.speak, [["", w.system], ["ru", "русский"], ["en", "english"]], v => send("lang", v)),
         pick(w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
-        slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), site || null];
+        slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), site || null, about(w)];
     },
     music(w) {
       const song = state.song, [artist, track] = song ? [song.artist, song.title] : w.sample;
@@ -279,18 +326,67 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       note && el("small", { role: "status" }, note), mine.length ? [el("h2", {}, w.mine), grid(mine, w.mine), el("h2", {}, w.ready)] : null, grid(rest, w.ready)];
     },
     plugins(w) {
-      const rows = state.plugins.map(p => {
-        const c = el("input", { type: "checkbox", checked: p.on, disabled: p.state === "wait" });
-        c.onchange = () => st.say({ t: "plugin", id: p.id, on: c.checked });
-        const row = el("label", { className: "row" }, label(name(p.name), name(p.about)), c);
-        if (p.state) row.firstChild.append(el("small", { role: "status" }, w[p.state]));
-        else if (p.update) row.insertBefore(btn(w.update, e => {
-          e.preventDefault();
-          st.say({ t: "plugin", id: p.id, on: true });
-        }), c);
-        return row;
+      const all = state.plugins, mine = all.filter(p => p.installed), fresh = all.filter(p => p.update);
+      if (pf === "updates" && !fresh.length) pf = "all";
+      const shown = pf === "mine" ? mine : pf === "updates" ? fresh : all;
+      const seg = el("div", { className: "seg", role: "group" }, [["all", w.fall, all.length], ["mine", w.fmine, mine.length], ["updates", w.fupd, fresh.length]].filter(x => x[0] !== "updates" || x[2]).map(([k, t, n]) => {
+        const b = btn(t + " · " + n, () => {
+          pf = k;
+          draw();
+        }, "");
+        b.setAttribute("aria-pressed", String(pf === k));
+        return b;
+      }));
+      const none = el("p", { className: "quiet", hidden: true }, w.none2);
+      const cards = shown.map(p => {
+        const n = name(p.name), more = name(p.more), tags = p.tags?.[state.lang] ?? p.tags?.en ?? [];
+        const acts = el("div", { className: "acts" });
+        if (p.state === "wait") acts.append(el("small", { role: "status" }, w.wait));
+        else if (!p.installed) acts.append(btn(w.install, () => st.say({ t: "plugin", id: p.id, on: true }), "btn"));
+        else {
+          const c = el("input", { type: "checkbox", checked: p.on, ariaLabel: n });
+          c.onchange = () => st.say({ t: "plugin", id: p.id, on: c.checked });
+          acts.append(c);
+        }
+        const open = opened.has(p.id);
+        const card = el("div", { className: "pl" + (p.on ? " on" : "") },
+          el("div", { className: "meta" },
+            el("div", {}, el("b", { className: "n" }, n), el("span", { className: "v" }, "v" + (p.version ?? "1.0") + (p.author ? " · " + p.author : "") + (p.size ? " · " + Math.max(1, Math.round(p.size / 1024)) + " " + w.kb : ""))),
+            el("div", {}, name(p.about)),
+            open && more && el("p", { className: "quiet" }, more),
+            p.state === "bad" && el("small", { role: "status" }, w.bad),
+            el("div", { className: "chips" }, tags.map(t => el("span", { className: "chip" }, t)),
+              more && btn(open ? w.less : w.more, () => {
+                open ? opened.delete(p.id) : opened.add(p.id);
+                draw();
+              }, "lnk sm"),
+              p.update && btn(w.update, () => st.say({ t: "plugin", id: p.id, on: true }), "lnk sm"),
+              p.installed && btn(sure === p.id ? w.remove2 : w.remove, () => {
+                if (sure !== p.id) {
+                  sure = p.id;
+                  return draw();
+                }
+                sure = "";
+                st.say({ t: "plugin", id: p.id, do: "remove" });
+              }, "quiet sm"))),
+          acts);
+        card.dataset.find = (n + " " + name(p.about) + " " + more + " " + tags.join(" ")).toLowerCase();
+        return card;
       });
-      return [head(w.plugins, el("span", { className: "quiet" }, w.on + " " + state.plugins.filter(p => p.on).length)), rows.length ? rows : w.none];
+      const q = el("input", { type: "search", className: "txt", placeholder: w.findp, value: pq, spellcheck: false, ariaLabel: w.findp });
+      // filter in place, a redraw would yank the field from under your fingers
+      const filter = () => {
+        pq = q.value;
+        const t = pq.trim().toLowerCase();
+        let any = false;
+        for (const c of cards) any = !(c.hidden = !!t && !c.dataset.find.includes(t)) || any;
+        none.hidden = any || !cards.length;
+      };
+      q.oninput = filter;
+      filter();
+      return [head(w.plugins, el("span", { className: "quiet" }, w.count.replace("{n}", mine.length).replace("{m}", all.length)), btn(w.check, () => st.say({ t: "plugin", do: "look" }))),
+        el("small", {}, w.market2, " · ", btn(w.repo, () => away(LINKS.gh + "/tree/main/extras/plugins"), "lnk")),
+        el("div", { className: "bar" }, q, seg), cards.length ? cards : el("p", { className: "quiet" }, w.none), none];
     },
     alerts(w) {
       const off = !state.notify, clock = key => {
@@ -306,6 +402,64 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         state.quiet === "hours" && el("div", { className: "row" }, label(w.hours, w.hours2), clock("from"), "—", clock("to"))];
     },
   };
+
+  const LINKS = { gh: "https://github.com/fucksynth/spaceten-web-desktop", tg: "https://t.me/fucksynths", donate: "https://new.donatepay.ru/donate/fucksynth", bug: "https://t.me/fucksynth" };
+  // these open in your browser, the app hands anything outside the site over to windows
+  const away = url => window.open(url, "_blank", "noopener");
+  const pill = (text, url) => {
+    const a = el("a", { className: "pill", href: url, target: "_blank", rel: "noopener" }, text);
+    a.onclick = e => {
+      e.preventDefault();
+      away(url);
+    };
+    return a;
+  };
+  const lang = (title, about) => pick(title, about, state.speak, [["", words().system], ["ru", "русский"], ["en", "english"]], v => send("lang", v));
+
+  function about(w) {
+    return [el("h2", {}, w.about), el("small", {}, w.about2 + " · " + state.version),
+      el("div", { className: "row" }, el("div", { className: "hint" }, pill(w.gh, LINKS.gh), pill(w.tg, LINKS.tg), pill(w.donate, LINKS.donate))),
+      el("div", { className: "row" }, el("div", { className: "hint" }, btn(w.bug + " t.me/fucksynth", () => away(LINKS.bug)), state.notes && btn(w.whatsnew, () => hi("notes"))))];
+  }
+
+  // ---- the hello window on the very first start, and "what's new" after an update. once each
+  let modal = "", told = { hello: false, notes: false };
+  function hi(kind = modal) {
+    if (!kind || !state) return;
+    const w = words();
+    modal = kind;
+    const card = kind === "hello" ? [el("h1", {}, w.hi), el("p", {}, w.hi1), el("p", {}, w.hi2, " ", btn("t.me/fucksynth", () => away(LINKS.bug), "lnk"), " ", w.hi3),
+      lang(w.hilang), el("div", { className: "links" }, pill(w.gh, LINKS.gh), pill(w.tg, LINKS.tg), pill(w.donate, LINKS.donate)), btn(w.go, () => bye(), "go")]
+      : [el("h1", {}, w.newin.replace("{v}", state.version)), el("ul", {}, (state.notes ?? []).map(n => el("li", {}, n))), btn(w.cool, () => bye(), "go")];
+    hello.replaceChildren(el("div", { className: "card", role: "dialog", ariaModal: "true", ariaLabel: card[0].textContent }, card));
+    hello.hidden = false;
+    document.body.inert = true;
+    colors();
+    if (!hello.contains(root.activeElement)) hello.querySelector(".go").focus({ preventScroll: true });
+  }
+  function bye() {
+    if (!modal) return;
+    const was = modal;
+    modal = "";
+    hello.hidden = true;
+    document.body.inert = open;
+    if (was === "hello") {
+      told.hello = true;
+      st.say({ t: "hello" });
+      // after an update the hello comes first, then what's new. a fresh install has nothing unseen
+      if (state.unseen && state.notes && !told.notes) hi("notes");
+      return;
+    }
+    if (state.unseen) {
+      told.notes = true;
+      st.say({ t: "seen" });
+    }
+  }
+  function greet() {
+    if (!st.site || modal || !hello || pd) return;
+    if (state.hello && !told.hello) hi("hello");
+    else if (state.unseen && state.notes && !told.notes) hi("notes");
+  }
 
   function accounts(w) {
     const list = state.accounts ?? [];
@@ -841,6 +995,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     if (s.draft && !draft && !edit.childElementCount) return make({ id: s.draft.id, name: s.draft.name, colors: KEYS.map(k => s.draft[k]) });
     colors();
     if (open) draw();
+    if (modal) hi();
+    else greet();
   };
   st.open = () => toggle(true);
   st.close = () => {
@@ -866,8 +1022,9 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     aim = el("div", { id: "aim", hidden: true }, el("b"));
     ined = el("div", { id: "ined", role: "dialog", hidden: true });
     pbar = el("div", { id: "pbar", role: "status", hidden: true });
+    hello = el("div", { id: "hi", hidden: true });
     look = el("div", { id: "find", role: "dialog", hidden: true }, el("input", { type: "search", spellcheck: false }), el("div", { className: "res" }), el("footer"));
-    root.append(set, edit, look, aim, ined, pbar);
+    root.append(set, edit, look, aim, ined, pbar, hello);
     const box = look.querySelector("input");
     let wait = 0;
     box.oninput = () => {
@@ -889,7 +1046,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     // typing in here is none of the site's business
     for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, e => {
       if (e.key !== "Escape") return e.stopPropagation();
-      if (t === "keydown") !look.hidden ? seek(false) : !ined.hidden ? close_ined(false) : pd && !pd.closing ? shut() : draft ? done() : toggle(false);
+      if (t === "keydown") modal ? bye() : !look.hidden ? seek(false) : !ined.hidden ? close_ined(false) : pd && !pd.closing ? shut() : draft ? done() : toggle(false);
     });
     if (state) st.state(state);
     st.say({ t: "panel" });

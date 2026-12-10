@@ -2,6 +2,12 @@
 // @name en: no music autoplay
 // @about ru: плееры в чужих профилях молчат, пока сам не нажмёшь
 // @about en: players on other people's profiles stay quiet until you press play
+// @more ru: встроенные плееры в чужих профилях больше не начинают играть сами. нажал play — играет.
+// @more en: embedded players on other people's profiles stop starting by themselves. you press play, it plays.
+// @tags ru: музыка
+// @tags en: music
+// @author: fucksynth
+// @version: 1.0
 const hush = f => {
   let u;
   try { u = new URL(f.src); } catch { return; }

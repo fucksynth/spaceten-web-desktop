@@ -2,6 +2,12 @@
 // @name en: dense chat
 // @about ru: больше сообщений на экране, кнопки видны при наведении
 // @about en: more messages on the screen, buttons show up when you hover
+// @more ru: сжимает отступы между сообщениями, прячет пустые реакции, а кнопки ответа и закрепа показывает только при наведении.
+// @more en: tightens the gaps between messages, hides empty reactions and shows reply and pin buttons only on hover.
+// @tags ru: чат, вид
+// @tags en: chat, look
+// @author: fucksynth
+// @version: 1.0
 spaceten.css(`
 .legacy-messenger .msg-box { margin-top: 2px !important; margin-bottom: 2px !important; }
 .legacy-messenger .bubble { padding: 4px 9px !important; }
