@@ -66,6 +66,8 @@ pub struct Settings {
     pub seen: String,
     /// plugins you installed but turned off. the code stays, it just doesn't run
     pub resting: BTreeMap<String, String>,
+    /// your own hotkeys: action -> combo like "alt+Digit1". "" turns one off, missing means the default
+    pub keys: BTreeMap<String, String>,
     /// there was no settings file, so this is a fresh install and there's nothing "new" to tell
     #[serde(skip)]
     pub first: bool,
@@ -110,6 +112,7 @@ impl Default for Settings {
             hello: false,
             seen: String::new(),
             resting: BTreeMap::new(),
+            keys: BTreeMap::new(),
             first: false,
         }
     }
@@ -189,6 +192,12 @@ impl Settings {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         if self.until > now.saturating_add(2 * 86400) {
             self.until = 0;
+        }
+        // short plain names and combos only, they end up in a script
+        let ok = |x: &str, n: usize| x.len() <= n && x.chars().all(|c| c.is_ascii_alphanumeric() || c == '+');
+        self.keys.retain(|k, v| !k.is_empty() && ok(k, 24) && ok(v, 40));
+        if self.keys.len() > 64 {
+            self.keys.clear();
         }
         if !["", "ru", "en"].contains(&self.lang.as_str()) {
             self.lang.clear();

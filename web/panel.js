@@ -6,7 +6,7 @@
 
   const T = {
     ru: {
-      title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления",
+      title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
       speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
@@ -31,7 +31,7 @@
       look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
-      title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications",
+      title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
       speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
@@ -57,7 +57,15 @@
     },
   };
   const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
-  const TABS = ["general", "music", "themes", "plugins", "alerts"];
+  const TABS = ["general", "music", "themes", "plugins", "alerts", "keys"];
+  // hotkeys: id, what it does, the combo it comes with. yours live in state.keys and win over these
+  const GO = { home: "/home", messages: "/messenger", activity: "/activity", people: "/browse", blog: "/blog", bulletins: "/bulletins", forum: "/forum", layouts: "/layouts", favs: "/favs" };
+  const HOT = [...Object.keys(GO).map((k, i) => [k, "alt+Digit" + (i + 1)]), ["search", "ctrl+KeyK"], ["settings", "ctrl+Comma"], ["design", "ctrl+KeyE"], ["back", "alt+ArrowLeft"], ["forward", "alt+ArrowRight"], ["reload", ""]];
+  const combo = e => (e.ctrlKey ? "ctrl+" : "") + (e.altKey ? "alt+" : "") + (e.shiftKey ? "shift+" : "") + e.code;
+  const pretty = c => c ? c.split("+").map(p => ({ ctrl: "Ctrl", alt: "Alt", shift: "Shift", Comma: ",", Period: ".", Slash: "/", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Backquote: "`", Minus: "-", Equal: "=" })[p] ?? p.replace(/^(Key|Digit|Numpad)/, "")).join(" + ") : "";
+  const bound = () => Object.fromEntries(HOT.map(([id, d]) => [id, state?.keys?.[id] ?? d]));
+  // which one you're setting right now: [id, the button]
+  let grab = null;
   const FONT = `13px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`;
   const CSS = `
 :host{all:initial}
@@ -181,6 +189,9 @@ input[type=time].txt{width:auto}
 .sm{font-size:12px}
 .btn{padding:7px 16px;border-radius:8px;background:var(--link);color:var(--card);font-weight:600;white-space:nowrap}
 .btn:hover{opacity:.9}
+.kb{min-width:92px;padding:6px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-weight:600;text-align:center;white-space:nowrap}
+.kb:hover{border-color:var(--muted)}
+.kb.on{border-color:var(--link);color:var(--link)}
 .go:hover{opacity:.9}
 .go:focus-visible{outline:0;box-shadow:0 0 0 3px var(--line)}
 @media(max-width:640px){#set{grid-template:auto 1fr/1fr}.tabs{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border:0;border-bottom:1px solid var(--line)}.tabs button{padding:0 10px;height:30px}.ver{display:none}.body{padding:14px 16px}.row{gap:12px;flex-wrap:wrap}}
@@ -401,6 +412,20 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         pick(w.quiet, w.quiet2, state.quiet, modes, v => v !== "until" && send("quiet", v)),
         state.quiet === "hours" && el("div", { className: "row" }, label(w.hours, w.hours2), clock("from"), "—", clock("to"))];
     },
+  };
+
+  pages.keys = w => {
+    const now = bound();
+    const row = ([id]) => {
+      const b = btn(pretty(now[id]) || w.nokey, () => {
+        grab = [id, b];
+        b.textContent = w.press;
+        b.classList.add("on");
+      }, "kb");
+      return el("div", { className: "row" }, label(w["k_" + id]), b);
+    };
+    return [head(w.keys, btn(w.reset, () => send("keys", null))), el("small", {}, w.keys2),
+      el("h2", {}, w.ksite), HOT.filter(([id]) => GO[id]).map(row), el("h2", {}, w.kdo), HOT.filter(([id]) => !GO[id]).map(row)];
   };
 
   const LINKS = { gh: "https://github.com/fucksynth/spaceten-web-desktop", tg: "https://t.me/fucksynths", donate: "https://new.donatepay.ru/donate/fucksynth", bug: "https://t.me/fucksynth" };
@@ -1106,14 +1131,51 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     if (state) st.state(state);
     st.say({ t: "panel" });
   }
+  // the hotkeys plugin from before steps aside, these do the same and more
+  Object.defineProperty(window, "__stkeys", { value: true });
   addEventListener("keydown", e => {
+    // setting a combo: the next real key is it
+    if (grab && (!open || tab !== "keys")) grab = null;
+    if (grab) {
+      if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const [id, b] = grab, w = words();
+      if (e.key === "Escape") {
+        grab = null;
+        return draw();
+      }
+      if (e.key === "Backspace" || e.key === "Delete") {
+        grab = null;
+        return send("keys", { id, key: "" });
+      }
+      // a plain letter would fire every time you type it
+      if (!e.ctrlKey && !e.altKey && !/^F\d{1,2}$/.test(e.code)) {
+        b.textContent = w.needmod;
+        return;
+      }
+      const c = combo(e);
+      grab = null;
+      // one combo, one job
+      for (const [other, k] of Object.entries(bound())) if (other !== id && k === c) send("keys", { id: other, key: "" });
+      return send("keys", { id, key: c });
+    }
     if (e.key === "Escape" && pd && !pd.closing && ined?.hidden && !open && !modal && !e.composedPath().includes(host)) return shut();
-    if (!e.ctrlKey || e.altKey || e.shiftKey) return;
-    if (e.code === "Comma") toggle();
-    else if (e.code === "KeyK" && st.site) st.find();
-    else if (e.code === "KeyE" && st.site) pd && !pd.closing ? shut() : design();
-    else if (e.code === "KeyS" && pd && !pd.closing) st.say({ t: "design-save" });
-    else return;
+    if (e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyS" && pd && !pd.closing) {
+      st.say({ t: "design-save" });
+    } else {
+      const c = combo(e), id = Object.entries(bound()).find(([, k]) => k && k === c)?.[0];
+      if (!id) return;
+      if (GO[id]) {
+        if (!st.site) return;
+        visit(GO[id]);
+      } else if (id === "settings") toggle();
+      else if (id === "search" && st.site) st.find();
+      else if (id === "design" && st.site) pd && !pd.closing ? shut() : design();
+      else if (id === "back" || id === "forward") window.__nav?.(id === "back" ? -1 : 1);
+      else if (id === "reload") window.__nav ? __nav(0) : location.reload();
+      else return;
+    }
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);

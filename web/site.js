@@ -37,7 +37,7 @@
   // the scrollbar pops in and everything shifts sideways. so we hold up a picture of the old page and swap it for the new one
   // once it's done loading. a fresh load stays hidden for a moment the same way
   const look = new CSSStyleSheet();
-  look.replaceSync("html{scrollbar-gutter:stable}html[data-spaceten-load] body{visibility:hidden}::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}");
+  look.replaceSync(".notification-list li[data-unread=true]{box-shadow:inset 3px 0 0 #e0435a}.notification-list li[data-unread=true] a b{font-weight:800}.notification-list li[data-unread=false]{opacity:.62}html{scrollbar-gutter:stable}html[data-spaceten-load] body{visibility:hidden}::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}");
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
   const hold = () => document.documentElement.setAttribute("data-spaceten-load", "");
   document.documentElement ? hold() : new MutationObserver((_, o) => document.documentElement && (o.disconnect(), hold())).observe(document, { childList: true });
@@ -152,11 +152,7 @@
     history.go(d);
   }));
   Object.defineProperty(window, "__nav", { value: d => d ? step(d) : location.reload() });
-  addEventListener("keydown", e => {
-    if (!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-    e.preventDefault();
-    step(e.key === "ArrowLeft" ? -1 : 1);
-  }, true);
+  // alt+arrows are hotkeys now, you can change them in settings (panel.js)
   addEventListener("mouseup", e => {
     if (e.button !== 3 && e.button !== 4) return;
     e.preventDefault();
@@ -233,11 +229,101 @@
       e.stopImmediatePropagation();
       close();
     };
+    // save it: the browser engine's own download, lands in your downloads folder
+    const save = document.createElement("button");
+    save.type = "button";
+    save.textContent = window.__sttr === "en" ? "download" : "скачать";
+    save.setAttribute("style", "position:fixed;right:20px;bottom:20px;font:600 13px system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 16px;cursor:pointer");
+    save.addEventListener("click", async e => {
+      e.stopPropagation();
+      save.disabled = true;
+      try {
+        const r = await fetch(u.href, { credentials: "same-origin" });
+        if (!r.ok) throw 0;
+        const blob = await r.blob(), ext = (blob.type.split("/")[1] || "png").replace(/[^a-z0-9]/g, "").replace("jpeg", "jpg") || "png";
+        const a = document.createElement("a"), href = URL.createObjectURL(blob);
+        a.href = href;
+        a.download = "spaceten-" + u.pathname.split("/").pop().slice(0, 8) + "." + ext;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+      } catch {}
+      save.disabled = false;
+    });
+    box.append(save);
     box.addEventListener("click", close);
     addEventListener("keydown", key, true);
     document.body.append(box);
     requestAnimationFrame(() => { box.style.opacity = "1"; });
   };
+
+  // "reply" on themed profiles sends you off to a separate page. here it opens a little box right under the comment instead.
+  // it posts exactly what the site's own reply form would, and only when you hit send
+  const T = (ru, en) => window.__sttr === "en" ? en : ru;
+  addEventListener("click", e => {
+    if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+    const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
+    if (!a || !a.classList.contains("st-classic-button")) return;
+    let q = null;
+    try { q = new URL(a.href).searchParams; } catch {}
+    const res = q?.get("resource"), target = q?.get("target"), parent = q?.get("parent");
+    if (!q || q.get("edit") || !parent || !["people", "entries"].includes(res) || !/^[\w-]{1,64}$/.test(target) || !/^[\w-]{1,64}$/.test(parent)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const home = a.closest(".st-comment-main, article, td:last-child") || a.parentElement;
+    const was = home.querySelector(":scope > .stq-reply");
+    if (was) return was.querySelector("textarea").focus();
+    const f = document.createElement("form"), t = document.createElement("textarea"), go = document.createElement("button"), no = document.createElement("button"), err = document.createElement("span");
+    f.className = "stq-reply";
+    f.setAttribute("style", "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font:13px system-ui,sans-serif");
+    t.maxLength = 2000;
+    t.rows = 3;
+    t.placeholder = T("ответ для ", "reply to ") + (q.get("author") || "");
+    t.setAttribute("style", "flex:1 1 100%;box-sizing:border-box;min-height:64px;resize:vertical;padding:8px;font:inherit;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.4);border-radius:6px");
+    const pill = "font:600 12px system-ui,sans-serif;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(127,127,127,.45);";
+    go.type = "submit";
+    go.textContent = T("ответить", "reply");
+    go.setAttribute("style", pill + "background:#3b82f6;color:#fff;border-color:#3b82f6");
+    no.type = "button";
+    no.textContent = T("отмена", "cancel");
+    no.setAttribute("style", pill + "background:transparent;color:inherit");
+    err.setAttribute("style", "color:#e0435a");
+    no.onclick = () => f.remove();
+    t.addEventListener("keydown", k => {
+      k.stopPropagation();
+      if (k.key === "Escape") f.remove();
+      if (k.key === "Enter" && k.ctrlKey) f.requestSubmit();
+    });
+    f.onsubmit = async k => {
+      k.preventDefault();
+      const body = t.value.trim();
+      if (!body || go.disabled) return;
+      go.disabled = true;
+      err.textContent = "";
+      try {
+        const r = await fetch("/api/v1/" + res + "/" + target + "/comments", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
+          body: JSON.stringify({ body, media: [], parent_id: parent }),
+        });
+        if (!r.ok) {
+          let m = "";
+          try { m = (await r.json()).detail; } catch {}
+          throw Error(typeof m === "string" && m ? m : r.status);
+        }
+        f.remove();
+        dispatchEvent(new Event("spaceten:comment-posted"));
+        fresh(true);
+      } catch (x) {
+        err.textContent = T("не ушло: ", "didn't go through: ") + x.message;
+      }
+      go.disabled = false;
+    };
+    f.append(t, go, no, err);
+    const foot = home.querySelector(":scope > .st-comment-footer");
+    foot ? foot.after(f) : home.append(f);
+    t.focus();
+  }, true);
 
   // the site's own notification categories
   const GROUPS = ["activity", "friends", "relationships"];
@@ -302,6 +388,18 @@
     say({ t: "sent", ok, chat, text: ok ? "" : text });
   };
 
+  // the activity badge goes out once you've been to the activity page, and only lights up again for stuff that came after.
+  // the site itself counts until you click every single one, which nobody does. this stays here, the server isn't told anything
+  let mail = 0;
+  const visitKey = () => "spaceten-desktop:visit:" + me;
+  const visited = () => +localStorage.getItem(visitKey()) || 0;
+  const visit = () => {
+    if (!me || !/^\/activity/.test(location.pathname) || !document.hasFocus()) return;
+    localStorage.setItem(visitKey(), Date.now());
+    count(mail, 0);
+  };
+  addEventListener("focus", () => setTimeout(visit));
+
   // the panel highlights the section you're in
   let place = "";
   const where = () => {
@@ -311,6 +409,7 @@
     if (/^\/(edit_|settings)/.test(place) && live) hello().catch(() => {});
     place = p;
     say({ t: "at", path: p });
+    visit();
   };
   where();
   window.navigation?.addEventListener("currententrychange", () => setTimeout(where));
@@ -350,19 +449,25 @@
     const was = old?.at?.[g] ?? 0;
     const fresh = old ? items.filter(x => !x.read_at && !x.seen_at && Date.parse(x.created_at) > was) : [];
     next.at[g] = Math.max(was, ...items.map(x => Date.parse(x.created_at) || 0));
-    if (!fresh.length || looking(g)) return;
-    if (fresh.length > 3) return say({ t: "many", group: g, n: fresh.length, path: g === "activity" ? "/activity" : "/activity?category=" + g });
+    // for the badge: not opened yet and newer than your last look at the activity page
+    const since = visited();
+    const n = items.filter(x => !x.read_at && Date.parse(x.created_at) > since).length;
+    if (!fresh.length || looking(g)) return n;
+    if (fresh.length > 3) return say({ t: "many", group: g, n: fresh.length, path: g === "activity" ? "/activity" : "/activity?category=" + g }), n;
     for (const x of fresh.reverse()) {
       say({ t: "toast", group: g, tag: x.id, name: x.display_name || "", kind: x.kind, path: x.path, avatar: x.avatar_id ?? "", image: await pic(x.avatar_id) });
     }
+    return n;
   }
 
   // something changed: update the counter, figure out what's new, write it down.
   // notes live in localStorage, so stuff you missed while the app was off still shows up
   async function sync(d) {
     const counts = d.counts ?? await get("/notifications/summary");
-    count(counts.messages | 0, GROUPS.reduce((s, g) => s + (counts[g] | 0), 0));
     me ??= (await get("/auth/me")).id;
+    mail = counts.messages | 0;
+    // nobody ever looked at activity on this account in the app: the site's own number, as before
+    if (!visited()) count(mail, GROUPS.reduce((s, g) => s + (counts[g] | 0), 0));
     if (told === "" || told === "out") hello().catch(() => {});
     const key = "spaceten-desktop:" + me;
     let old = null;
@@ -372,11 +477,14 @@
     if (counts.messages || Object.keys(old?.chats ?? {}).length) {
       keep.push(chats(old, next).catch(() => { next.chats = old?.chats ?? {}; }));
     } else say({ t: "who", list: [], n: 0 });
+    const other = [];
     for (const g of GROUPS) {
-      if (counts[g]) keep.push(news(g, old, next).catch(() => {}));
+      if (counts[g]) other.push(news(g, old, next).catch(() => counts[g] | 0));
       else say({ t: "gone", group: g });
     }
     await Promise.all(keep);
+    const n = (await Promise.all(other)).reduce((s, n) => s + (n | 0), 0);
+    if (visited()) count(mail, n);
     localStorage.setItem(key, JSON.stringify(next));
   }
 

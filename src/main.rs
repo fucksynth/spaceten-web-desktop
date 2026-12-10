@@ -728,7 +728,7 @@ impl App {
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
             "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
-            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "auto": win::auto(), "allowed": toast::allowed(),
+            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
             "hello": !s.hello, "notes": notes(tr!("ru", "en")), "unseen": s.seen != update::VERSION,
             "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
         })
@@ -933,6 +933,19 @@ impl App {
             ("tint", Some(on), _) => s.tint = on,
             ("mood", Some(on), _) => s.mood = on,
             ("slim", Some(on), _) => s.slim = on,
+            ("keys", ..) => match (v["id"].as_str(), v["key"].as_str()) {
+                (Some(id), Some(k)) if id.len() <= 24 && k.len() <= 40 && id.chars().chain(k.chars()).all(|c| c.is_ascii_alphanumeric() || c == '+') && !id.is_empty() => {
+                    if s.keys.len() < 64 || s.keys.contains_key(id) {
+                        s.keys.insert(id.into(), k.into());
+                    }
+                }
+                (Some(id), None) => {
+                    s.keys.remove(id);
+                }
+                // nothing at all: everything back to how it came
+                _ if v.is_null() => s.keys.clear(),
+                _ => return,
+            },
             ("lang", ..) => {
                 s.lang = v.as_str().filter(|l| ["ru", "en"].contains(l)).unwrap_or("").into();
                 win::speak(&s.lang);

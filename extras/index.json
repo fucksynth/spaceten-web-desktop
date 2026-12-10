@@ -1,5 +1,5 @@
 {
- "rev": 1796917110,
+ "rev": 1796918592,
  "format": 1,
  "themes": [
   {
@@ -379,8 +379,8 @@
     "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people"
    },
    "more": {
-    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди. поиск и так на ctrl+k.",
-    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people. search is already on ctrl+k."
+    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди. с 1.0.0 клавиши есть прямо в настройках, там их можно поменять — плагин нужен только старым версиям.",
+    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people. since 1.0.0 the app has hotkeys in settings that you can change, this one is only for older versions."
    },
    "tags": {
     "ru": [
@@ -391,9 +391,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 830,
-   "sha256": "eda5fd3c05a9f930053b1fd82f02e9eeb887916a68f138e7f2b234cf4f35a010"
+   "version": "1.2",
+   "size": 1169,
+   "sha256": "26ce2e6f7097c884c869a8e98819a97c9d54f508396b22bbed11eda5648ef0b6"
   },
   {
    "id": "links",
