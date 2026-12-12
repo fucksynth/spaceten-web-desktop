@@ -7,7 +7,7 @@
 // @tags ru: люди, чтение
 // @tags en: people, reading
 // @author: fucksynth
-// @version: 1.2
+// @version: 1.3
 const ru = () => window.__sttr === "ru";
 let live = true;
 // [{ name, id }]. id is for the few links that point at /blog/user/<id> instead of a name
@@ -164,6 +164,8 @@ col.append(btn);
 row.append(col);
 const contact = () => {
   for (const r of roots()) {
+    // your own profile has edit links: nothing to hide there
+    if (r.querySelector('.st-profile-columns a[href="/edit_status"]')) return null;
     const c = r.querySelector(".st-profile-contact");
     if (c) return c;
   }

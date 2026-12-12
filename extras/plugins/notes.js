@@ -7,7 +7,7 @@
 // @tags ru: люди, удобство
 // @tags en: people, handy
 // @author: fucksynth
-// @version: 1.3
+// @version: 1.4
 // a box like the profile's own ones: the same classes, so the profile's theme paints it too
 const box = document.createElement("div");
 box.className = "contact contact-box stp-notes";
@@ -31,7 +31,12 @@ const who = () => {
 };
 const key = name => "@" + name.toLowerCase();
 // custom profiles live in an open shadow root
-const contact = () => (document.querySelector(".st-layout-boundary")?.shadowRoot ?? document).querySelector(".st-profile-contact")?.closest(".contact-box") ?? null;
+// your own profile has edit links: no note about yourself
+const contact = () => {
+  const r = document.querySelector(".st-layout-boundary")?.shadowRoot ?? document;
+  if (r.querySelector('.st-profile-columns a[href="/edit_status"]')) return null;
+  return r.querySelector(".st-profile-contact")?.closest(".contact-box") ?? null;
+};
 
 let name = null, timer = 0, dead = false, focused = false;
 const save = () => {
