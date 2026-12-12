@@ -1,5 +1,5 @@
 {
- "rev": 1797066782,
+ "rev": 1797095178,
  "format": 1,
  "themes": [
   {
@@ -552,12 +552,12 @@
     "en": "username in the corner"
    },
    "about": {
-    "ru": "рядом с именем на профиле — ник, типа @claude22. ткнул — скопировалось",
-    "en": "the username right next to the name on a profile, like @claude22. click it and it's copied"
+    "ru": "рядом с именем на профиле — ник, типа @claude22. ткнул — скопировалась ссылка на профиль",
+    "en": "the username right next to the name on a profile, like @claude22. click it and the profile link is copied"
    },
    "more": {
-    "ru": "на профиле рядом с именем появляется @ник, в оформлении самого профиля. имя часто не совпадает с ником, а тут он всегда виден. клик копирует @ник, чтобы упомянуть или скинуть кому-то.",
-    "en": "a profile shows @username right next to the name, dressed like the rest of the profile. names often don't match usernames, this way it's always there. a click copies @name so you can mention them or send it to someone."
+    "ru": "на профиле рядом с именем появляется @ник, в оформлении самого профиля. имя часто не совпадает с ником, а тут он всегда виден. клик копирует ссылку на профиль, чтобы скинуть кому-то.",
+    "en": "a profile shows @username right next to the name, dressed like the rest of the profile. names often don't match usernames, this way it's always there. a click copies the profile link so you can send it to someone."
    },
    "tags": {
     "ru": [
@@ -570,9 +570,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 3467,
-   "sha256": "84a46f046cef3afbbf45836bbe0aa1b36843ba3c9ab5aeaf929fe74c0da83e8b"
+   "version": "1.3",
+   "size": 3623,
+   "sha256": "7f3cbe4804d22c178812a4a06f7a0f64e4a50228173ce261fdf2bd6a477a7084"
   },
   {
    "id": "hotkeys",

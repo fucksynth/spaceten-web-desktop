@@ -1,13 +1,13 @@
 // @name ru: ник в углу
 // @name en: username in the corner
-// @about ru: рядом с именем на профиле — ник, типа @claude22. ткнул — скопировалось
-// @about en: the username right next to the name on a profile, like @claude22. click it and it's copied
-// @more ru: на профиле рядом с именем появляется @ник, в оформлении самого профиля. имя часто не совпадает с ником, а тут он всегда виден. клик копирует @ник, чтобы упомянуть или скинуть кому-то.
-// @more en: a profile shows @username right next to the name, dressed like the rest of the profile. names often don't match usernames, this way it's always there. a click copies @name so you can mention them or send it to someone.
+// @about ru: рядом с именем на профиле — ник, типа @claude22. ткнул — скопировалась ссылка на профиль
+// @about en: the username right next to the name on a profile, like @claude22. click it and the profile link is copied
+// @more ru: на профиле рядом с именем появляется @ник, в оформлении самого профиля. имя часто не совпадает с ником, а тут он всегда виден. клик копирует ссылку на профиль, чтобы скинуть кому-то.
+// @more en: a profile shows @username right next to the name, dressed like the rest of the profile. names often don't match usernames, this way it's always there. a click copies the profile link so you can send it to someone.
 // @tags ru: люди, удобство
 // @tags en: people, handy
 // @author: fucksynth
-// @version: 1.2
+// @version: 1.3
 // sits right in the name heading, takes its font and color, just smaller and quieter
 const tag = document.createElement("span");
 tag.className = "stp-handle";
@@ -40,9 +40,9 @@ const paint = () => {
     done = false;
     clearTimeout(back);
   }
-  const t = done ? (window.__sttr === "ru" ? "скопировано" : "copied") : "@" + n;
+  const t = done ? (window.__sttr === "ru" ? "ссылка скопирована" : "link copied") : "@" + n;
   if (tag.textContent !== t) tag.textContent = t;
-  const tip = window.__sttr === "ru" ? "скопировать" : "copy";
+  const tip = window.__sttr === "ru" ? "скопировать ссылку на профиль" : "copy the profile link";
   if (tag.title !== tip) tag.title = tip;
   if (tag.parentNode !== h) h.append(tag);
 };
@@ -52,7 +52,7 @@ tag.addEventListener("click", async e => {
   e.stopPropagation();
   if (!name || dead) return;
   try {
-    await navigator.clipboard.writeText("@" + name);
+    await navigator.clipboard.writeText(location.origin + "/profile/" + encodeURIComponent(name));
     done = true;
   } catch {}
   if (dead) return;
