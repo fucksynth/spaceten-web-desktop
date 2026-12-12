@@ -1,0 +1,17 @@
+{
+  "order": 20,
+  "name": {
+    "ru": "мята",
+    "en": "mint"
+  },
+  "author": "fucksynth",
+  "dark": false,
+  "bg": "#f4faf7",
+  "card": "#ffffff",
+  "raised": "#e6f3ec",
+  "line": "#cfe3d8",
+  "text": "#16302a",
+  "muted": "#5b7a70",
+  "accent": "#1f9d74",
+  "link": "#13795a"
+}

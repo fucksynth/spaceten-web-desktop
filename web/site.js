@@ -275,20 +275,19 @@
     const was = home.querySelector(":scope > .stq-reply");
     if (was) return was.querySelector("textarea").focus();
     const f = document.createElement("form"), t = document.createElement("textarea"), go = document.createElement("button"), no = document.createElement("button"), err = document.createElement("span");
-    f.className = "stq-reply";
-    f.setAttribute("style", "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font:13px system-ui,sans-serif");
+    // the site's own reply form, same classes, so the profile's theme dresses it like the rest
+    f.className = "stq-reply st-form st-reply-form";
     t.maxLength = 2000;
     t.rows = 3;
     t.placeholder = T("ответ для ", "reply to ") + (q.get("author") || "");
-    t.setAttribute("style", "flex:1 1 100%;box-sizing:border-box;min-height:64px;resize:vertical;padding:8px;font:inherit;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.4);border-radius:6px");
-    const pill = "font:600 12px system-ui,sans-serif;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(127,127,127,.45);";
+    t.style.width = "100%";
+    t.style.boxSizing = "border-box";
     go.type = "submit";
-    go.textContent = T("ответить", "reply");
-    go.setAttribute("style", pill + "background:#3b82f6;color:#fff;border-color:#3b82f6");
+    go.className = "st-classic-button";
+    go.textContent = T("Ответить", "Post Reply");
     no.type = "button";
-    no.textContent = T("отмена", "cancel");
-    no.setAttribute("style", pill + "background:transparent;color:inherit");
-    err.setAttribute("style", "color:#e0435a");
+    no.className = "st-classic-button";
+    no.textContent = T("Отмена", "Cancel");
     no.onclick = () => f.remove();
     t.addEventListener("keydown", k => {
       k.stopPropagation();
@@ -321,7 +320,11 @@
       }
       go.disabled = false;
     };
-    f.append(t, go, no, err);
+    const acts = document.createElement("div");
+    acts.className = "st-actions";
+    acts.append(go, no, err);
+    err.style.color = "#e0435a";
+    f.append(t, acts);
     const foot = home.querySelector(":scope > .st-comment-footer");
     foot ? foot.after(f) : home.append(f);
     t.focus();
@@ -361,6 +364,8 @@
     me = null;
     if (told !== "out") say({ t: "me" });
     if (told !== "out") say({ t: "who", list: [], n: 0 });
+    if (told !== "out") say({ t: "online", list: [], n: 0 });
+    online = "";
     told = "out";
   };
   async function hello() {
@@ -402,6 +407,120 @@
     count(mail, 0);
   };
   addEventListener("focus", () => setTimeout(visit));
+
+  // friends who are online right now, for the row in the panel. one small request a minute, and only while you're logged in
+  let online = "";
+  async function friends() {
+    if (!live || !me || window.__st?.friends === false) return;
+    const list = (await get("/people/" + me + "/friends")).filter(p => p.online);
+    const s = JSON.stringify(list.map(p => p.id));
+    if (s === online) return;
+    online = s;
+    const faces = await Promise.all(list.slice(0, 5).map(async p => ({ name: p.display_name || p.username || "?", path: "/profile/" + encodeURIComponent(p.username), image: await pic(p.avatar_id) })));
+    say({ t: "online", list: faces, n: list.length });
+  }
+  setInterval(() => friends().catch(() => {}), 60000);
+  if (window.__st) window.__st.friendsNow = () => { online = ""; friends().catch(() => {}); };
+
+  // follow someone: their new blog entries, bulletins and forum topics come as notifications.
+  // the list lives here, per account. we only read the site's public lists, nothing gets written
+  const KINDS = { blog: "/blog/", bulletin: "/bulletin/", forum: "/forum/topic/" };
+  const followKey = () => "spaceten-desktop:follow:" + me;
+  const following = () => {
+    try { return JSON.parse(localStorage.getItem(followKey())) || []; } catch { return []; }
+  };
+  const keep = list => localStorage.setItem(followKey(), JSON.stringify(list.slice(0, 30)));
+  let watching = false;
+  async function watch() {
+    if (!live || !me || watching) return;
+    watching = true;
+    try {
+      for (const f of following()) {
+        for (const [kind, at] of Object.entries(KINDS)) {
+          let items = [];
+          try { items = await get("/entries?" + new URLSearchParams({ kind, compact: "true", author: f.id, page: 1 })); } catch { continue; }
+          if (!Array.isArray(items)) continue;
+          // it could have been unfollowed while we were busy
+          const list = following(), x = list.find(y => y.id === f.id);
+          if (!x) break;
+          x.seen ??= {};
+          const was = x.seen[kind];
+          const newest = Math.max(was || 0, ...items.map(i => Date.parse(i.created_at) || 0));
+          // the first look only takes notes, old stuff isn't news
+          const fresh = was === undefined ? [] : items.filter(i => Date.parse(i.created_at) > was).slice(0, 3);
+          x.seen[kind] = newest;
+          keep(list);
+          for (const i of fresh.reverse()) {
+            say({ t: "toast", group: "follow", tag: String(i.id), name: i.display_name || i.username || f.name, kind: "follow." + kind, title: (i.title || i.preview || "").slice(0, 120), path: at + i.id, avatar: i.avatar_id ?? "", image: await pic(i.avatar_id) });
+          }
+        }
+      }
+    } finally {
+      watching = false;
+    }
+  }
+  setTimeout(() => watch().catch(() => {}), 20000);
+  setInterval(() => watch().catch(() => {}), 300000);
+  if (window.__st) Object.assign(window.__st, {
+    following: () => me ? following().map(f => ({ id: f.id, name: f.name })) : [],
+    unfollow: id => { keep(following().filter(f => f.id !== id)); bell(); },
+    watchNow: () => watch().catch(() => {}),
+  });
+
+  // the link on someone's profile: one more line in their own "contacting" box, with the site's own icon, so it looks like it was always there
+  const T2 = (ru, en) => window.__sttr === "en" ? en : ru;
+  let them = null;
+  const contact = () => (document.querySelector(".st-layout-boundary")?.shadowRoot ?? document).querySelector(".st-profile-contact");
+  const bell = () => {
+    const box = contact();
+    let row = box?.querySelector(":scope > .stq-follow");
+    if (!them || !box) return row?.remove();
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "f-row stq-follow";
+      const col = document.createElement("div"), a = document.createElement("a"), icon = document.createElement("img");
+      col.className = "f-col";
+      icon.className = "icon";
+      icon.alt = "";
+      icon.src = "/public/icons/bell.png";
+      a.href = "#";
+      a.append(icon, document.createElement("span"));
+      a.addEventListener("click", e => {
+        e.preventDefault();
+        if (!them) return;
+        const list = following(), on = list.some(f => f.id === them.id);
+        keep(on ? list.filter(f => f.id !== them.id) : [{ id: them.id, name: them.username }, ...list]);
+        bell();
+        // a fresh follow takes its first notes right away
+        if (!on) watch().catch(() => {});
+      });
+      col.append(a);
+      row.append(col);
+      box.append(row);
+    }
+    const on = following().some(f => f.id === them.id), a = row.querySelector("a");
+    const text = on ? T2("Слежу за записями ✓", "Following posts ✓") : T2("Следить за записями", "Follow posts");
+    if (a.lastChild.textContent !== text) a.lastChild.textContent = text;
+    a.title = T2("новые записи в блоге, бюллетени и темы на форуме придут уведомлением", "new blog entries, bulletins and forum topics come as notifications");
+  };
+  let asked = "";
+  async function profile() {
+    const m = /^\/profile\/([^/?#]+)\/?$/.exec(location.pathname);
+    const name = m ? decodeURIComponent(m[1]) : "";
+    if (name === asked) return bell();
+    asked = name;
+    them = null;
+    bell();
+    if (!name || !live) return;
+    try {
+      me ??= (await get("/auth/me")).id;
+      const p = await get("/people/" + encodeURIComponent(name));
+      if (asked !== name || !p?.id || p.id === me) return;
+      them = { id: p.id, username: p.username || name };
+    } catch {}
+    bell();
+  }
+  setInterval(() => profile().catch(() => {}), 700);
 
   // the panel highlights the section you're in
   let place = "";
@@ -474,6 +593,7 @@
     // nobody ever looked at activity on this account in the app: the site's own number, as before
     if (!visited()) count(mail, GROUPS.reduce((s, g) => s + (counts[g] | 0), 0));
     if (told === "" || told === "out") hello().catch(() => {});
+    if (!online) friends().catch(() => {});
     const key = "spaceten-desktop:" + me;
     let old = null;
     try { old = JSON.parse(localStorage.getItem(key)); } catch {}

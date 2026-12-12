@@ -2,6 +2,8 @@
 //! `--hidden` starts straight in the tray, `spaceten-web-desktop:/path` opens a page (that's how clicking a notification works)
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
+// the settings state is one big json!, the macro needs more room than it gets by default
+#![recursion_limit = "256"]
 
 /// a string in whatever language the system speaks
 macro_rules! tr {
@@ -350,6 +352,9 @@ struct Tab {
     mood: String,
     who: Vec<side::Person>,
     chats: u64,
+    /// friends online: a few faces and the full count
+    online: Vec<side::Person>,
+    online_n: u64,
     at: String,
     /// somewhere to go back or forward to
     back: bool,
@@ -361,7 +366,7 @@ impl Tab {
         let mut ctx = WebContext::new(Some(engine_dir(id)));
         let view = webview(&mut ctx, w, bg, rest(w, side_width(w, set)), id)?;
         let _ = view.zoom(set.zoom);
-        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), who: vec![], chats: 0, at: String::new(), back: false, forth: false })
+        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false })
     }
 }
 
@@ -621,6 +626,7 @@ impl App {
             (d.me, d.mood, d.who, d.chats, d.at, d.messages, d.other) = (tab.me.clone(), tab.mood.clone(), tab.who.clone(), tab.chats, tab.at.clone(), tab.messages, tab.other);
             d.next = next;
             (d.back, d.forth) = (tab.back, tab.forth);
+            (d.online, d.online_n) = if s.friends { (tab.online.clone(), tab.online_n) } else { (vec![], 0) };
         });
     }
 
@@ -708,7 +714,7 @@ impl App {
         let list = |k: &str| self.index[k].as_array().cloned().unwrap_or_default();
         let colors = |t: &Value| extras::COLORS.map(|c| t[c].clone());
         let mut themes = vec![json!({"id": "day", "name": {"ru": "день", "en": "day"}, "colors": DAY})];
-        themes.extend(list("themes").iter().chain(&self.set.mine).map(|t| json!({"id": t["id"], "name": t["name"], "colors": colors(t)})));
+        themes.extend(list("themes").iter().chain(&self.set.mine).map(|t| json!({"id": t["id"], "name": t["name"], "colors": colors(t), "author": t["author"].as_str().map(|a| a.chars().take(40).collect::<String>())})));
         let plugins: Vec<Value> = list("plugins").iter().map(|p| {
             let id = p["id"].as_str().unwrap_or("");
             let mine = self.set.plugins.get(id);
@@ -728,14 +734,14 @@ impl App {
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
             "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
-            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
+            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "friends": s.friends, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
             "hello": !s.hello, "notes": notes(tr!("ru", "en")), "unseen": s.seen != update::VERSION,
             "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
         })
     }
 
     fn boot(&self) -> String {
-        format!("{};window.__stv&&__stv({},{});window.__st&&(__st.keepup={},__st.theme({}),__st.state({}))", speak(), self.set.volume, self.set.sounds, self.set.fresh, self.theme().unwrap_or(&Value::Null), self.state())
+        format!("{};window.__stv&&__stv({},{});window.__st&&(__st.keepup={},__st.friends={},__st.theme({}),__st.state({}))", speak(), self.set.volume, self.set.sounds, self.set.fresh, self.set.friends, self.theme().unwrap_or(&Value::Null), self.state())
     }
 
     fn plugin(&self, id: &str, sha: &str) -> Option<String> {
@@ -933,6 +939,7 @@ impl App {
             ("tint", Some(on), _) => s.tint = on,
             ("mood", Some(on), _) => s.mood = on,
             ("slim", Some(on), _) => s.slim = on,
+            ("friends", Some(on), _) => s.friends = on,
             ("keys", ..) => match (v["id"].as_str(), v["key"].as_str()) {
                 (Some(id), Some(k)) if id.len() <= 24 && k.len() <= 40 && id.chars().chain(k.chars()).all(|c| c.is_ascii_alphanumeric() || c == '+') && !id.is_empty() => {
                     if s.keys.len() < 64 || s.keys.contains_key(id) {
@@ -992,6 +999,10 @@ impl App {
         }
         if key == "lang" {
             self.all(&speak());
+        }
+        if key == "friends" {
+            self.all(&format!("window.__st&&(__st.friends={});window.__st?.friendsNow?.()", self.set.friends));
+            self.show();
         }
         if key == "fresh" {
             self.all(&format!("window.__st&&(__st.keepup={})", self.set.fresh));
@@ -1298,7 +1309,7 @@ impl App {
         let here = k == self.cur;
         let kind = v["t"].as_str().unwrap_or("").to_string();
         // the accounts in the background only get to say what's new
-        if !here && !["counts", "gone", "toast", "many", "me", "who", "sent", "pulled"].contains(&kind.as_str()) {
+        if !here && !["counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled"].contains(&kind.as_str()) {
             return;
         }
         v["acct"] = json!(acct);
@@ -1389,6 +1400,12 @@ impl App {
                 // the panel only ever shows two faces, no need to decode a hundred pictures
                 t.who = v["list"].as_array().into_iter().flatten().filter_map(|p| Some(person(p, p["name"].as_str()?))).take(2).collect();
                 t.chats = v["n"].as_u64().unwrap_or(0);
+                self.show();
+            }
+            Some("online") => {
+                let t = &mut self.tabs[k];
+                t.online = v["list"].as_array().into_iter().flatten().filter_map(|p| Some(person(p, p["name"].as_str()?))).take(5).collect();
+                t.online_n = v["n"].as_u64().unwrap_or(t.online.len() as u64).max(t.online.len() as u64);
                 self.show();
             }
             Some("panel") => {

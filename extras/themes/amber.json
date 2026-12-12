@@ -1,0 +1,17 @@
+{
+  "order": 25,
+  "name": {
+    "ru": "янтарный терминал",
+    "en": "amber terminal"
+  },
+  "author": "fucksynth",
+  "dark": true,
+  "bg": "#120d05",
+  "card": "#1a1308",
+  "raised": "#241a0b",
+  "line": "#3d2c12",
+  "text": "#ffcf7a",
+  "muted": "#b88a3e",
+  "accent": "#ff9f1a",
+  "link": "#ffb84d"
+}

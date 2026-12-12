@@ -68,6 +68,8 @@ pub struct Settings {
     pub resting: BTreeMap<String, String>,
     /// your own hotkeys: action -> combo like "alt+Digit1". "" turns one off, missing means the default
     pub keys: BTreeMap<String, String>,
+    /// the friends online row in the panel
+    pub friends: bool,
     /// there was no settings file, so this is a fresh install and there's nothing "new" to tell
     #[serde(skip)]
     pub first: bool,
@@ -113,6 +115,7 @@ impl Default for Settings {
             seen: String::new(),
             resting: BTreeMap::new(),
             keys: BTreeMap::new(),
+            friends: true,
             first: false,
         }
     }

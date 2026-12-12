@@ -1,0 +1,17 @@
+{
+  "order": 24,
+  "name": {
+    "ru": "океан",
+    "en": "ocean"
+  },
+  "author": "fucksynth",
+  "dark": true,
+  "bg": "#0c1a24",
+  "card": "#11222f",
+  "raised": "#18303f",
+  "line": "#24465a",
+  "text": "#e1eef5",
+  "muted": "#8fb0c2",
+  "accent": "#1fa3c9",
+  "link": "#6fd0ee"
+}

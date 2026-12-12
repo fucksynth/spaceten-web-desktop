@@ -181,7 +181,21 @@ pub fn show(v: &Value, set: &Settings) {
         (crate::NAME.to_string(), body, "many")
     } else {
         let name = if s("name").is_empty() { crate::NAME } else { s("name") };
-        (name.to_string(), if msg { words(v, set) } else { deed(s("kind")) }, s("tag"))
+        let body = if msg {
+            words(v, set)
+        } else if let Some(k) = s("kind").strip_prefix("follow.") {
+            // someone you follow posted something
+            let what = match k {
+                "blog" => tr!("новая запись в блоге", "new blog entry"),
+                "bulletin" => tr!("новый бюллетень", "new bulletin"),
+                _ => tr!("новая тема на форуме", "new forum topic"),
+            };
+            let title: String = s("title").chars().filter(|c| !c.is_control()).take(120).collect();
+            if title.trim().is_empty() { what.into() } else { format!("{what}: {}", title.trim()) }
+        } else {
+            deed(s("kind"))
+        };
+        (name.to_string(), body, s("tag"))
     };
     if !clean(tag) {
         return;

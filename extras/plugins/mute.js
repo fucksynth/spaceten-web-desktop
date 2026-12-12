@@ -2,12 +2,12 @@
 // @name en: mute people
 // @about ru: прячет комменты, бюллетени и записи тех, кого не хочешь читать
 // @about en: hides comments, bulletins and posts from people you'd rather not read
-// @more ru: на странице профиля внизу слева кнопка «скрыть его комменты». после неё его комменты, ответы, бюллетени, темы на форуме и записи в блогах сворачиваются в тонкую строку «скрытый комментарий · показать», так что ничего не пропадает молча. если он ответил в чужой ветке, прячется только его ответ. чаты не трогает. список лежит только на этом компьютере, сам человек ничего не узнает.
-// @more en: a profile page gets a "hide their comments" button in the bottom left corner. after that their comments, replies, bulletins, forum topics and blog posts fold into a thin "hidden comment · show" line, so nothing vanishes quietly. if they replied in someone else's thread, only their reply is hidden. chats are left alone. the list stays on this computer only, the person never finds out.
+// @more ru: в блоке «связаться» на профиле появляется строка «скрыть комменты». после неё его комменты, ответы, бюллетени, темы на форуме и записи в блогах сворачиваются в тонкую строку «скрытый комментарий · показать», так что ничего не пропадает молча. если он ответил в чужой ветке, прячется только его ответ. чаты не трогает. список лежит только на этом компьютере, сам человек ничего не узнает.
+// @more en: a profile gets a "hide their comments" line in its "contacting" box. after that their comments, replies, bulletins, forum topics and blog posts fold into a thin "hidden comment · show" line, so nothing vanishes quietly. if they replied in someone else's thread, only their reply is hidden. chats are left alone. the list stays on this computer only, the person never finds out.
 // @tags ru: люди, чтение
 // @tags en: people, reading
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 const ru = () => window.__sttr === "ru";
 let live = true;
 // [{ name, id }]. id is for the few links that point at /blog/user/<id> instead of a name
@@ -146,14 +146,25 @@ spaceten.each(".st-layout-boundary", host => {
   wait();
 });
 
-// the button on a profile page
-const btn = document.createElement("button");
-btn.type = "button";
-btn.className = "stp-mute-btn";
-spaceten.css(`
-.stp-mute-btn { all: unset; position: fixed; left: 16px; bottom: 16px; z-index: 2147483000; box-sizing: border-box; padding: 6px 11px; font: 13px/1.3 system-ui, sans-serif; color: #f2f2f2; background: rgba(28, 28, 32, .88); border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); backdrop-filter: blur(6px); cursor: pointer; opacity: .8; }
-.stp-mute-btn:hover, .stp-mute-btn:focus-visible { opacity: 1; }
-.stp-mute-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 1px; }`);
+// one more line in the profile's own "contacting" box, with the site's comment icon
+const row = document.createElement("div");
+row.className = "f-row stp-mute-row";
+const col = document.createElement("div"), btn = document.createElement("a"), icon = document.createElement("img"), words = document.createElement("span");
+col.className = "f-col";
+icon.className = "icon";
+icon.alt = "";
+icon.src = "/public/icons/comment.png";
+btn.href = "#";
+btn.append(icon, words);
+col.append(btn);
+row.append(col);
+const contact = () => {
+  for (const r of roots()) {
+    const c = r.querySelector(".st-profile-contact");
+    if (c) return c;
+  }
+  return null;
+};
 const who = () => {
   const m = /^\/profile\/([^/]+)\/?$/.exec(location.pathname);
   return m ? low(m[1]) : null;
@@ -175,10 +186,11 @@ const save = () => {
 };
 const label = name => {
   const on = names.has(name);
-  const t = ru() ? (on ? "показать его комменты" : "скрыть его комменты") : (on ? "show their comments" : "hide their comments");
-  if (btn.textContent !== t) btn.textContent = t;
+  const t = ru() ? (on ? "Показать комменты" : "Скрыть комменты") : (on ? "Show their comments" : "Hide their comments");
+  if (words.textContent !== t) words.textContent = t;
 };
-btn.addEventListener("click", () => {
+btn.addEventListener("click", e => {
+  e.preventDefault();
   const name = who();
   if (!name) return;
   if (names.has(name)) people = people.filter(p => p.name !== name);
@@ -188,9 +200,10 @@ btn.addEventListener("click", () => {
 });
 const tick = () => {
   const name = who();
-  if (!name || !document.body) return btn.remove();
+  const box = name && contact();
+  if (!box) return row.remove();
   label(name);
-  if (!btn.isConnected) document.body.append(btn);
+  if (row.parentNode !== box) box.append(row);
   // muted before the page had loaded its links? fill the id in now
   const p = people.find(x => x.name === name);
   if (p && !p.id) {
@@ -212,5 +225,5 @@ spaceten.undo(() => {
   mo.disconnect();
   cancelAnimationFrame(queued);
   [...hidden.keys()].forEach(show);
-  btn.remove();
+  row.remove();
 });

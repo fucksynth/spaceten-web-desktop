@@ -1,0 +1,17 @@
+{
+  "order": 27,
+  "name": {
+    "ru": "лес",
+    "en": "forest"
+  },
+  "author": "fucksynth",
+  "dark": true,
+  "bg": "#101712",
+  "card": "#162019",
+  "raised": "#1d2a21",
+  "line": "#2d4033",
+  "text": "#e3eee5",
+  "muted": "#93a898",
+  "accent": "#4caf6a",
+  "link": "#8fd6a0"
+}

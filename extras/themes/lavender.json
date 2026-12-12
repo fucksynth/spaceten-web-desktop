@@ -1,0 +1,17 @@
+{
+  "order": 22,
+  "name": {
+    "ru": "лаванда",
+    "en": "lavender"
+  },
+  "author": "fucksynth",
+  "dark": false,
+  "bg": "#f5f3fb",
+  "card": "#ffffff",
+  "raised": "#ebe7f7",
+  "line": "#d6d0ec",
+  "text": "#2a2540",
+  "muted": "#6e6890",
+  "accent": "#7a5cd6",
+  "link": "#5b3fb8"
+}

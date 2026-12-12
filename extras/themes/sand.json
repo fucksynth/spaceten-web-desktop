@@ -1,0 +1,17 @@
+{
+  "order": 21,
+  "name": {
+    "ru": "песок",
+    "en": "sand"
+  },
+  "author": "fucksynth",
+  "dark": false,
+  "bg": "#f6f1e7",
+  "card": "#fffbf3",
+  "raised": "#efe6d4",
+  "line": "#dccfb6",
+  "text": "#3a2f20",
+  "muted": "#7d6d55",
+  "accent": "#c27a2c",
+  "link": "#9a5a14"
+}

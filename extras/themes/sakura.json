@@ -1,0 +1,17 @@
+{
+  "order": 26,
+  "name": {
+    "ru": "сакура ночью",
+    "en": "sakura night"
+  },
+  "author": "fucksynth",
+  "dark": true,
+  "bg": "#1c1219",
+  "card": "#241821",
+  "raised": "#2f1f2b",
+  "line": "#46303f",
+  "text": "#f6e4ee",
+  "muted": "#b897a9",
+  "accent": "#e86aa6",
+  "link": "#ff9cc9"
+}

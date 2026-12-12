@@ -1,0 +1,17 @@
+{
+  "order": 23,
+  "name": {
+    "ru": "графит",
+    "en": "graphite"
+  },
+  "author": "fucksynth",
+  "dark": true,
+  "bg": "#1a1b1e",
+  "card": "#222327",
+  "raised": "#2b2d32",
+  "line": "#3c3f46",
+  "text": "#e6e6e6",
+  "muted": "#9b9ea5",
+  "accent": "#a0a4ad",
+  "link": "#c9ccd3"
+}

@@ -45,6 +45,8 @@ pub enum Item {
     Back,
     Forth,
     Again,
+    /// a friend who's online, by place in the row
+    Friend(usize),
 }
 
 /// what the app should do about it
@@ -152,11 +154,14 @@ pub struct Data {
     /// is there a page to go back to, or forward
     pub back: bool,
     pub forth: bool,
+    /// friends online: a few faces and how many there are in all
+    pub online: Vec<Person>,
+    pub online_n: u64,
 }
 
 impl Default for Data {
     fn default() -> Self {
-        Data { colors: [[0.0; 3]; 8], news: true, tint: true, more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None, back: false, forth: false }
+        Data { colors: [[0.0; 3]; 8], news: true, tint: true, more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None, back: false, forth: false, online: vec![], online_n: 0 }
     }
 }
 
@@ -533,6 +538,8 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let colors @ [low, edge, _] = shade(d, f);
     let me = if wide { 52.0 } else { 96.0 };
     let deck = if !playing { 0.0 } else if wide { 114.0 } else { 88.0 };
+    // friends online sit right above the player
+    let row = if d.online.is_empty() { 0.0 } else if wide { 62.0 } else { 44.0 };
     let top = h - me - deck;
 
     // who wrote
@@ -584,7 +591,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     pen.fill(r(0.0, y, w, 1.0), line);
 
     // sections. they scroll if the window is tiny
-    let (from, room) = (y + 1.0, (top - y - 1.0).max(0.0));
+    let (from, room) = (y + 1.0, (top - row - y - 1.0).max(0.0));
     let shown = if d.more { NAV.len() } else { MAIN };
     let tall = 8.0 + (shown + 1) as f32 * 36.0;
     f.scroll = f.scroll.clamp(0.0, (tall - room).max(0.0));
@@ -624,6 +631,38 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         y += 36.0;
     }
     unsafe { pen.t.PopAxisAlignedClip() };
+
+    // friends online
+    if row > 0.0 {
+        let y = top - row;
+        pen.fill(r(0.0, y, w, 1.0), line);
+        let names: Vec<&str> = d.online.iter().map(|p| p.name.as_str()).collect();
+        let all = format!("{}: {}", tr!("друзья в сети", "friends online"), d.online_n);
+        if wide {
+            pen.text(&all, r(16.0, y + 7.0, w - 32.0, 16.0), 2, muted, LEFT);
+            let fit = (((w - 32.0) / 32.0) as usize).min(d.online.len());
+            for (i, p) in d.online.iter().take(fit).enumerate() {
+                let b = r(16.0 + i as f32 * 32.0, y + 28.0, 26.0, 26.0);
+                let k = f.hot(Item::Friend(i));
+                if k > 0.0 {
+                    pen.fill(r(b.left - 2.0, b.top - 2.0, 30.0, 30.0), mix(bg, card, k));
+                }
+                pen.pic(p.pic.as_ref(), FACE, b, raised, muted);
+                pen.spot(b, Item::Friend(i), p.name.clone());
+            }
+            let more = d.online_n.saturating_sub(fit as u64);
+            if more > 0 {
+                pen.text(&format!("+{more}"), r(16.0 + fit as f32 * 32.0, y + 28.0, 40.0, 26.0), 2, muted, LEFT);
+            }
+        } else {
+            let b = r((w - 26.0) / 2.0, y + 9.0, 26.0, 26.0);
+            pen.pic(d.online[0].pic.as_ref(), FACE, b, raised, muted);
+            if d.online_n > 1 {
+                pen.text(&d.online_n.min(99).to_string(), r(b.right - 6.0, y + 2.0, 20.0, 14.0), 2, link, CENTER);
+            }
+            pen.spot(r(0.0, y, w, row), Item::Friend(0), format!("{all}\n{}", names.join(", ")));
+        }
+    }
 
     // the player
     pen.fill(r(0.0, top, w, deck + me), low);
@@ -824,6 +863,7 @@ impl Side {
             Item::Back => Act::Back,
             Item::Forth => Act::Forth,
             Item::Again => Act::Again,
+            Item::Friend(i) => Act::Go(self.data.online.get(i).map_or("/friends".into(), |p| p.path.clone())),
             Item::Cover | Item::Seek => return None,
         })
     }

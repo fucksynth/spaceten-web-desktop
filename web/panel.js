@@ -6,7 +6,7 @@
 
   const T = {
     ru: {
-      title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
+      title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "кнопка «следить за записями» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль и нажми кнопку справа сверху", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
       speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
@@ -31,7 +31,7 @@
       look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
-      title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
+      title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "the \"follow posts\" button on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and hit the button in the top right", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
       speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
@@ -115,6 +115,7 @@ input[type=time].txt{width:auto}
 .hint{display:flex;gap:14px;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;margin-top:8px}
 .th{display:block;width:100%;padding:0}
+.th .n small{display:block;color:var(--muted);font-size:11px;font-weight:400}
 .pv{display:grid;grid-template-columns:30% 1fr;height:84px;border:1px solid var(--line);border-radius:10px;overflow:hidden;outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s,transform .15s,border-color .15s}
 .th:hover .pv{border-color:var(--muted);transform:translateY(-2px)}
 .th[aria-checked=true] .pv{outline-color:var(--link)}
@@ -287,6 +288,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         lang(w.speak, w.speak2),
         pick(w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
         check("news", w.news, w.news2),
+        check("friends", w.friends, w.friends2),
         check("fresh", w.live, w.live2),
         pick(w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
         slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), site || null, about(w)];
@@ -316,10 +318,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         const left = el("i", {}, line(4, 100), line(5, 100), line(5, 100), line(5, 100)), right = el("i", {}, line(6, 100), line(4, 100), line(4, 80), line(7, 45));
         left.style.background = c[0];
         right.style.background = c[1];
-        const b = el("button", { type: "button", className: "th", role: "radio", ariaChecked: String(t.id === state.theme) }, el("span", { className: "pv" }, left, right), el("span", { className: "n" }, name(t.name)));
+        const b = el("button", { type: "button", className: "th", role: "radio", ariaChecked: String(t.id === state.theme) }, el("span", { className: "pv" }, left, right), el("span", { className: "n" }, name(t.name), t.author && el("small", {}, (state.lang === "ru" ? "автор: " : "by ") + t.author)));
         b.onclick = () => send("theme", t.id);
         if (!t.id.startsWith("my-")) return b;
-        return el("div", {}, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] })), btn(sure === t.id ? w.sure : w.drop, () => {
+        return el("div", {}, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] })), btn(w.share, () => share(t)), btn(sure === t.id ? w.sure : w.drop, () => {
           if (sure !== t.id) {
             sure = t.id;
             return draw();
@@ -334,7 +336,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const grid = (l, title) => el("div", { className: "grid", role: "radiogroup", ariaLabel: title }, l.map(card));
       return [head(w.themes, btn(w.create, () => make({ id: fresh(), name: w.my, colors: [...(find(state.theme) ?? rest[0]).colors] })),
         btn(w.paste, async () => take(await navigator.clipboard.readText().catch(() => ""))), btn(w.file, () => file.click()), file),
-      note && el("small", { role: "status" }, note), mine.length ? [el("h2", {}, w.mine), grid(mine, w.mine), el("h2", {}, w.ready)] : null, grid(rest, w.ready)];
+      el("small", {}, w.thmarket), note && el("small", { role: "status" }, note), mine.length ? [el("h2", {}, w.mine), grid(mine, w.mine), el("h2", {}, w.ready)] : null, grid(rest, w.ready)];
     },
     plugins(w) {
       const all = state.plugins, mine = all.filter(p => p.installed), fresh = all.filter(p => p.update);
@@ -410,7 +412,14 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const modes = [["off", w.off], state.quiet === "until" && ["until", w.until + " " + time(state.until)], ["hour", w.hour], ["morning", w.morning], ["hours", w.hours]].filter(Boolean);
       return [head(w.alerts), blocked || null, check("notify", w.notify), check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
         pick(w.quiet, w.quiet2, state.quiet, modes, v => v !== "until" && send("quiet", v)),
-        state.quiet === "hours" && el("div", { className: "row" }, label(w.hours, w.hours2), clock("from"), "—", clock("to"))];
+        state.quiet === "hours" && el("div", { className: "row" }, label(w.hours, w.hours2), clock("from"), "—", clock("to")),
+        st.site && [el("h2", {}, w.follow), el("small", {}, w.follow2), (() => {
+          const list = st.following?.() ?? [];
+          return list.length ? list.map(f => el("div", { className: "row" }, label("@" + f.name), btn(w.unfollow, () => {
+            st.unfollow(f.id);
+            draw();
+          }))) : el("div", { className: "row" }, el("small", {}, w.nofollow));
+        })()]];
     },
   };
 
@@ -433,6 +442,14 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     return [head(w.keys, btn(w.reset, () => send("keys", null))), el("small", {}, w.keys2),
       el("h2", {}, w.ksite), HOT.filter(([id]) => GO[id]).map(row), el("h2", {}, w.kdo), HOT.filter(([id]) => !GO[id]).map(row)];
   };
+
+  // your theme for everyone: a prefilled issue on github with its colors. you look at it there and press the button yourself
+  function share(t) {
+    const keys = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
+    const code = JSON.stringify({ name: { ru: name(t.name), en: name(t.name) }, dark: dark(t.colors[0]), ...Object.fromEntries(keys.map((k, i) => [k, t.colors[i]])) }, null, 2);
+    const q = new URLSearchParams({ title: "тема / theme: " + name(t.name), body: "```json\n" + code + "\n```" });
+    away(LINKS.gh + "/issues/new?" + q);
+  }
 
   const LINKS = { gh: "https://github.com/fucksynth/spaceten-web-desktop", tg: "https://t.me/fucksynths", donate: "https://new.donatepay.ru/donate/fucksynth", bug: "https://t.me/fucksynth" };
   // these open in your browser, the app hands anything outside the site over to windows

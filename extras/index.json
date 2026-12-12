@@ -1,5 +1,5 @@
 {
- "rev": 1796920595,
+ "rev": 1797062881,
  "format": 1,
  "themes": [
   {
@@ -16,7 +16,8 @@
    "text": "#e3e4e6",
    "muted": "#9a9da3",
    "accent": "#3b78e7",
-   "link": "#8ab4ff"
+   "link": "#8ab4ff",
+   "author": "fucksynth"
   },
   {
    "id": "oled",
@@ -32,7 +33,8 @@
    "text": "#e6e6e6",
    "muted": "#8e8e93",
    "accent": "#2f6fed",
-   "link": "#7fb0ff"
+   "link": "#7fb0ff",
+   "author": "fucksynth"
   },
   {
    "id": "dark-blue",
@@ -48,7 +50,8 @@
    "text": "#dfe7f3",
    "muted": "#8fa0bb",
    "accent": "#2f7cf6",
-   "link": "#86b8ff"
+   "link": "#86b8ff",
+   "author": "fucksynth"
   },
   {
    "id": "dark-red",
@@ -64,7 +67,8 @@
    "text": "#f1e4e4",
    "muted": "#b39394",
    "accent": "#c8283a",
-   "link": "#ff9a9f"
+   "link": "#ff9a9f",
+   "author": "fucksynth"
   },
   {
    "id": "dark-green",
@@ -80,7 +84,8 @@
    "text": "#e0eee6",
    "muted": "#8fae9e",
    "accent": "#1f9d63",
-   "link": "#7fdcae"
+   "link": "#7fdcae",
+   "author": "fucksynth"
   },
   {
    "id": "dark-purple",
@@ -96,7 +101,8 @@
    "text": "#e9e3f3",
    "muted": "#a395bb",
    "accent": "#7c4ddb",
-   "link": "#c0a3ff"
+   "link": "#c0a3ff",
+   "author": "fucksynth"
   },
   {
    "id": "paper",
@@ -112,7 +118,8 @@
    "text": "#3a3226",
    "muted": "#7b6f59",
    "accent": "#8a5a2b",
-   "link": "#7a4517"
+   "link": "#7a4517",
+   "author": "fucksynth"
   },
   {
    "id": "ice",
@@ -128,7 +135,8 @@
    "text": "#17252e",
    "muted": "#526773",
    "accent": "#1f6f94",
-   "link": "#14607f"
+   "link": "#14607f",
+   "author": "fucksynth"
   },
   {
    "id": "rose",
@@ -144,7 +152,8 @@
    "text": "#38202a",
    "muted": "#7c5965",
    "accent": "#b03a64",
-   "link": "#9c2c55"
+   "link": "#9c2c55",
+   "author": "fucksynth"
   },
   {
    "id": "coffee",
@@ -160,7 +169,8 @@
    "text": "#eee4dc",
    "muted": "#b09f92",
    "accent": "#9a6036",
-   "link": "#e5b28a"
+   "link": "#e5b28a",
+   "author": "fucksynth"
   },
   {
    "id": "terminal",
@@ -176,7 +186,8 @@
    "text": "#b6efb6",
    "muted": "#6fa66f",
    "accent": "#1c7a36",
-   "link": "#6dff8e"
+   "link": "#6dff8e",
+   "author": "fucksynth"
   },
   {
    "id": "contrast",
@@ -192,7 +203,144 @@
    "text": "#ffffff",
    "muted": "#d0d0d0",
    "accent": "#0a57ff",
-   "link": "#ffe45c"
+   "link": "#ffe45c",
+   "author": "fucksynth"
+  },
+  {
+   "id": "mint",
+   "name": {
+    "ru": "мята",
+    "en": "mint"
+   },
+   "author": "fucksynth",
+   "dark": false,
+   "bg": "#f4faf7",
+   "card": "#ffffff",
+   "raised": "#e6f3ec",
+   "line": "#cfe3d8",
+   "text": "#16302a",
+   "muted": "#5b7a70",
+   "accent": "#1f9d74",
+   "link": "#13795a"
+  },
+  {
+   "id": "sand",
+   "name": {
+    "ru": "песок",
+    "en": "sand"
+   },
+   "author": "fucksynth",
+   "dark": false,
+   "bg": "#f6f1e7",
+   "card": "#fffbf3",
+   "raised": "#efe6d4",
+   "line": "#dccfb6",
+   "text": "#3a2f20",
+   "muted": "#7d6d55",
+   "accent": "#c27a2c",
+   "link": "#9a5a14"
+  },
+  {
+   "id": "lavender",
+   "name": {
+    "ru": "лаванда",
+    "en": "lavender"
+   },
+   "author": "fucksynth",
+   "dark": false,
+   "bg": "#f5f3fb",
+   "card": "#ffffff",
+   "raised": "#ebe7f7",
+   "line": "#d6d0ec",
+   "text": "#2a2540",
+   "muted": "#6e6890",
+   "accent": "#7a5cd6",
+   "link": "#5b3fb8"
+  },
+  {
+   "id": "graphite",
+   "name": {
+    "ru": "графит",
+    "en": "graphite"
+   },
+   "author": "fucksynth",
+   "dark": true,
+   "bg": "#1a1b1e",
+   "card": "#222327",
+   "raised": "#2b2d32",
+   "line": "#3c3f46",
+   "text": "#e6e6e6",
+   "muted": "#9b9ea5",
+   "accent": "#a0a4ad",
+   "link": "#c9ccd3"
+  },
+  {
+   "id": "ocean",
+   "name": {
+    "ru": "океан",
+    "en": "ocean"
+   },
+   "author": "fucksynth",
+   "dark": true,
+   "bg": "#0c1a24",
+   "card": "#11222f",
+   "raised": "#18303f",
+   "line": "#24465a",
+   "text": "#e1eef5",
+   "muted": "#8fb0c2",
+   "accent": "#1fa3c9",
+   "link": "#6fd0ee"
+  },
+  {
+   "id": "amber",
+   "name": {
+    "ru": "янтарный терминал",
+    "en": "amber terminal"
+   },
+   "author": "fucksynth",
+   "dark": true,
+   "bg": "#120d05",
+   "card": "#1a1308",
+   "raised": "#241a0b",
+   "line": "#3d2c12",
+   "text": "#ffcf7a",
+   "muted": "#b88a3e",
+   "accent": "#ff9f1a",
+   "link": "#ffb84d"
+  },
+  {
+   "id": "sakura",
+   "name": {
+    "ru": "сакура ночью",
+    "en": "sakura night"
+   },
+   "author": "fucksynth",
+   "dark": true,
+   "bg": "#1c1219",
+   "card": "#241821",
+   "raised": "#2f1f2b",
+   "line": "#46303f",
+   "text": "#f6e4ee",
+   "muted": "#b897a9",
+   "accent": "#e86aa6",
+   "link": "#ff9cc9"
+  },
+  {
+   "id": "forest",
+   "name": {
+    "ru": "лес",
+    "en": "forest"
+   },
+   "author": "fucksynth",
+   "dark": true,
+   "bg": "#101712",
+   "card": "#162019",
+   "raised": "#1d2a21",
+   "line": "#2d4033",
+   "text": "#e3eee5",
+   "muted": "#93a898",
+   "accent": "#4caf6a",
+   "link": "#8fd6a0"
   }
  ],
  "plugins": [
@@ -224,6 +372,35 @@
    "version": "1.1",
    "size": 1024,
    "sha256": "9814177c3dddd3d81373dce764f08dc214d19364ff11454c453fb989c879bf59"
+  },
+  {
+   "id": "bookmarks",
+   "name": {
+    "ru": "закладки",
+    "en": "bookmarks"
+   },
+   "about": {
+    "ru": "☆ у комментов, записей и тем. нажал — сохранилось, список потом на странице избранного",
+    "en": "a ☆ on comments, posts and topics. click it to save, the list is on your favorites page"
+   },
+   "more": {
+    "ru": "у коммента рядом с «ответить», у записи в блоге, бюллетеня или темы на форуме рядом с автором есть ☆. клик — и оно в закладках (★). на странице избранного (favs) внизу появляется раздел «закладки»: свежие сверху, есть поиск, клик ведёт прямо к нужному месту, × убирает. до 500 штук. всё лежит только на этом компьютере.",
+    "en": "a comment has a ☆ next to \"reply\", a blog post, bulletin or forum topic has one next to the author. click it and it's bookmarked (★). your favorites page (favs) gets a \"bookmarks\" section at the bottom: newest on top, with search, a click takes you right to the spot, × removes it. up to 500 of them. everything stays on this computer only."
+   },
+   "tags": {
+    "ru": [
+     "чтение",
+     "удобство"
+    ],
+    "en": [
+     "reading",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 14219,
+   "sha256": "72f149bfab1c9d783ac2b801751255cf2673d76b3385d01a6302e8cb5831fa1a"
   },
   {
    "id": "clean",
@@ -375,12 +552,12 @@
     "en": "username in the corner"
    },
    "about": {
-    "ru": "на чужом профиле слева сверху маленькое окошко с ником, типа @claude22. ткнул — скопировалось",
-    "en": "a small box with the username in the top left of a profile, like @claude22. click it and it's copied"
+    "ru": "рядом с именем на профиле — ник, типа @claude22. ткнул — скопировалось",
+    "en": "the username right next to the name on a profile, like @claude22. click it and it's copied"
    },
    "more": {
-    "ru": "на странице профиля слева сверху висит окошко с юзернеймом человека: @ник. на профилях с темой ник часто не видно вообще, а тут он всегда есть. клик копирует @ник, чтобы упомянуть или скинуть кому-то.",
-    "en": "a profile page gets a small box in the top left with the person's username: @name. themed profiles often hide it completely, this one is always there. a click copies @name so you can mention them or send it to someone."
+    "ru": "на профиле рядом с именем появляется @ник, в оформлении самого профиля. имя часто не совпадает с ником, а тут он всегда виден. клик копирует @ник, чтобы упомянуть или скинуть кому-то.",
+    "en": "a profile shows @username right next to the name, dressed like the rest of the profile. names often don't match usernames, this way it's always there. a click copies @name so you can mention them or send it to someone."
    },
    "tags": {
     "ru": [
@@ -393,9 +570,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 3417,
-   "sha256": "e3fc2485d2f12fb228a586a7c55aee0c3287208b70e1e4d943477968c8f8c686"
+   "version": "1.1",
+   "size": 2792,
+   "sha256": "613361e22e0e815056b768c1a2744f6c2dc1746864507cb74b235d03d89d28ad"
   },
   {
    "id": "hotkeys",
@@ -452,18 +629,18 @@
    "sha256": "90ad3e870eb9f6203cdca19a93f81584eecc7c92bf8e3d99cce70be501f07319"
   },
   {
-   "id": "mute",
+   "id": "mentions",
    "name": {
-    "ru": "скрыть людей",
-    "en": "mute people"
+    "ru": "подсветка упоминаний",
+    "en": "mention highlight"
    },
    "about": {
-    "ru": "прячет комменты, бюллетени и записи тех, кого не хочешь читать",
-    "en": "hides comments, bulletins and posts from people you'd rather not read"
+    "ru": "где тебя упомянули, твой ник подсвечен жёлтым, сразу видно",
+    "en": "wherever someone mentions you, your username lights up in yellow so you spot it right away"
    },
    "more": {
-    "ru": "на странице профиля внизу слева кнопка «скрыть его комменты». после неё его комменты, ответы, бюллетени, темы на форуме и записи в блогах сворачиваются в тонкую строку «скрытый комментарий · показать», так что ничего не пропадает молча. если он ответил в чужой ветке, прячется только его ответ. чаты не трогает. список лежит только на этом компьютере, сам человек ничего не узнает.",
-    "en": "a profile page gets a \"hide their comments\" button in the bottom left corner. after that their comments, replies, bulletins, forum topics and blog posts fold into a thin \"hidden comment · show\" line, so nothing vanishes quietly. if they replied in someone else's thread, only their reply is hidden. chats are left alone. the list stays on this computer only, the person never finds out."
+    "ru": "в комментах, записях, чатах и блоках профиля твой ник — с @ или просто словом, без разницы большие буквы или маленькие — подсвечивается мягким жёлтым. работает и на светлых, и на тёмных темах. сайт спрашивается только один раз, чтобы узнать твой ник, дальше всё помнит само.",
+    "en": "in comments, posts, chats and profile blurbs your username, with @ or as a plain word, any case, gets a soft yellow highlight. works on light and dark themes alike. the site is only asked once to find out your username, after that it's remembered."
    },
    "tags": {
     "ru": [
@@ -477,8 +654,37 @@
    },
    "author": "fucksynth",
    "version": "1.0",
-   "size": 9371,
-   "sha256": "ac89900f32210fcc989dbff7285a778eb6b3e422d2d6109fa338571290a8dd07"
+   "size": 6056,
+   "sha256": "95f5663d001cee30d5d45b1c7252f2a8579fdeecd3bf3337d48a89f9322dda8e"
+  },
+  {
+   "id": "mute",
+   "name": {
+    "ru": "скрыть людей",
+    "en": "mute people"
+   },
+   "about": {
+    "ru": "прячет комменты, бюллетени и записи тех, кого не хочешь читать",
+    "en": "hides comments, bulletins and posts from people you'd rather not read"
+   },
+   "more": {
+    "ru": "в блоке «связаться» на профиле появляется строка «скрыть комменты». после неё его комменты, ответы, бюллетени, темы на форуме и записи в блогах сворачиваются в тонкую строку «скрытый комментарий · показать», так что ничего не пропадает молча. если он ответил в чужой ветке, прячется только его ответ. чаты не трогает. список лежит только на этом компьютере, сам человек ничего не узнает.",
+    "en": "a profile gets a \"hide their comments\" line in its \"contacting\" box. after that their comments, replies, bulletins, forum topics and blog posts fold into a thin \"hidden comment · show\" line, so nothing vanishes quietly. if they replied in someone else's thread, only their reply is hidden. chats are left alone. the list stays on this computer only, the person never finds out."
+   },
+   "tags": {
+    "ru": [
+     "люди",
+     "чтение"
+    ],
+    "en": [
+     "people",
+     "reading"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.1",
+   "size": 9343,
+   "sha256": "ed3c6042fd8102f7e5240d2b70cba1c01444d1f0b9ca2757d1fead3014269576"
   },
   {
    "id": "notes",
@@ -487,12 +693,12 @@
     "en": "notes on people"
    },
    "about": {
-    "ru": "своя заметка в углу профиля: кто это, откуда знаешь, о чём говорили",
-    "en": "your own note in the corner of a profile: who that is, how you know them, what you talked about"
+    "ru": "своя заметка прямо на профиле: кто это, откуда знаешь, о чём говорили",
+    "en": "your own note right on a profile: who that is, how you know them, what you talked about"
    },
    "more": {
-    "ru": "на странице профиля в правом нижнем углу есть маленькая карточка с заметкой об этом человеке. пишешь, и оно сохраняется само. если заметка есть, рядом с именем карандаш. заметки лежат только на этом компьютере и никуда не уходят.",
-    "en": "a small card in the bottom right corner of a profile page holds your note about that person. type and it saves by itself. a pencil next to the name means there's a note. notes stay on this computer only and never go anywhere."
+    "ru": "на странице профиля под блоком «связаться» появляется блок «заметка» в оформлении самого профиля. пишешь, и оно сохраняется само. заметки лежат только на этом компьютере и никуда не уходят.",
+    "en": "a profile page gets a \"note\" box under its \"contacting\" box, dressed like the rest of the profile. type and it saves by itself. notes stay on this computer only and never go anywhere."
    },
    "tags": {
     "ru": [
@@ -505,9 +711,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 5606,
-   "sha256": "e1e7f646a6cfb31285fc28d1a98bc4d373f94275bb501cf00f7d2b70e3f8d3d5"
+   "version": "1.1",
+   "size": 3767,
+   "sha256": "f01d4f98bd28ffdfb7690a695ad195cb22345d61e3b1c906981aafc0a2815f5d"
   },
   {
    "id": "pictures",
@@ -620,6 +826,35 @@
    "version": "1.1",
    "size": 3532,
    "sha256": "d455bc6f9edc12864f785f9a60a2c862b9047eca09b0327b566f957c22b5bfcc"
+  },
+  {
+   "id": "time",
+   "name": {
+    "ru": "точное время",
+    "en": "exact time"
+   },
+   "about": {
+    "ru": "наводишь на «3 часа назад» — видишь точную дату и время",
+    "en": "hover over \"3 hours ago\" and see the exact date and time"
+   },
+   "more": {
+    "ru": "всё, где сайт пишет время словами («5 минут назад», «2 дня назад», «осталось 3 часа»), подчёркнуто пунктиром, а в подсказке точная дата и время по твоим часам, типа «11 декабря 2026, 14:05». у обычных дат с часами тоже появляется такая подсказка. ничего никуда не отправляет, берёт то, что сайт уже загрузил.",
+    "en": "everywhere the site writes time in words (\"5 minutes ago\", \"2 days ago\", \"expires in 3 hours\") gets a dotted underline, and the tooltip shows the exact date and time in your timezone, like \"December 11, 2026, 2:05 PM\". plain timestamps get the same tooltip too. nothing gets sent anywhere, it uses what the site already loaded."
+   },
+   "tags": {
+    "ru": [
+     "чтение",
+     "удобство"
+    ],
+    "en": [
+     "reading",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 10941,
+   "sha256": "780e6a80eaa18202362d8ccb80a4e55b1234900f8119ffd25a218ff13666701d"
   },
   {
    "id": "top",
