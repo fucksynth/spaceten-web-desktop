@@ -1,4 +1,18 @@
 {
+ "1.0.2": {
+  "ru": [
+   "двойной клик по сообщению в чате — ответ на него",
+   "«добавить комментарий» у профиля, блога, бюллетеня и лейаута открывает поле прямо на странице, без перехода",
+   "ответ в теме форума тоже пишется прямо в теме",
+   "«добавить комментарий» на профилях теперь по-русски"
+  ],
+  "en": [
+   "double click a chat message to reply to it",
+   "\"add comment\" on profiles, blogs, bulletins and layouts opens a box right on the page, no page switch",
+   "forum replies are written right in the topic too",
+   "\"add comment\" on profiles is translated now"
+  ]
+ },
  "1.0.1": {
   "ru": [
    "друзья в сети — строкой в панели над плеером, тык по лицу открывает профиль. выключается в настройках",
