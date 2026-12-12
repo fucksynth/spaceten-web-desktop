@@ -265,40 +265,73 @@
     requestAnimationFrame(() => { box.style.opacity = "1"; });
   };
 
-  // "reply" on themed profiles sends you off to a separate page. here it opens a little box right under the comment instead.
-  // it posts exactly what the site's own reply form would, and only when you hit send
+  // a few site links send you off to a separate page just to type a comment: "reply" under a comment on themed profiles,
+  // "add comment" under comments and "post forum reply" in a topic. here they open a little box right where you are.
+  // it posts exactly what the site's own form would, and only when you hit send
   const T = (ru, en) => window.__sttr === "en" ? en : ru;
-  // the site's reply link, or null. the page-transition click above asks too, so it leaves these alone
+  const ID = /^[\w-]{1,64}$/;
+  // what such a link would do, or null. the page-transition click above asks too, so it leaves these alone
   function replyOf(a) {
-    if (!a || !a.classList.contains("st-classic-button") || a.origin !== location.origin) return null;
-    let q = null;
-    try { q = new URL(a.href).searchParams; } catch {}
-    const res = q?.get("resource"), target = q?.get("target"), parent = q?.get("parent");
-    if (!q || q.get("edit") || !parent || !["people", "entries"].includes(res) || !/^[\w-]{1,64}$/.test(target) || !/^[\w-]{1,64}$/.test(parent)) return null;
-    return { q, res, target, parent };
+    if (!a?.href || a.origin !== location.origin) return null;
+    let u = null;
+    try { u = new URL(a.href); } catch { return null; }
+    const q = u.searchParams;
+    if (a.classList.contains("st-classic-button") && q.get("parent")) {
+      const res = q.get("resource"), target = q.get("target"), parent = q.get("parent");
+      if (q.get("edit") || !["people", "entries"].includes(res) || !ID.test(target) || !ID.test(parent)) return null;
+      const home = a.closest(".st-comment-main, article, td:last-child") || a.parentElement;
+      return { res, target, parent, who: q.get("author") || "", home, after: home.querySelector(":scope > .st-comment-footer") };
+    }
+    // "add comment" under a profile's, entry's or layout's comments
+    // the native box has a button, profiles a plain link next to "view all" that goes to the same page
+    const add = (a.classList.contains("st-classic-button") && a.closest(".st-native-comment-actions")) ||
+      (a.parentElement?.classList.contains("st-profile-comment-nav") && /^(add comment|добавить комментарий)$/i.test(a.textContent.trim()) && a.parentElement);
+    let m = add && /^\/(profile|blog|bulletin|layouts)\/([^/]+)\/comments\/?$/.exec(u.pathname);
+    if (m && !u.search) {
+      let key = m[2];
+      try { key = decodeURIComponent(key); } catch { return null; }
+      if (!/^[\w.-]{1,64}$/.test(key)) return null;
+      return { res: m[1] === "profile" ? "people" : "entries", target: key, parent: null, who: "", home: add.parentElement, after: add };
+    }
+    // "post forum reply" in a topic
+    m = /^\/forum\/reply\/([\w-]{1,64})\/?$/.exec(u.pathname);
+    const head = m && a.closest(".legacy-replies-heading");
+    if (head && !u.search) return { res: "entries", target: m[1], parent: null, forum: true, who: "", home: head.parentElement, after: head };
+    return null;
+  }
+  // a profile link names the person, the api wants their id
+  const ids = new Map();
+  async function idOf(name) {
+    if (ID.test(name) && name.length >= 32) return name;
+    if (!ids.has(name)) {
+      const r = await fetch("/api/v1/people/" + encodeURIComponent(name), { credentials: "same-origin" });
+      const id = r.ok ? (await r.json())?.id : null;
+      if (typeof id !== "string" || !ID.test(id)) throw Error(r.status || "?");
+      ids.set(name, id);
+    }
+    return ids.get(name);
   }
   addEventListener("click", e => {
     if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
     const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
     const r0 = replyOf(a);
-    if (!r0) return;
-    const { q, res, target, parent } = r0;
+    if (!r0 || !r0.home) return;
+    const { res, parent, who, home, after } = r0;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const home = a.closest(".st-comment-main, article, td:last-child") || a.parentElement;
     const was = home.querySelector(":scope > .stq-reply");
     if (was) return was.querySelector("textarea").focus();
     const f = document.createElement("form"), t = document.createElement("textarea"), go = document.createElement("button"), no = document.createElement("button"), err = document.createElement("span");
     // the site's own reply form, same classes, so the profile's theme dresses it like the rest
     f.className = "stq-reply st-form st-reply-form";
-    t.maxLength = 2000;
-    t.rows = 3;
-    t.placeholder = T("ответ для ", "reply to ") + (q.get("author") || "");
+    t.maxLength = 10000;
+    t.rows = parent ? 3 : 4;
+    t.placeholder = parent ? T("ответ для ", "reply to ") + who : r0.forum ? T("твой ответ в теме", "your reply") : T("твой комментарий", "your comment");
     t.style.width = "100%";
     t.style.boxSizing = "border-box";
     go.type = "submit";
     go.className = "st-classic-button";
-    go.textContent = T("Ответить", "Post Reply");
+    go.textContent = parent || r0.forum ? T("Ответить", "Post Reply") : T("Добавить комментарий", "Add Comment");
     no.type = "button";
     no.className = "st-classic-button";
     no.textContent = T("Отмена", "Cancel");
@@ -315,11 +348,13 @@
       go.disabled = true;
       err.textContent = "";
       try {
+        const target = res === "people" ? await idOf(r0.target) : r0.target;
+        // the forum sends just the text, everything else the full form
         const r = await fetch("/api/v1/" + res + "/" + target + "/comments", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
-          body: JSON.stringify({ body, media: [], parent_id: parent }),
+          body: JSON.stringify(r0.forum ? { body } : { body, media: [], parent_id: parent }),
         });
         if (!r.ok) {
           let m = "";
@@ -339,9 +374,22 @@
     acts.append(go, no, err);
     err.style.color = "#e0435a";
     f.append(t, acts);
-    const foot = home.querySelector(":scope > .st-comment-footer");
-    foot ? foot.after(f) : home.append(f);
+    after && after.parentNode === home ? after.after(f) : home.append(f);
     t.focus();
+  }, true);
+
+  // double click a chat message to reply to it, same as its little reply arrow
+  addEventListener("dblclick", e => {
+    if (e.button !== 0) return;
+    const path = e.composedPath();
+    const box = path.find(n => n instanceof Element && n.matches(".legacy-messenger .msg-box"));
+    if (!box) return;
+    // links, pictures, buttons and reactions keep their own double click
+    if (path.some(n => n instanceof Element && n !== box && box.contains(n) && n.matches("a,button,img,video,audio,iframe,input,textarea,.msg-reactions,[contenteditable]"))) return;
+    const btn = box.querySelector(".msg-action-btn:not([aria-haspopup])");
+    if (!btn || btn.disabled) return;
+    getSelection()?.removeAllRanges();
+    btn.click();
   }, true);
 
   // the site's own notification categories

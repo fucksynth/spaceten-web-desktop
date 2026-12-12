@@ -1028,7 +1028,7 @@
   const LINK_OK = new Set([
     "Back to", "Forward to Friend", "View Your Profile", "View your profile", "View Profile", "Visit Profile",
     "View Full Profile", "Back to Profile", "[view all]", "view more", "[view more]",
-    "View all", "Comments", "Profile", "Edit Profile", "Edit Your Profile"
+    "View all", "Comments", "Profile", "Edit Profile", "Edit Your Profile", "Add Comment"
   ].concat(Object.keys(POSS)));
 
   const num = (s) => parseInt(String(s).replace(/[^\d]/g, ""), 10) || 0;
