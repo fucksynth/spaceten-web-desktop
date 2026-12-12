@@ -46,11 +46,31 @@
   let flying = 0;
   const POKE = "/api/v1/staff/edit-windows";
   const fetch0 = window.fetch;
+  // pictures put into a blog post's text with our button. they get attached to the post when it's saved,
+  // an unattached picture is only visible to you
+  const inlined = new Set();
+  async function withPics(path, o) {
+    let d;
+    try { d = JSON.parse(o.body); } catch { return o; }
+    if (typeof d?.body !== "string" || (path === "/api/v1/entries" && d.kind !== "blog")) return o;
+    const refs = [...d.body.matchAll(/\/api\/v1\/media\/([0-9a-f-]{36})/g)].map(m => m[1]).filter(id => inlined.has(id));
+    if (!refs.length) return o;
+    let media = Array.isArray(d.media) ? d.media : [];
+    // an edit without a media list keeps the old one, so ask what's attached now
+    if (!Array.isArray(d.media) && path !== "/api/v1/entries") {
+      try { media = (await fetch0.call(window, path, { credentials: "same-origin" }).then(r => r.json())).media || []; } catch {}
+    }
+    d.media = [...new Set([...media, ...refs])];
+    return { ...o, body: JSON.stringify(d) };
+  }
   window.fetch = function (u, o) {
     let path = String(u?.url ?? u);
     if (path.startsWith(location.origin)) path = path.slice(location.origin.length);
     // our own nudge, see fresh(). it never leaves the page
     if (path === POKE && o?.method === "NUDGE") return Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } }));
+    // once over: the second pass carries a mark, so it goes straight out
+    if (inlined.size && !o?.__stpics && /^\/api\/v1\/entries(\/[\w-]{1,64})?$/.test(path) && /^(post|patch)$/i.test(o?.method || "") && typeof o?.body === "string")
+      return withPics(path, o).then(o2 => window.fetch(u, { ...o2, __stpics: 1 }));
     // always window: native fetch throws "illegal invocation" if someone calls it off another object
     const p = fetch0.apply(window, arguments);
     if (path.startsWith("/api/v1/") && !path.startsWith("/api/v1/media/")) {
@@ -453,6 +473,91 @@
     after && after.parentNode === home ? after.after(f) : home.append(f);
     t.focus();
   }, true);
+
+  // "insert picture" in the blog editor: the picture goes up now and lands in the text where the cursor is,
+  // no html to write. on save it's attached to the post too (see withPics), the site shows attached pictures to everyone
+  const POST_EDIT = /^\/(create_blog|edit_blog\/[\w-]+)\/?$/;
+  function blogPics() {
+    if (!POST_EDIT.test(location.pathname)) return;
+    const body = document.querySelector("form textarea[name=body]");
+    if (!body || body.parentElement.querySelector(".stq-pic")) return;
+    const row = document.createElement("div"), btn = document.createElement("button"), pick = document.createElement("input"), say = document.createElement("small");
+    row.className = "stq-pic";
+    row.style.margin = "4px 0";
+    btn.type = "button";
+    btn.textContent = T("Вставить картинку", "Insert picture");
+    pick.type = "file";
+    pick.accept = "image/jpeg,image/png,image/webp,image/gif";
+    pick.multiple = true;
+    pick.hidden = true;
+    say.style.marginLeft = ".6em";
+    const hint = () => T("до 4 на запись, можно вставить через ctrl+v или перетащить в текст", "up to 4 per post, paste with ctrl+v or drop into the text too");
+    say.textContent = hint();
+    btn.onclick = () => pick.click();
+    const put = async list => {
+      list = list.filter(f => PICS.test(f.type) && f.size && f.size <= PIC_MAX);
+      if (!list.length) { say.textContent = T("только jpg, png, webp или gif до 10 мб", "only jpg, png, webp or gif up to 10 mb"); return; }
+      btn.disabled = true;
+      try {
+        for (const [i, f] of list.entries()) {
+          if ([...body.value.matchAll(/\/api\/v1\/media\//g)].length >= PIC_N) throw Error(T("в записи уже 4 картинки", "the post has 4 pictures already"));
+          say.textContent = T("загружаю ", "uploading ") + (i + 1) + "/" + list.length + "…";
+          const id = await upload(f);
+          inlined.add(id);
+          // its own line, where the cursor was
+          const at = body.selectionEnd ?? body.value.length;
+          const pre = at && body.value[at - 1] !== "\n" ? "\n" : "";
+          body.setRangeText(pre + '<img src="/api/v1/media/' + id + '" alt="">\n', at, at, "end");
+          body.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        say.textContent = hint();
+      } catch (x) {
+        say.textContent = T("не вышло: ", "didn't work: ") + x.message;
+      }
+      btn.disabled = false;
+      body.focus();
+    };
+    pick.onchange = () => { put([...pick.files || []]); pick.value = ""; };
+    body.addEventListener("paste", k => {
+      const got = [...k.clipboardData?.files || []].filter(x => PICS.test(x.type));
+      if (!got.length) return;
+      k.preventDefault();
+      put(got);
+    });
+    body.addEventListener("dragover", k => { if (k.dataTransfer?.types.includes("Files")) k.preventDefault(); });
+    body.addEventListener("drop", k => {
+      const got = [...k.dataTransfer?.files || []].filter(x => PICS.test(x.type));
+      if (!got.length) return;
+      k.preventDefault();
+      put(got);
+    });
+    row.append(btn, pick, say);
+    body.after(row);
+  }
+  // a picture that's in the post's text is attached too, and the site shows attached ones again under the post.
+  // once is enough: drop the repeat from that grid
+  function noTwice() {
+    if (!/^\/blog\/[\w-]+\/?$/.test(location.pathname)) return;
+    for (const grid of document.querySelectorAll(".st-media")) {
+      const text = grid.closest(".blog-content, .blog-entry, article")?.querySelector(".st-body");
+      if (!text) continue;
+      const inText = new Set([...text.querySelectorAll("img")].map(i => i.getAttribute("src")));
+      let left = 0;
+      for (const img of grid.querySelectorAll("img")) {
+        const cell = img.closest(".st-media > *") || img;
+        if (cell === grid) continue;
+        const dup = inText.has(img.getAttribute("src"));
+        // the site styles these cells with display, which beats [hidden]
+        const want = dup ? "none" : "";
+        if (cell.style.display !== want) cell.style.display = want;
+        if (!dup) left++;
+      }
+      const box = grid.parentElement?.classList.contains("st-comment-media") ? grid.parentElement : grid;
+      const all = left ? "" : "none";
+      if (box.style.display !== all) box.style.display = all;
+    }
+  }
+  setInterval(() => { blogPics(); noTwice(); }, 700);
 
   // double click a chat message to reply to it, same as its little reply arrow
   addEventListener("dblclick", e => {
