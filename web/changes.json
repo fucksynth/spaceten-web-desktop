@@ -1,4 +1,34 @@
 {
+ "1.0.1": {
+  "ru": [
+   "друзья в сети — строкой в панели над плеером, тык по лицу открывает профиль. выключается в настройках",
+   "следить за человеком: в профиле в блоке «связаться» появилась строка «следить за записями». новые блоги, бюллетени и темы на форуме приходят уведомлением, список — в настройки → уведомления",
+   "у тем в маркете видно автора, плюс 8 новых тем: мята, песок, лаванда, графит, океан, янтарь, сакура, лес. свою тему можно отправить в маркет",
+   "новые плагины: закладки (☆ у постов и комментов, список в избранном), точное время при наведении, подсветка твоего ника, ник @username в профиле",
+   "заметки о людях и «скрыть комменты» теперь встроены прямо в профиль, без окошек поверх сайта",
+   "обновление больше не обрывается на медленном интернете",
+   "перемотка трека в панели больше не может уронить программу",
+   "ответ из уведомления работает и когда в другом чате идёт активная переписка",
+   "переводчик больше не трогает названия постов и переводит строки форума, которые оставались на английском",
+   "поиск в настройках снова открывает найденный чат, горячие клавиши не срабатывают, пока печатаешь",
+   "черновики в чате больше не показывают собеседнику «печатает», пока ты сам не начал",
+   "плагины работают и в профилях с оформлением, а выключаются без следов"
+  ],
+  "en": [
+   "friends online: a row in the panel above the player, click a face to open the profile. can be turned off in settings",
+   "follow someone: a \"follow their posts\" line in the profile's contact box. new blogs, bulletins and forum topics come as notifications, the list lives in settings → notifications",
+   "themes in the market show their author, plus 8 new ones: mint, sand, lavender, graphite, ocean, amber, sakura, forest. you can send your own theme to the market",
+   "new plugins: bookmarks (☆ on posts and comments, list in favs), exact time on hover, your nick highlighted, @username on profiles",
+   "notes on people and \"hide comments\" now live right inside the profile, no boxes floating over the site",
+   "updates no longer break off on a slow connection",
+   "seeking a track in the panel can't crash the app anymore",
+   "replying from a notification works even while another chat is busy",
+   "the translator leaves post titles alone and covers forum lines that stayed in english",
+   "search in settings opens the chat you found again, hotkeys stay quiet while you type",
+   "chat drafts don't show \"typing\" to the other side until you actually type",
+   "plugins work on themed profiles too and leave nothing behind when turned off"
+  ]
+ },
  "1.0.0": {
   "ru": [
    "первая стабильная версия",

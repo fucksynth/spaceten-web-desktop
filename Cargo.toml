@@ -1,13 +1,13 @@
 [package]
 name = "spaceten-web-desktop"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "spaceten in its own window, with tray and notifications"
 
 # what people see: the app, the exe and the release title. updates and tags go by the plain numbers above,
 # older versions don't understand letters
 [package.metadata]
-label = "1.0.0"
+label = "1.0.1"
 
 [dependencies]
 tao = "=0.31.1"
