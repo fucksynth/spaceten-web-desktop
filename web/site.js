@@ -311,6 +311,22 @@
     }
     return ids.get(name);
   }
+  // pictures go up the way the site sends them: the file first, then wait till the server has chewed it
+  const PICS = /^image\/(jpeg|png|webp|gif)$/, PIC_MAX = 10 << 20, PIC_N = 4;
+  async function upload(file) {
+    const fd = new FormData();
+    fd.set("file", file);
+    const r = await fetch("/api/v1/media", { method: "POST", credentials: "same-origin", headers: { "X-SpaceTen-Request": "1" }, body: fd });
+    const id = r.ok ? (await r.json())?.id : null;
+    if (typeof id !== "string" || !ID.test(id)) throw Error(r.status || "?");
+    for (let i = 0; i < 35; i++) {
+      await new Promise(k => setTimeout(k, i < 10 ? 450 : 950));
+      const s = await fetch("/api/v1/media/" + id + "/status", { credentials: "same-origin" }).then(x => x.ok ? x.json() : null).catch(() => null);
+      if (s?.state === "ready") return id;
+      if (s?.state === "rejected") throw Error(T("картинку не приняли", "the picture was rejected"));
+    }
+    throw Error(T("картинка ещё обрабатывается, попробуй ещё раз", "the picture is still processing, try again"));
+  }
   addEventListener("click", e => {
     if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
     const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
@@ -331,49 +347,109 @@
     t.style.boxSizing = "border-box";
     go.type = "submit";
     go.className = "st-classic-button";
-    go.textContent = parent || r0.forum ? T("Ответить", "Post Reply") : T("Добавить комментарий", "Add Comment");
+    const label = parent || r0.forum ? T("Ответить", "Post Reply") : T("Добавить комментарий", "Add Comment");
+    go.textContent = label;
     no.type = "button";
     no.className = "st-classic-button";
     no.textContent = T("Отмена", "Cancel");
-    no.onclick = () => f.remove();
+    // picked pictures, shown like the site's own form shows them. the forum takes text only
+    const files = [], urls = [];
+    const grid = document.createElement("div"), pick = document.createElement("input"), lab = document.createElement("label");
+    grid.className = "st-comment-upload-grid";
+    pick.type = "file";
+    pick.accept = "image/jpeg,image/png,image/webp,image/gif";
+    pick.multiple = true;
+    lab.append(T("Прикрепить картинки (до 4) ", "Attach images (optional, up to 4) "), pick);
+    const show = () => {
+      urls.forEach(u => URL.revokeObjectURL(u));
+      urls.length = 0;
+      grid.replaceChildren(...files.map((file, i) => {
+        const th = document.createElement("div"), img = document.createElement("img"), x = document.createElement("button");
+        th.className = "st-comment-upload-thumb";
+        urls.push(img.src = URL.createObjectURL(file));
+        img.alt = img.title = file.name;
+        x.type = "button";
+        x.textContent = "×";
+        x.title = T("убрать картинку", "Remove image");
+        x.onclick = () => { files.splice(i, 1); show(); };
+        th.append(img, x);
+        return th;
+      }));
+      grid.hidden = !files.length;
+      lab.hidden = files.length >= PIC_N;
+    };
+    const add = list => {
+      err.textContent = "";
+      for (const file of list) {
+        if (files.length >= PIC_N) { err.textContent = T("не больше 4 картинок", "4 pictures at most"); break; }
+        if (!PICS.test(file.type) || !file.size || file.size > PIC_MAX) { err.textContent = T("только jpg, png, webp или gif до 10 мб", "only jpg, png, webp or gif up to 10 mb"); continue; }
+        files.push(file);
+      }
+      show();
+    };
+    pick.onchange = () => { add([...pick.files || []]); pick.value = ""; };
+    // pasting or dropping a picture into the box attaches it too
+    t.addEventListener("paste", k => {
+      const got = [...k.clipboardData?.files || []].filter(x => PICS.test(x.type));
+      if (r0.forum || !got.length) return;
+      k.preventDefault();
+      add(got);
+    });
+    t.addEventListener("dragover", k => { if (!r0.forum && k.dataTransfer?.types.includes("Files")) k.preventDefault(); });
+    t.addEventListener("drop", k => {
+      const got = [...k.dataTransfer?.files || []].filter(x => PICS.test(x.type));
+      if (r0.forum || !got.length) return;
+      k.preventDefault();
+      add(got);
+    });
+    const gone = () => { urls.forEach(u => URL.revokeObjectURL(u)); f.remove(); };
+    no.onclick = gone;
     t.addEventListener("keydown", k => {
       k.stopPropagation();
-      if (k.key === "Escape") f.remove();
+      if (k.key === "Escape") gone();
       if (k.key === "Enter" && k.ctrlKey) f.requestSubmit();
     });
     f.onsubmit = async k => {
       k.preventDefault();
       const body = t.value.trim();
-      if (!body || go.disabled) return;
+      if ((!body && !files.length) || go.disabled) return;
       go.disabled = true;
       err.textContent = "";
       try {
         const target = res === "people" ? await idOf(r0.target) : r0.target;
+        // sent only now: a box you cancel leaves nothing on the server
+        const media = [];
+        for (const file of files) {
+          go.textContent = T("загружаю картинки… ", "uploading… ") + (media.length + 1) + "/" + files.length;
+          media.push(await upload(file));
+        }
         // the forum sends just the text, everything else the full form
         const r = await fetch("/api/v1/" + res + "/" + target + "/comments", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json", "X-SpaceTen-Request": "1" },
-          body: JSON.stringify(r0.forum ? { body } : { body, media: [], parent_id: parent }),
+          body: JSON.stringify(r0.forum ? { body } : { body, media, parent_id: parent }),
         });
         if (!r.ok) {
           let m = "";
           try { m = (await r.json()).detail; } catch {}
           throw Error(typeof m === "string" && m ? m : r.status);
         }
-        f.remove();
+        gone();
         dispatchEvent(new Event("spaceten:comment-posted"));
         fresh(true);
       } catch (x) {
         err.textContent = T("не ушло: ", "didn't go through: ") + x.message;
       }
+      go.textContent = label;
       go.disabled = false;
     };
     const acts = document.createElement("div");
     acts.className = "st-actions";
     acts.append(go, no, err);
     err.style.color = "#e0435a";
-    f.append(t, acts);
+    show();
+    r0.forum ? f.append(t, acts) : f.append(t, lab, grid, acts);
     after && after.parentNode === home ? after.after(f) : home.append(f);
     t.focus();
   }, true);
