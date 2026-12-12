@@ -66,8 +66,13 @@ impl Pic {
     pub fn color(&self) -> Option<[u8; 3]> {
         let mut sums = [[0f32; 4]; 12];
         let mut all = 0f32;
-        for p in self.px.chunks(4) {
-            let (b, g, r) = (p[0] as f32, p[1] as f32, p[2] as f32);
+        for p in self.px.chunks_exact(4) {
+            // see-through bits are not part of the picture. the rest is premultiplied, so undo that first
+            if p[3] == 0 {
+                continue;
+            }
+            let a = p[3] as f32 / 255.0;
+            let (b, g, r) = ((p[0] as f32 / a).min(255.0), (p[1] as f32 / a).min(255.0), (p[2] as f32 / a).min(255.0));
             let (hi, lo) = (r.max(g).max(b), r.min(g).min(b));
             let d = hi - lo;
             all += 1.0;
@@ -75,7 +80,7 @@ impl Pic {
                 continue;
             }
             let h = if hi == r { ((g - b) / d).rem_euclid(6.0) } else if hi == g { (b - r) / d + 2.0 } else { (r - g) / d + 4.0 };
-            let k = (d / 255.0) * (hi / 255.0);
+            let k = (d / 255.0) * (hi / 255.0) * a;
             let s = &mut sums[(h * 2.0) as usize % 12];
             [r * k, g * k, b * k, k].iter().enumerate().for_each(|(i, v)| s[i] += v);
         }

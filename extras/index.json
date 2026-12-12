@@ -1,5 +1,5 @@
 {
- "rev": 1797062881,
+ "rev": 1797063831,
  "format": 1,
  "themes": [
   {
@@ -369,9 +369,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 1024,
-   "sha256": "9814177c3dddd3d81373dce764f08dc214d19364ff11454c453fb989c879bf59"
+   "version": "1.2",
+   "size": 1924,
+   "sha256": "9e4d5c18240a2d654ac36d74548e06dee879eed30fcbdd83d3b87f37e984eddd"
   },
   {
    "id": "bookmarks",
@@ -398,9 +398,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 14219,
-   "sha256": "72f149bfab1c9d783ac2b801751255cf2673d76b3385d01a6302e8cb5831fa1a"
+   "version": "1.1",
+   "size": 15951,
+   "sha256": "5ed01785890ff7d25b01de729b0ad7c5c86b18f38ad83119f408bbf145369d25"
   },
   {
    "id": "clean",
@@ -425,9 +425,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 790,
-   "sha256": "bae990f6c2ba61fc637a59c3584bf44fc1f96ed13a1868df3a917c574c019466"
+   "version": "1.1",
+   "size": 1612,
+   "sha256": "b05f6cc56628f2dab8403b94690f70af6db6c1322610b4b9854fcf45be41b50c"
   },
   {
    "id": "dense",
@@ -454,9 +454,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 1204,
-   "sha256": "8e8ce59cebd421045acaff091c9709f0a4964ff0edf0c5378e6760d7ab2a18c6"
+   "version": "1.1",
+   "size": 1355,
+   "sha256": "5cc49ab11021b9472901b08115a87accde10f9bdf4a747db92627723e668df78"
   },
   {
    "id": "drafts",
@@ -469,8 +469,8 @@
     "en": "a message you didn't finish stays there when you leave the chat"
    },
    "more": {
-    "ru": "запоминает недописанное сообщение для каждого чата отдельно и подставляет его, когда вернёшься. хранит последние 30 черновиков.",
-    "en": "remembers an unfinished message for every chat and puts it back when you return. keeps the last 30 drafts."
+    "ru": "запоминает недописанное сообщение для каждого чата отдельно. вернёшься — он виден в поле, начнёшь печатать — продолжится с того же места. собеседник не увидит «печатает», пока не начнёшь сам. хранит последние 30 черновиков.",
+    "en": "remembers an unfinished message for every chat. come back and it shows in the box, start typing and you carry on where you left off. the other side won't see \"typing\" until you actually type. keeps the last 30 drafts."
    },
    "tags": {
     "ru": [
@@ -483,9 +483,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 2437,
-   "sha256": "60802c86d4244599ecd34539f42a5674365748c98bd0be91e82c77a8dbae26b2"
+   "version": "1.2",
+   "size": 4050,
+   "sha256": "4dfb0363d1d933b8d5a5769a7174c1fd26e34eef71521c42d52a3792a100fb87"
   },
   {
    "id": "embeds",
@@ -512,9 +512,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 7359,
-   "sha256": "97682a8bc298cb611779d5f8568c5e2c0bfef2b1b4ab0a5d020c9394dc461ebc"
+   "version": "1.1",
+   "size": 8162,
+   "sha256": "90eecf1c4c84713787ed0427583d9356767125e85762f752c317f7d5fde18dd3"
   },
   {
    "id": "fold",
@@ -541,9 +541,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 5312,
-   "sha256": "6c73fedef2ae050f3fc2df44a7438b3c304833bcb59497a0489047d7ac0e8f73"
+   "version": "1.1",
+   "size": 6056,
+   "sha256": "b4bb3042b37a86545754fae3da52a56d51f5fc9d550278bc8da6bd061e538ef0"
   },
   {
    "id": "handle",
@@ -570,9 +570,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 2792,
-   "sha256": "613361e22e0e815056b768c1a2744f6c2dc1746864507cb74b235d03d89d28ad"
+   "version": "1.2",
+   "size": 3467,
+   "sha256": "84a46f046cef3afbbf45836bbe0aa1b36843ba3c9ab5aeaf929fe74c0da83e8b"
   },
   {
    "id": "hotkeys",
@@ -597,9 +597,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 1169,
-   "sha256": "26ce2e6f7097c884c869a8e98819a97c9d54f508396b22bbed11eda5648ef0b6"
+   "version": "1.3",
+   "size": 1526,
+   "sha256": "e48dade1c1f7c87737bf801919156561d07f636c76a81a21fc0c20c2de0e02c3"
   },
   {
    "id": "links",
@@ -624,9 +624,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 1247,
-   "sha256": "90ad3e870eb9f6203cdca19a93f81584eecc7c92bf8e3d99cce70be501f07319"
+   "version": "1.1",
+   "size": 2174,
+   "sha256": "ae2f7cd605ec4a7f67e34aa3c31b7ad3947a7ad7e2c1561782a407d1586bea55"
   },
   {
    "id": "mentions",
@@ -653,9 +653,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 6056,
-   "sha256": "95f5663d001cee30d5d45b1c7252f2a8579fdeecd3bf3337d48a89f9322dda8e"
+   "version": "1.1",
+   "size": 7602,
+   "sha256": "3169a29d2adb529c5418a4e103e90a077fcb6ba24cad845bddc2833ea779e8b0"
   },
   {
    "id": "mute",
@@ -682,9 +682,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 9343,
-   "sha256": "ed3c6042fd8102f7e5240d2b70cba1c01444d1f0b9ca2757d1fead3014269576"
+   "version": "1.2",
+   "size": 10104,
+   "sha256": "b5fc30a02e59d588d9b74f15cc5b4b7453709d702965c8013625d99e5609764e"
   },
   {
    "id": "notes",
@@ -711,9 +711,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 3767,
-   "sha256": "f01d4f98bd28ffdfb7690a695ad195cb22345d61e3b1c906981aafc0a2815f5d"
+   "version": "1.3",
+   "size": 4494,
+   "sha256": "94afee28f6820ea56ecfda47a1a777600914eefb5f702550f09ffc8c0dce47f7"
   },
   {
    "id": "pictures",
@@ -738,9 +738,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 2302,
-   "sha256": "5361f3b77b06c3d385ce109c207c525bcd5d11dc44a79f4ad3e442b8a7d121cc"
+   "version": "1.2",
+   "size": 2764,
+   "sha256": "964ebcdba17ddca5d6d8dcf311b8b3a48be9916f5ac35a566b5fcd6b2dec25f0"
   },
   {
    "id": "quiet",
@@ -765,9 +765,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 2285,
-   "sha256": "bdcad732566e889805d30b2b57e5cf3305beacf4f9c5d8eb0606025a4b1cd02e"
+   "version": "1.2",
+   "size": 3227,
+   "sha256": "7e56941be4cd2eadb81be09922e34df47c6972795e00f22d63b75de596f330d2"
   },
   {
    "id": "scroll",
@@ -794,9 +794,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 3763,
-   "sha256": "a63c61986f57b6592e4ba63343237fc5602c6d004e652f8ff6998b1089fa8bac"
+   "version": "1.3",
+   "size": 4222,
+   "sha256": "da5cb2e2b7342dbd4a992436915a24b8f63417dc4692d46b5d81e0e8d38599f3"
   },
   {
    "id": "still",
@@ -823,9 +823,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 3532,
-   "sha256": "d455bc6f9edc12864f785f9a60a2c862b9047eca09b0327b566f957c22b5bfcc"
+   "version": "1.2",
+   "size": 4179,
+   "sha256": "91a67881d83009362c35607cab72a000c23ad427ab2a5426f8acd11b215dcb48"
   },
   {
    "id": "time",
@@ -852,9 +852,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 10941,
-   "sha256": "780e6a80eaa18202362d8ccb80a4e55b1234900f8119ffd25a218ff13666701d"
+   "version": "1.1",
+   "size": 11604,
+   "sha256": "5f078c4f411a3141516168614a1853190527a3c63a9978d802da927b5ef98724"
   },
   {
    "id": "top",
@@ -867,8 +867,8 @@
     "en": "a round button in the corner takes you back to the top of a long page in one click"
    },
    "more": {
-    "ru": "когда прокрутишь страницу вниз, в правом нижнем углу появляется круглая кнопка. нажал, и страница плавно уезжает наверх. если включены заметки о людях, кнопка встаёт над их карточкой.",
-    "en": "once you scroll down a page, a round button shows up in the bottom right corner. click it and the page glides back to the top. with notes on people turned on, the button sits above their card."
+    "ru": "когда прокрутишь страницу вниз, в правом нижнем углу появляется круглая кнопка. нажал, и страница плавно уезжает наверх.",
+    "en": "once you scroll down a page, a round button shows up in the bottom right corner. click it and the page glides back to the top."
    },
    "tags": {
     "ru": [
@@ -879,9 +879,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 3291,
-   "sha256": "412586ed5d678fcb915a78e80eb21c2d361d3ba978624909dbeaf3c49f1b7acd"
+   "version": "1.2",
+   "size": 3855,
+   "sha256": "6cd271a7d97ddac94769c664b4fddd5876c1ce15d3998972440404f3e6d48f7f"
   },
   {
    "id": "warm",
@@ -908,9 +908,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 2311,
-   "sha256": "366afb67b58b7c69922a40bfdc8fdf789d0ca457f01fc68c77a9f92ddb1c6e9c"
+   "version": "1.1",
+   "size": 2734,
+   "sha256": "1231c764d4757037d66aa8f1ca15188018e4cfbf6cc66a481907ed7f44b304f0"
   },
   {
    "id": "wide",
@@ -935,9 +935,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 717,
-   "sha256": "d9b397e2543523c2dc772c358e5f8f1e6f91a2362b8da67c3982502d3911c5a1"
+   "version": "1.1",
+   "size": 834,
+   "sha256": "5bbfbd82e7e1fd82d2187f0b1bf7edb2a616955552cfb7f77c07541d0f7f69ff"
   }
  ]
 }

@@ -13,14 +13,21 @@ fn color(c: u8) -> [u8; 4] {
     }
 }
 
-/// one pixel of the drawing. `dot` adds the "you got something new" mark in the corner
-fn at(x: usize, y: usize, dot: bool) -> [u8; 4] {
+/// all 256 pixels of the drawing, row by row. `dot` adds the "you got something new" mark in the corner
+fn grid(dot: bool) -> Vec<[u8; 4]> {
+    // split the text once, not once per pixel
+    let rows: Vec<&[u8]> = MAP.lines().map(str::as_bytes).collect();
     let edge = |v: usize| v == 9 || v == 15;
-    if dot && x >= 9 && y >= 9 && !(edge(x) && edge(y)) {
-        return if edge(x) || edge(y) { BLUE } else { DOT };
-    }
-    // short lines in the drawing are just see-through, not a crash
-    MAP.lines().nth(y).and_then(|l| l.as_bytes().get(x)).map_or([0; 4], |c| color(*c))
+    (0..256)
+        .map(|i| {
+            let (x, y) = (i % 16, i / 16);
+            if dot && x >= 9 && y >= 9 && !(edge(x) && edge(y)) {
+                return if edge(x) || edge(y) { BLUE } else { DOT };
+            }
+            // short lines in the drawing are just see-through, not a crash
+            rows.get(y).and_then(|l| l.get(x)).map_or([0; 4], |c| color(*c))
+        })
+        .collect()
 }
 
 /// rgba pixels, top to bottom, any size. windows loves weird sizes like 20 or 24, so the edges get blended there
@@ -28,7 +35,7 @@ pub fn rgba(n: usize, dot: bool) -> Vec<u8> {
     if n == 0 {
         return vec![];
     }
-    let src: Vec<[u8; 4]> = (0..256).map(|i| at(i % 16, i / 16, dot)).collect();
+    let src = grid(dot);
     // how much of drawing pixel k lands in output pixel i, in 1/16ths
     let part = |i: usize, k: usize| ((i + 1) * 16).min((k + 1) * n).saturating_sub((i * 16).max(k * n));
     let span = |i: usize| i * 16 / n..((i + 1) * 16).div_ceil(n);
@@ -54,8 +61,7 @@ pub fn rgba(n: usize, dot: bool) -> Vec<u8> {
 #[allow(dead_code)]
 pub fn svg() -> String {
     let mut o = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\">");
-    for i in 0..256 {
-        let [r, g, b, a] = at(i % 16, i / 16, false);
+    for (i, [r, g, b, a]) in grid(false).into_iter().enumerate() {
         if a > 0 {
             o += &format!("<path fill=\"#{r:02x}{g:02x}{b:02x}\" d=\"M{} {}h1v1h-1z\"/>", i % 16, i / 16);
         }

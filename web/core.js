@@ -12,6 +12,8 @@
     if (!e.isTrusted) return;
     const el = e.composedPath()[0];
     for (const d of drafts) if (!d.isConnected) drafts.delete(d);
+    // boxes that save themselves (plugin notes) never hold an update back
+    if (el.closest?.("[data-st-autosave]")) return;
     if (el.isContentEditable || el.matches?.("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file])")) drafts.add(el);
   }, true);
 
@@ -65,6 +67,8 @@
         // runs f for every element that matches, now and later
         each(selector, f) {
           if (!live()) return;
+          // a broken selector would throw on every mutation from inside the observer, so check it once here
+          try { document.createDocumentFragment().querySelector(selector); } catch (e) { console.error("plugin " + id, e); return; }
           const seen = new WeakSet();
           const hit = el => {
             if (seen.has(el)) return;
@@ -91,13 +95,18 @@
           keep(() => { o.disconnect(); cancelAnimationFrame(queued); });
         },
         // open a page without reloading
-        go: p => window.__go(p),
+        // a leftover timer from a plugin that's off can't move you around
+        go: p => { if (live()) window.__go(p); },
         // remembers things between launches
         store: {
           get(k, or = null) {
             try { return JSON.parse(localStorage.getItem(key(id, k))) ?? or; } catch { return or; }
           },
-          set: (k, v) => v === undefined ? localStorage.removeItem(key(id, k)) : localStorage.setItem(key(id, k), JSON.stringify(v)),
+          // full storage or a value json can't take shouldn't blow up the plugin halfway through a click
+          set(k, v) {
+            try { v === undefined ? localStorage.removeItem(key(id, k)) : localStorage.setItem(key(id, k), JSON.stringify(v)); }
+            catch (e) { console.error("plugin " + id, e); }
+          },
         },
         // anything else you want undone
         undo: f => keep(f),

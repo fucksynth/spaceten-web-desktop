@@ -115,7 +115,8 @@
       return;
     }
     if (moving) return;
-    if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+    // a reply link opens its little box right here (see below), no page to move to
+    if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download") || replyOf(a)) return;
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin || /^\/(api|public|assets)\//.test(u.pathname) || /^\/log(out|in)\b/.test(u.pathname)) return;
     if (u.pathname === location.pathname && u.search === location.search) return;
@@ -136,6 +137,11 @@
 
   // go to a page without reloading, so your music doesn't cut off
   Object.defineProperty(window, "__go", { value: p => {
+    // paths come from notifications, i.e. from the server. only ever a page of this site
+    let u = null;
+    try { u = new URL(String(p), location.origin); } catch {}
+    if (!u || u.origin !== location.origin) return;
+    p = u.pathname + u.search + u.hash;
     if (location.pathname + location.search === p) return;
     smooth(() => {
       history.pushState(null, "", p);
@@ -242,7 +248,8 @@
       try {
         const r = await fetch(u.href, { credentials: "same-origin" });
         if (!r.ok) throw 0;
-        const blob = await r.blob(), ext = (blob.type.split("/")[1] || "png").replace(/[^a-z0-9]/g, "").replace("jpeg", "jpg") || "png";
+        // "svg+xml" and friends: just the first bit
+        const blob = await r.blob(), ext = (blob.type.split("/")[1] || "png").split("+")[0].replace(/[^a-z0-9]/g, "").replace("jpeg", "jpg") || "png";
         const a = document.createElement("a"), href = URL.createObjectURL(blob);
         a.href = href;
         a.download = "spaceten-" + u.pathname.split("/").pop().slice(0, 8) + "." + ext;
@@ -261,14 +268,21 @@
   // "reply" on themed profiles sends you off to a separate page. here it opens a little box right under the comment instead.
   // it posts exactly what the site's own reply form would, and only when you hit send
   const T = (ru, en) => window.__sttr === "en" ? en : ru;
-  addEventListener("click", e => {
-    if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
-    const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
-    if (!a || !a.classList.contains("st-classic-button") || a.origin !== location.origin) return;
+  // the site's reply link, or null. the page-transition click above asks too, so it leaves these alone
+  function replyOf(a) {
+    if (!a || !a.classList.contains("st-classic-button") || a.origin !== location.origin) return null;
     let q = null;
     try { q = new URL(a.href).searchParams; } catch {}
     const res = q?.get("resource"), target = q?.get("target"), parent = q?.get("parent");
-    if (!q || q.get("edit") || !parent || !["people", "entries"].includes(res) || !/^[\w-]{1,64}$/.test(target) || !/^[\w-]{1,64}$/.test(parent)) return;
+    if (!q || q.get("edit") || !parent || !["people", "entries"].includes(res) || !/^[\w-]{1,64}$/.test(target) || !/^[\w-]{1,64}$/.test(parent)) return null;
+    return { q, res, target, parent };
+  }
+  addEventListener("click", e => {
+    if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+    const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
+    const r0 = replyOf(a);
+    if (!r0) return;
+    const { q, res, target, parent } = r0;
     e.preventDefault();
     e.stopImmediatePropagation();
     const home = a.closest(".st-comment-main, article, td:last-child") || a.parentElement;
@@ -337,23 +351,30 @@
 
   // avatars, cropped square and turned into png, cause windows can't load them from the web
   const pics = new Map();
-  async function pic(id) {
-    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return "";
-    if (!pics.has(id)) {
-      try {
+  // the promise goes in the cache, so the same face asked twice at once (toast + panel row) is fetched once
+  function pic(id) {
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return Promise.resolve("");
+    let p = pics.get(id);
+    if (!p) {
+      if (pics.size > 60) pics.clear();
+      p = (async () => {
         const r = await fetch("/api/v1/media/" + id, { credentials: "same-origin" });
         if (!r.ok) throw 0;
         const b = await createImageBitmap(await r.blob());
-        const c = document.createElement("canvas"), n = Math.min(b.width, b.height);
-        c.width = c.height = 96;
-        c.getContext("2d").drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 96, 96);
-        if (pics.size > 60) pics.clear();
-        pics.set(id, c.toDataURL("image/png").split(",")[1]);
-      } catch {
+        try {
+          const c = document.createElement("canvas"), n = Math.min(b.width, b.height);
+          c.width = c.height = 96;
+          c.getContext("2d").drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 96, 96);
+          return c.toDataURL("image/png").split(",")[1];
+        } finally { b.close(); }
+      })().catch(() => {
+        // failed ones aren't kept, next time we try again
+        if (pics.get(id) === p) pics.delete(id);
         return "";
-      }
+      });
+      pics.set(id, p);
     }
-    return pics.get(id);
+    return p;
   }
 
   let me = null;
@@ -468,7 +489,6 @@
   });
 
   // the link on someone's profile: one more line in their own "contacting" box, with the site's own icon, so it looks like it was always there
-  const T2 = (ru, en) => window.__sttr === "en" ? en : ru;
   let them = null;
   const contact = () => (document.querySelector(".st-layout-boundary")?.shadowRoot ?? document).querySelector(".st-profile-contact");
   const bell = () => {
@@ -499,25 +519,31 @@
       box.append(row);
     }
     const on = following().some(f => f.id === them.id), a = row.querySelector("a");
-    const text = on ? T2("Слежу за записями ✓", "Following posts ✓") : T2("Следить за записями", "Follow posts");
+    const text = on ? T("Слежу за записями ✓", "Following posts ✓") : T("Следить за записями", "Follow posts");
     if (a.lastChild.textContent !== text) a.lastChild.textContent = text;
-    a.title = T2("новые записи в блоге, бюллетени и темы на форуме придут уведомлением", "new blog entries, bulletins and forum topics come as notifications");
+    a.title = T("новые записи в блоге, бюллетени и темы на форуме придут уведомлением", "new blog entries, bulletins and forum topics come as notifications");
   };
   let asked = "";
   async function profile() {
     const m = /^\/profile\/([^/?#]+)\/?$/.exec(location.pathname);
-    const name = m ? decodeURIComponent(m[1]) : "";
+    let name = "";
+    try { name = m ? decodeURIComponent(m[1]) : ""; } catch { name = m[1]; }
     if (name === asked) return bell();
     asked = name;
     them = null;
     bell();
-    if (!name || !live) return;
+    if (!name) return;
+    // the socket isn't up yet (fresh load right onto a profile) or you're logged out: look again next tick, it's free
+    if (!live) return void (asked = "");
     try {
       me ??= (await get("/auth/me")).id;
       const p = await get("/people/" + encodeURIComponent(name));
       if (asked !== name || !p?.id || p.id === me) return;
       them = { id: p.id, username: p.username || name };
-    } catch {}
+    } catch (x) {
+      // network hiccup or the site's busy: one more try in a bit. a 4xx (no such person) stays as is
+      if (!/^4\d\d$/.test(x?.message)) setTimeout(() => { if (asked === name && !them) asked = ""; }, 30000);
+    }
     bell();
   }
   setInterval(() => profile().catch(() => {}), 700);

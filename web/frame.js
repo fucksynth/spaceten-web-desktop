@@ -8,10 +8,18 @@
   const want = new WeakMap(), wired = new WeakSet(), known = new Set();
   const own = el => /^https?:\/\/[^/]+\/public\/sounds\//.test(el.currentSrc || el.src);
   const apply = el => vol.set.call(el, (want.get(el) ?? 1) * (wired.has(el) ? 1 : all * (own(el) ? beeps : 1)));
+  // pages that make an Audio per beep leave dead refs behind, sweep them once the pile doubles
+  let sweep = 64;
+  const track = el => {
+    known.add(new WeakRef(el));
+    if (known.size < sweep) return;
+    for (const r of known) r.deref() || known.delete(r);
+    sweep = Math.max(64, known.size * 2);
+  };
   function meet(el) {
     if (!want.has(el)) {
       want.set(el, vol.get.call(el));
-      known.add(new WeakRef(el));
+      track(el);
     }
     apply(el);
   }
@@ -19,9 +27,13 @@
     ...vol,
     get() { return want.get(this) ?? vol.get.call(this); },
     set(v) {
-      vol.set.call(this, v); // let the browser complain about nonsense
-      if (!want.has(this)) known.add(new WeakRef(this));
-      want.set(this, +v);
+      if (!(this instanceof HTMLMediaElement)) return vol.set.call(this, v);
+      const n = +v;
+      // let the browser complain about nonsense. valid levels go straight to the scaled value,
+      // a raw set first would fire volumechange twice and pages that react to it can ping-pong forever
+      if (!(n >= 0 && n <= 1)) vol.set.call(this, n);
+      if (!want.has(this)) track(this);
+      want.set(this, n);
       apply(this);
     },
   });
@@ -41,16 +53,21 @@
   };
 
   // some players draw sound by hand. put our own knob right before the speakers
-  const knobs = new Map(), connect = AudioNode.prototype.connect, cut = AudioNode.prototype.disconnect;
+  // weak, so contexts the page dropped without close() don't stay alive because of us
+  const knobs = new WeakMap(), gains = new Set(), connect = AudioNode.prototype.connect, cut = AudioNode.prototype.disconnect;
   const knob = t => {
     if (!(t instanceof AudioDestinationNode) || t.context instanceof OfflineAudioContext) return t;
     if (!knobs.has(t.context)) {
       // pages that make a context per beep would pile them up otherwise
-      for (const c of knobs.keys()) if (c.state === "closed") knobs.delete(c);
+      for (const r of gains) {
+        const g = r.deref();
+        (!g || g.context.state === "closed") && gains.delete(r);
+      }
       const g = t.context.createGain();
       g.gain.value = all;
       connect.call(g, t);
       knobs.set(t.context, g);
+      gains.add(new WeakRef(g));
     }
     return knobs.get(t.context);
   };
@@ -77,7 +94,10 @@
       const el = r.deref();
       el ? apply(el) : known.delete(r);
     }
-    for (const [c, g] of knobs) c.state === "closed" ? knobs.delete(c) : (g.gain.value = all);
+    for (const r of gains) {
+      const g = r.deref();
+      !g || g.context.state === "closed" ? gains.delete(r) : (g.gain.value = all);
+    }
     // window[i] skips frames inside shadow roots (profiles), so also tell every frame that asked
     const to = new Set();
     for (let i = 0; i < window.length; i++) to.add(window[i]);

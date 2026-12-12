@@ -5,7 +5,7 @@ use crate::{extras::hash, tell, win, Msg};
 use std::collections::BTreeSet;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant, SystemTime};
-use windows::core::Result;
+use windows::core::{Interface, Result};
 use windows::Foundation::{AsyncStatus, IAsyncOperation, TimeSpan};
 use windows::Media::Control::*;
 use windows::Media::MediaPlaybackType;
@@ -140,7 +140,8 @@ impl Watch {
         let can = info.Controls()?;
         let t = s.GetTimelineProperties()?;
         let start = secs(t.StartTime()?);
-        let len = secs(t.EndTime()?) - start;
+        // some players report an end before the start. never negative, the slider clamps with it and would panic
+        let len = (secs(t.EndTime()?) - start).max(0.0);
         // the player said where it was some time ago, the rest is on us
         let ago = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()) - (t.LastUpdatedTime()?.UniversalTime as f64 / 1e7 - 11_644_473_600.0);
         let ago = if playing && (0.0..86_400.0).contains(&ago) { ago * rate } else { 0.0 };
@@ -170,7 +171,8 @@ impl Watch {
         let s = wait(p.Thumbnail()?.OpenReadAsync()?)?;
         let n = s.Size()?.min(8_000_000) as u32;
         let r = DataReader::CreateDataReader(&s)?;
-        r.LoadAsync(n)?.get()?;
+        // the bytes come from the player's process, so this can hang just like the rest
+        wait(r.LoadAsync(n)?.cast::<IAsyncOperation<u32>>()?)?;
         let mut b = vec![0; r.UnconsumedBufferLength()? as usize];
         r.ReadBytes(&mut b)?;
         Ok(b)
@@ -259,12 +261,31 @@ fn run(rx: Receiver<Cmd>) {
     let mut on = BTreeSet::new();
     let mut beat = Instant::now();
     let mut moaned = false;
+    // a command we pulled out early while squashing seeks
+    let mut held: Option<Cmd> = None;
     loop {
         // nothing to listen to, so just sleep until someone asks
-        let c = if on.is_empty() { rx.recv().map_err(|_| RecvTimeoutError::Disconnected) } else { rx.recv_timeout(Duration::from_secs(1)) };
+        let c = match held.take() {
+            Some(c) => Ok(c),
+            None if on.is_empty() => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
+            None => rx.recv_timeout(Duration::from_secs(1)),
+        };
         match c {
             Ok(Cmd::Use(s)) => on = s,
-            Ok(c) => {
+            Ok(mut c) => {
+                // holding an arrow key sends a seek per repeat. only the last one matters, the rest would just queue up for seconds
+                if let Cmd::Seek(to) = &mut c {
+                    loop {
+                        match rx.try_recv() {
+                            Ok(Cmd::Seek(x)) => *to = x,
+                            Ok(other) => {
+                                held = Some(other);
+                                break;
+                            }
+                            Err(_) => break,
+                        }
+                    }
+                }
                 let _ = w.obey(&c);
                 // give the player a moment to actually do it
                 std::thread::sleep(Duration::from_millis(250));

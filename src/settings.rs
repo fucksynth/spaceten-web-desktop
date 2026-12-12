@@ -199,8 +199,9 @@ impl Settings {
         // short plain names and combos only, they end up in a script
         let ok = |x: &str, n: usize| x.len() <= n && x.chars().all(|c| c.is_ascii_alphanumeric() || c == '+');
         self.keys.retain(|k, v| !k.is_empty() && ok(k, 24) && ok(v, 40));
-        if self.keys.len() > 64 {
-            self.keys.clear();
+        // same cap the panel has, drop the extras instead of all of them
+        while self.keys.len() > 64 {
+            self.keys.pop_last();
         }
         if !["", "ru", "en"].contains(&self.lang.as_str()) {
             self.lang.clear();
@@ -288,6 +289,8 @@ mod tests {
         assert!(s.accounts == ["a0"] && s.current == "a0");
         // 0.9 had no hello, so people updating see it once, and their plugins stay on
         assert!(!s.hello && s.seen.is_empty() && s.resting.is_empty() && !s.first);
+        // no keys means the default hotkeys, and the friends row is on
+        assert!(s.keys.is_empty() && s.friends);
         let mut s: Settings = serde_json::from_str(r#"{"accounts":["a2","a2","../x"],"current":"a9"}"#).unwrap();
         s.fix();
         assert!(s.accounts == ["a0", "a2"] && s.current == "a0");
@@ -305,5 +308,19 @@ mod tests {
         assert!(s.zoom == 1.0 && s.volume == 1.0 && s.sounds == 0.0 && s.from == 23 * 60 && s.to == 1439);
         assert!(s.until == 0 && s.quiet == "off" && s.lang.is_empty() && s.trash == ["a3"] && s.place.is_none());
         assert!(s.names.len() == 1 && s.names.contains_key("a0"));
+    }
+
+    /// hotkeys end up in a script, so only plain names and combos get through
+    #[test]
+    fn keys() {
+        let mut s: Settings = serde_json::from_str(
+            r#"{"keys":{"tab1":"alt+Digit1","off":"","":"x","bad":"a');x('","x\"y":"ctrl+K"},"friends":false}"#,
+        )
+        .unwrap();
+        s.fix();
+        assert!(s.keys.len() == 2 && s.keys["tab1"] == "alt+Digit1" && s.keys["off"].is_empty() && !s.friends);
+        s.keys = (0..100).map(|n| (format!("k{n}"), "x".to_string())).collect();
+        s.fix();
+        assert!(s.keys.len() == 64 && s.keys.contains_key("k0"));
     }
 }

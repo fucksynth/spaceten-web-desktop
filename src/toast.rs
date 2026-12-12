@@ -144,8 +144,9 @@ fn send(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) -> 
     let d = XmlDocument::new()?;
     d.LoadXml(&HSTRING::from(xml))?;
     let n = ToastNotification::CreateToastNotification(&d)?;
-    n.SetTag(&HSTRING::from(tag))?;
-    n.SetGroup(&HSTRING::from(group))?;
+    let (t, g) = (HSTRING::from(tag), HSTRING::from(group));
+    n.SetTag(&t)?;
+    n.SetGroup(&g)?;
     // test builds don't pop up on screen, they go quietly to the action center
     n.SetSuppressPopup(crate::TEST)?;
     if let Some((acct, chat)) = answer {
@@ -156,6 +157,8 @@ fn send(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) -> 
             Ok(())
         }))?;
         let mut alive = ALIVE.lock().unwrap_or_else(|e| e.into_inner());
+        // a new message in the same chat replaces the old toast, so drop the old one or a busy chat pushes everyone else out
+        alive.retain(|o| !(o.Tag().is_ok_and(|x| x == t) && o.Group().is_ok_and(|x| x == g)));
         alive.push_back(n.clone());
         if alive.len() > 40 {
             alive.pop_front();
@@ -188,7 +191,8 @@ pub fn show(v: &Value, set: &Settings) {
             let what = match k {
                 "blog" => tr!("новая запись в блоге", "new blog entry"),
                 "bulletin" => tr!("новый бюллетень", "new bulletin"),
-                _ => tr!("новая тема на форуме", "new forum topic"),
+                "forum" => tr!("новая тема на форуме", "new forum topic"),
+                _ => tr!("что-то новое", "something new"),
             };
             let title: String = s("title").chars().filter(|c| !c.is_control()).take(120).collect();
             if title.trim().is_empty() { what.into() } else { format!("{what}: {}", title.trim()) }

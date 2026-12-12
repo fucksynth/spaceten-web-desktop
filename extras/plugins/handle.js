@@ -7,24 +7,34 @@
 // @tags ru: люди, удобство
 // @tags en: people, handy
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.2
 // sits right in the name heading, takes its font and color, just smaller and quieter
 const tag = document.createElement("span");
 tag.className = "stp-handle";
 Object.assign(tag.style, { fontSize: ".55em", fontWeight: "normal", opacity: ".7", marginLeft: ".5em", cursor: "pointer", whiteSpace: "nowrap" });
 
-// /profile/<name> and its subpages like /profile/<name>/friends
+// /profile/<name> and its subpages like /profile/<name>/comments
 const who = () => {
   const m = /^\/profile\/([^/?#]+)/.exec(location.pathname);
   if (!m) return null;
   try { return decodeURIComponent(m[1]); } catch { return m[1]; }
 };
 const heading = () => (document.querySelector(".st-layout-boundary")?.shadowRoot ?? document).querySelector("h1.st-profile-name");
+// the url can hold a user id instead of the name, or the name in other case.
+// the profile's own "[view all]" friends link always has the real one. look only inside the profile, the site menu has yours too
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const real = (h, n) => {
+  const a = h.closest(".st-profile-columns")?.querySelector('.friends a[href^="/friends/"]');
+  const m = a && /^\/friends\/([^/?#]+)/.exec(a.pathname);
+  if (m) try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+  return uuid.test(n) ? null : n;
+};
 
-let name = null, back = 0, done = false;
+let name = null, back = 0, done = false, dead = false;
 const paint = () => {
-  const n = who(), h = n && heading();
-  if (!h) return tag.remove();
+  if (dead) return;
+  const u = who(), h = u && heading(), n = h && real(h, u);
+  if (!n) return tag.remove();
   if (n !== name) {
     name = n;
     done = false;
@@ -40,11 +50,12 @@ const paint = () => {
 tag.addEventListener("click", async e => {
   e.preventDefault();
   e.stopPropagation();
-  if (!name) return;
+  if (!name || dead) return;
   try {
     await navigator.clipboard.writeText("@" + name);
     done = true;
   } catch {}
+  if (dead) return;
   paint();
   clearTimeout(back);
   back = setTimeout(() => {
@@ -58,6 +69,7 @@ spaceten.on(window, "popstate", () => setTimeout(paint));
 const tick = setInterval(paint, 300);
 paint();
 spaceten.undo(() => {
+  dead = true;
   clearInterval(tick);
   clearTimeout(back);
   tag.remove();

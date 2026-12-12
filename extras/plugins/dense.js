@@ -7,7 +7,7 @@
 // @tags ru: чат, вид
 // @tags en: chat, look
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 spaceten.css(`
 .legacy-messenger .msg-box { margin-top: 2px !important; margin-bottom: 2px !important; }
 .legacy-messenger .bubble { padding: 4px 9px !important; }
@@ -15,5 +15,7 @@ spaceten.css(`
 .legacy-messenger .msg-reactions:empty { display: none !important; }
 @media (hover: hover) {
   .legacy-messenger .msg-action-btn { opacity: 0; }
-  .legacy-messenger .msg-box:is(:hover, :focus-within) .msg-action-btn { opacity: 1; }
+  /* pinned mark stays, and the buttons stay while the message menu is open */
+  .legacy-messenger .msg-box:is(:hover, :focus-within, :has(.legacy-message-actions)) .msg-action-btn,
+  .legacy-messenger .msg-pin-btn.active { opacity: 1; }
 }`);

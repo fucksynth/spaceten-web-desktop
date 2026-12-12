@@ -574,7 +574,12 @@ impl App {
     /// the page → the editor
     /// studio asked for something from the site. the page of the account it works for fetches it
     fn pull(&self, id: u64, path: &str) {
-        let k = studio::who().and_then(|w| self.tab(&w.acct)).unwrap_or(self.cur);
+        // the account it works for is gone? then nobody fetches, another account's cookies would hand it someone else's stuff
+        let k = match studio::who() {
+            Some(w) => self.tab(&w.acct),
+            None => Some(self.cur),
+        };
+        let Some(k) = k else { return studio::pulled(id, None) };
         let v = &self.tabs[k].view;
         // our own "opening" page can't, only the site
         if !v.url().is_ok_and(|u| local(&u).is_some()) {
@@ -884,7 +889,8 @@ impl App {
 
     /// forget an account here. the first one stays, log out of it on the site if you want
     fn drop_account(&mut self, id: &str) {
-        let Some(k) = self.tab(id).filter(|k| *k > 0) else { return };
+        // a0 keeps the old engine folder and settings always bring it back, so it can't go even if it's not first in line
+        let Some(k) = self.tab(id).filter(|k| *k > 0 && id != "a0") else { return };
         if self.cur == k {
             self.turn(0);
         }
@@ -1104,22 +1110,24 @@ impl App {
 
     fn fresh(&mut self, v: Option<Value>) {
         self.github = v.is_some();
-        if v.is_some() {
-            self.index = extras::load();
-            // pulled from the list? then it's gone here too, probably for a reason
-            let gone: Vec<String> = self.set.plugins.keys().filter(|id| find(&self.index["plugins"], id).is_none()).cloned().collect();
-            for id in gone {
-                self.set.plugins.remove(&id);
-                self.all(&format!("window.__st&&__st.off({})", json!(id)));
-            }
-            self.set.resting.retain(|id, _| find(&self.index["plugins"], id).is_some());
-            // a newer version of something you run: it just comes in, same as the app does
-            let old: Vec<String> = self.set.plugins.iter().filter(|(id, sha)| find(&self.index["plugins"], id).is_some_and(|p| p["sha256"] != json!(sha))).map(|(id, _)| id.clone()).collect();
-            for id in old {
-                self.switch(&id, true);
-            }
-            self.look();
+        // github didn't answer: nothing changed but the flag, no need to save and swap every script on every page
+        if v.is_none() {
+            return self.tell_page();
         }
+        self.index = extras::load();
+        // pulled from the list? then it's gone here too, probably for a reason
+        let gone: Vec<String> = self.set.plugins.keys().filter(|id| find(&self.index["plugins"], id).is_none()).cloned().collect();
+        for id in gone {
+            self.set.plugins.remove(&id);
+            self.all(&format!("window.__st&&__st.off({})", json!(id)));
+        }
+        self.set.resting.retain(|id, _| find(&self.index["plugins"], id).is_some());
+        // a newer version of something you run: it just comes in, same as the app does
+        let old: Vec<String> = self.set.plugins.iter().filter(|(id, sha)| find(&self.index["plugins"], id).is_some_and(|p| p["sha256"] != json!(sha))).map(|(id, _)| id.clone()).collect();
+        for id in old {
+            self.switch(&id, true);
+        }
+        self.look();
         self.changed();
     }
 
@@ -1305,6 +1313,10 @@ impl App {
     /// news from web/site.js
     fn page(&mut self, acct: &str, body: &str) {
         let Ok(mut v) = serde_json::from_str::<Value>(body) else { return };
+        // anything on the page can post here. a bare string or a list would make v["acct"] = .. panic and take the whole app down
+        if !v.is_object() {
+            return;
+        }
         let Some(k) = self.tab(acct) else { return };
         let here = k == self.cur;
         let kind = v["t"].as_str().unwrap_or("").to_string();

@@ -7,10 +7,11 @@
 // @tags ru: люди, удобство
 // @tags en: people, handy
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.3
 // a box like the profile's own ones: the same classes, so the profile's theme paints it too
 const box = document.createElement("div");
 box.className = "contact contact-box stp-notes";
+box.dataset.stAutosave = "";
 const bar = document.createElement("div"), title = document.createElement("h4"), inner = document.createElement("div"), text = document.createElement("textarea");
 bar.className = "section-header heading heading-blue-dark";
 bar.append(title);
@@ -32,12 +33,13 @@ const key = name => "@" + name.toLowerCase();
 // custom profiles live in an open shadow root
 const contact = () => (document.querySelector(".st-layout-boundary")?.shadowRoot ?? document).querySelector(".st-profile-contact")?.closest(".contact-box") ?? null;
 
-let name = null, timer = 0;
+let name = null, timer = 0, dead = false, focused = false;
 const save = () => {
   clearTimeout(timer);
   timer = 0;
   if (!name) return;
-  spaceten.store.set(key(name), text.value.trim() ? text.value : undefined);
+  // a full storage shouldn't throw out of a timer
+  try { spaceten.store.set(key(name), text.value.trim() ? text.value : undefined); } catch (e) { console.error(e); }
 };
 const put = (el, k, v) => { if (el[k] !== v) el[k] = v; };
 const paint = () => {
@@ -51,27 +53,39 @@ text.addEventListener("input", () => {
   clearTimeout(timer);
   timer = setTimeout(save, 400);
 });
-text.addEventListener("blur", () => { if (timer) save(); });
+text.addEventListener("focus", () => { focused = true; });
+// a box pulled out by a redraw loses focus without a blur, so this stays set and the focus comes back below
+text.addEventListener("blur", () => { focused = false; if (timer) save(); });
 // keys typed into the note are for the note, not for the site's shortcuts
 text.addEventListener("keydown", e => e.stopPropagation());
 
 // the site changes pages without reloading and redraws the profile now and then, so keep putting it back
 const tick = () => {
+  if (dead) return;
   const n = who();
   if (n !== name) {
     if (timer) save();
     name = n;
-    if (n) text.value = spaceten.store.get(key(n), "");
+    if (n) text.value = String(spaceten.store.get(key(n), ""));
   }
   const at = n && contact();
-  if (!at) return box.remove();
+  if (!at) { focused = false; return box.remove(); }
   paint();
-  if (box.previousElementSibling !== at) at.after(box);
+  if (box.previousElementSibling === at) return;
+  // moving the box drops focus, so typing on while the site redraws would get cut off
+  const back = focused, a = text.selectionStart, b = text.selectionEnd;
+  at.after(box);
+  if (back) {
+    text.focus({ preventScroll: true });
+    text.setSelectionRange(a, b);
+  }
 };
 const watch = setInterval(tick, 300);
 tick();
 spaceten.on(window, "popstate", () => setTimeout(tick, 0));
 spaceten.undo(() => {
+  // a tick already queued by popstate must not put the box back
+  dead = true;
   clearInterval(watch);
   if (timer) save();
   box.remove();

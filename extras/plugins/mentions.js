@@ -7,7 +7,7 @@
 // @tags ru: люди, чтение
 // @tags en: people, reading
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 let live = true;
 // { id, name } of whoever is logged in
 let me = spaceten.store.get("me", null);
@@ -27,13 +27,15 @@ const get = async path => {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 };
-let asked = 0, busy = false;
+let busy = false, again = false;
 const whoami = async () => {
-  if (busy || !live || Date.now() - asked < 60000) return;
+  if (!live) return;
+  // a check asked for mid-flight runs right after, so a fresh login isn't missed
+  if (busy) return void (again = true);
   busy = true;
-  asked = Date.now();
   try {
     const a = await get("/auth/me");
+    if (!live) return;
     const id = a?.id ?? a?.user?.id;
     if (!id) {
       // logged out, nothing to look for
@@ -44,10 +46,13 @@ const whoami = async () => {
       }
       return;
     }
-    if (me?.id === id && me.name) return;
-    const p = await get("/people/" + encodeURIComponent(id));
-    const name = p?.username ?? a?.username;
-    if (!live || !name) return;
+    // /auth/me already has the username, the profile is only a fallback. a renamed account gets picked up too
+    let name = a?.username ?? a?.user?.username;
+    if (!name) {
+      if (me?.id === id && me.name) return;
+      name = (await get("/people/" + encodeURIComponent(id)))?.username;
+    }
+    if (!live || !name || me?.id === id && me.name === name) return;
     me = { id, name };
     spaceten.store.set("me", me);
     build();
@@ -55,6 +60,10 @@ const whoami = async () => {
     // site hiccup, try again on a later page
   } finally {
     busy = false;
+    if (again && live) {
+      again = false;
+      whoami();
+    }
   }
 };
 
@@ -73,7 +82,6 @@ const scan = (box, out) => {
     acceptNode: n => !n.data.trim() || n.parentElement?.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   for (let n = w.nextNode(); n; n = w.nextNode()) {
-    re.lastIndex = 0;
     for (const m of n.data.matchAll(re)) {
       const r = new Range();
       r.setStart(n, m.index);
@@ -89,7 +97,15 @@ const roots = () => [document, ...[...hosts.keys()].map(h => h.shadowRoot).filte
 let queued = 0;
 function later() { queued ||= requestAnimationFrame(pass); }
 const OPTS = { childList: true, subtree: true, characterData: true };
-const mo = new MutationObserver(later);
+// only changes in or around the boxes we read count, a ticking clock or a menu elsewhere doesn't cost a rescan
+const near = n => !!(n.nodeType === 1 ? n : n.parentElement)?.closest(SEL);
+const holds = n => n.nodeType === 1 && (n.matches(SEL) || !!n.querySelector(SEL));
+const mo = new MutationObserver(list => {
+  if (queued || !re) return;
+  for (const r of list) {
+    if (near(r.target) || [...r.addedNodes].some(holds) || [...r.removedNodes].some(holds)) return later();
+  }
+});
 const observe = () => {
   mo.disconnect();
   if (document.documentElement) mo.observe(document.documentElement, OPTS);
@@ -100,7 +116,13 @@ function pass() {
   queued = 0;
   if (!live || !hl) return;
   let gone = false;
-  hosts.forEach((_, h) => h.isConnected || (hosts.delete(h), gone = true));
+  hosts.forEach((sheet, h) => {
+    if (h.isConnected) return;
+    // take our css back too, in case the same host shows up again after we're off
+    if (sheet && h.shadowRoot) h.shadowRoot.adoptedStyleSheets = h.shadowRoot.adoptedStyleSheets.filter(x => x !== sheet);
+    hosts.delete(h);
+    gone = true;
+  });
   if (gone) observe();
   // the ranges get rebuilt every time, nothing in the page changes so this never feeds itself
   const out = [];
@@ -114,6 +136,8 @@ function pass() {
 }
 
 spaceten.each(".st-layout-boundary", host => {
+  // the site attaches the shadow root right away, so don't wait on it forever
+  let tries = 40;
   const wait = () => {
     if (!live) return;
     if (host.shadowRoot) {
@@ -126,7 +150,7 @@ spaceten.each(".st-layout-boundary", host => {
       hosts.set(host, sheet);
       mo.observe(host.shadowRoot, OPTS);
       later();
-    } else if (host.isConnected) setTimeout(wait, 50);
+    } else if (host.isConnected && --tries > 0) setTimeout(wait, 50);
   };
   wait();
 });
@@ -134,11 +158,18 @@ spaceten.each(".st-layout-boundary", host => {
 build();
 observe();
 whoami();
-// logged in or out somewhere along the way? look again, at most once a minute
-spaceten.on(window, "popstate", () => setTimeout(() => {
-  later();
-  if (!location.pathname.startsWith("/login")) whoami();
-}, 0));
+// asked once at start. after that only when leaving a login/signup page, that's where the account changes.
+// logging out leaves the old name lit, harmless, and the next login fixes it
+const AUTH = /^\/(login|signup|qr-login|reset-password|logout)(\/|$)/;
+let path = location.pathname;
+const moved = () => setTimeout(() => {
+  const was = path;
+  path = location.pathname;
+  if (was !== path && AUTH.test(was) && !AUTH.test(path)) whoami();
+}, 0);
+// pushState doesn't fire popstate, the navigation api sees every move
+if (window.navigation) spaceten.on(navigation, "currententrychange", moved);
+else spaceten.on(window, "popstate", moved);
 spaceten.undo(() => {
   live = false;
   mo.disconnect();

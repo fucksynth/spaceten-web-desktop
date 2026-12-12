@@ -63,7 +63,10 @@ fn good(v: &Value) -> bool {
     let opt = |x: &Value, f: fn(&Value) -> bool| x.is_null() || f(x);
     // day is built in and my- is yours, the list doesn't get to take those
     let theme_id = |t: &Value| id(t) && t["id"].as_str().is_some_and(|s| s != "day" && !s.starts_with("my-"));
-    let theme = |t: &Value| theme_id(t) && COLORS.iter().all(|c| color(&t[c])) && text(&t["name"]) && opt(&t["dark"], Value::is_boolean);
+    // author is newer than format 1, so it stays optional. old clients just ignore it
+    let theme = |t: &Value| {
+        theme_id(t) && COLORS.iter().all(|c| color(&t[c])) && text(&t["name"]) && opt(&t["dark"], Value::is_boolean) && opt(&t["author"], Value::is_string)
+    };
     let sha = |p: &Value| p["sha256"].as_str().is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
     let plugin = |p: &Value| {
         id(p)
@@ -112,7 +115,12 @@ pub fn fetch() -> Option<Value> {
 }
 
 pub fn hash(b: &[u8]) -> String {
-    Sha256::digest(b).iter().map(|b| format!("{b:02x}")).collect()
+    use std::fmt::Write;
+    // one string for all 32 bytes instead of a tiny one per byte
+    Sha256::digest(b).iter().fold(String::with_capacity(64), |mut s, b| {
+        let _ = write!(s, "{b:02x}");
+        s
+    })
 }
 
 /// plugin code we already have, if it's exactly the version we want
@@ -174,6 +182,13 @@ mod tests {
         let mut t = v["themes"][0].clone();
         t["id"] = json!("my-x");
         assert!(!good(&json!({"format": 1, "themes": [t], "plugins": []})));
+        // themes may carry an author, but only as text
+        let mut t = v["themes"][0].clone();
+        t["author"] = json!("someone");
+        assert!(good(&json!({"format": 1, "themes": [t.clone()], "plugins": []})));
+        t["author"] = json!({"en": "x"});
+        assert!(!good(&json!({"format": 1, "themes": [t], "plugins": []})));
+        assert_eq!(hash(b""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
         assert!(code("nul", "").is_none() && code("COM1", "").is_none() && download("con", "").is_err());
     }
 }

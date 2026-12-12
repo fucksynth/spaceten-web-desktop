@@ -8,7 +8,10 @@
     try { return JSON.parse(localStorage.getItem(k)); } catch { return null; }
   };
   // a stuck site shouldn't stall the queue forever
-  const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error("timeout")), ms))]);
+  const within = (p, ms) => {
+    let t;
+    return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Error("timeout")), ms); })]).finally(() => clearTimeout(t));
+  };
   // a newer call cuts the wait short, so putting things back on quit never sits behind a song
   let wake = null;
   const nap = ms => new Promise(r => {
@@ -28,6 +31,9 @@
       signal: AbortSignal.timeout(10000),
     });
     if (!r.ok) throw Error(r.status);
+    // the answer is the profile as the site kept it. if it tidied the text up, that's what we'll see next time, so remember that
+    const p = await r.json().catch(() => null);
+    return typeof p?.mood === "string" ? p.mood : mood;
   }
 
   // text is the song, null means "it's over, put things back"
@@ -43,17 +49,18 @@
     if (text === null && !note) return true;
     const now = (await within(st.get("/people/" + me), 10000)).mood ?? "";
     // `set` is what we wrote last. it's something else now? then you changed it yourself, and that's the one to keep.
-    // `prev` is there when the last write failed halfway, we can't know if the site took it or not
+    // `prev` is there when the last write failed halfway, we can't know if the site took it or not.
+    // `text` is the song as we sent it, so a tidied-up copy of the same song doesn't get written again
     const mine = !!note && (now === note.set || (note.prev != null && now === note.prev));
     if (text === null) {
-      if (mine) await write(note.was);
+      if (mine && now !== note.was) await write(note.was);
       localStorage.removeItem(key);
-    } else if (now !== text) {
+    } else if (now !== text && !(mine && now === note.set && note.text === text)) {
       // write it down first. if we die in the middle, the old mood isn't lost
       const was = mine ? note.was : now;
       localStorage.setItem(key, JSON.stringify({ was, set: text, prev: now }));
-      await write(text);
-      localStorage.setItem(key, JSON.stringify({ was, set: text }));
+      const kept = await write(text);
+      localStorage.setItem(key, JSON.stringify({ was, set: kept, text }));
     }
     st.hello().catch(() => {});
     return true;

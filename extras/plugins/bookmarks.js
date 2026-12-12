@@ -7,13 +7,29 @@
 // @tags ru: чтение, удобство
 // @tags en: reading, handy
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 const ru = () => window.__sttr === "ru";
 const MAX = 500;
 let live = true;
 // [{ kind, title, author, url, at }], newest first
+// a link only ever points somewhere on this site: "/..." but not "//host"
+const okUrl = u => typeof u === "string" && /^\/(?![/\\])/.test(u);
+// someone's href -> path on this site, or null if it leads anywhere else
+const local = href => {
+  try {
+    const u = new URL(href, location.href);
+    return u.origin === location.origin ? u.pathname + u.search + u.hash : null;
+  } catch { return null; }
+};
 let items = spaceten.store.get("items", []);
 if (!Array.isArray(items)) items = [];
+// whatever is in storage gets checked, a broken entry shouldn't take the whole thing down
+{
+  const seen = new Set();
+  items = items.filter(x => x && okUrl(x.url) && !seen.has(x.url) && seen.add(x.url)).map(x => ({
+    kind: String(x.kind ?? ""), title: String(x.title ?? ""), author: String(x.author ?? ""), url: x.url, at: Number(x.at) || 0,
+  }));
+}
 let saved = new Set(items.map(x => x.url));
 const save = () => {
   items = items.slice(0, MAX);
@@ -68,20 +84,20 @@ const KINDS = [
       if (row) return row.append(b("st-classic-button"));
       own(el, ".st-byline")?.append(lead(" ", b("link-button")));
     },
-    what: el => ({ kind: "comment", title: cut(own(el, ".st-body")?.textContent) || "#" + el.id, author: author(el), url: location.pathname + location.search + "#" + el.id }),
+    url: el => location.pathname + location.search + "#" + el.id,
+    what: (el, url) => ({ kind: "comment", title: cut(own(el, ".st-body")?.textContent) || "#" + el.id, author: author(el), url }),
   },
   {
     // blog entries and bulletins in lists, forum topics
     sel: "article.blog-entry-box, article.legacy-forum-topic",
     put(el, b) {
-      if (el.querySelector(":scope > a.blog-entry-title[href]")) el.querySelector(":scope > .blog-entry-meta")?.append(lead(" -- ", b("link-button")));
+      el.querySelector(":scope > .blog-entry-meta")?.append(lead(" -- ", b("link-button")));
     },
-    what: el => {
+    url: el => {
       const a = el.querySelector(":scope > a.blog-entry-title[href]");
-      if (!a) return null;
-      const url = a.getAttribute("href");
-      return { kind: kindOf(url), title: cut(a.textContent), author: squash(el.querySelector('.blog-entry-meta a[href^="/profile/"]')?.textContent), url };
+      return a && local(a.getAttribute("href"));
     },
+    what: (el, url) => ({ kind: kindOf(url), title: cut(el.querySelector(":scope > a.blog-entry-title")?.textContent) || url, author: squash(el.querySelector('.blog-entry-meta a[href^="/profile/"]')?.textContent), url }),
   },
   {
     // the entry page itself: a line in the "view blog / view profile / report" list, or under the author
@@ -97,12 +113,11 @@ const KINDS = [
       }
       el.append(lead(document.createElement("br"), b("link-button")));
     },
-    what: el => {
-      const m = /^\/(blog|bulletin|forum\/topic)\/[^/?#]+/.exec(location.pathname);
-      if (!m) return null;
+    url: el => /^\/(blog|bulletin|forum\/topic)\/[^/?#]+/.exec(location.pathname)?.[0] ?? null,
+    what: (el, url) => {
       const page = el.closest(".legacy-publication") ?? el.getRootNode();
       const t = page.querySelector?.(".blog-title");
-      return { kind: kindOf(m[0]), title: cut(t?.textContent) || m[0], author: squash(el.querySelector('a[href^="/profile/"]')?.textContent), url: m[0] };
+      return { kind: kindOf(url), title: cut(t?.textContent) || url, author: squash(el.querySelector('a[href^="/profile/"]')?.textContent), url };
     },
     long: true,
   },
@@ -110,14 +125,13 @@ const KINDS = [
     // "from / subject" tables with bulletins and blog entries
     sel: "table.bulletins-table:not(.session-list) > tbody > tr",
     put(el, b) {
-      if (el.querySelector(":scope > td.bulletin-subject a[href]")) el.querySelector(":scope > td.bulletin-subject").append(lead(" ", b("link-button")));
+      el.querySelector(":scope > td.bulletin-subject").append(lead(" ", b("link-button")));
     },
-    what: el => {
+    url: el => {
       const a = el.querySelector(":scope > td.bulletin-subject a[href]");
-      if (!a) return null;
-      const url = a.getAttribute("href");
-      return { kind: kindOf(url), title: cut(a.textContent), author: squash(el.querySelector(":scope > td:first-child a")?.textContent), url };
+      return a && local(a.getAttribute("href"));
     },
+    what: (el, url) => ({ kind: kindOf(url), title: cut(el.querySelector(":scope > td.bulletin-subject a")?.textContent) || url, author: squash(el.querySelector(":scope > td:first-child a")?.textContent), url }),
   },
 ];
 const ALL = KINDS.map(k => k.sel).join(", ");
@@ -127,8 +141,8 @@ const stars = new Map();
 const added = new Map();
 const paintStar = b => {
   const s = stars.get(b);
-  const x = s && s.k.what(s.el);
-  const on = !!x && saved.has(x.url);
+  const url = s && s.k.url(s.el);
+  const on = !!url && saved.has(url);
   const t = s?.k.long ? (on ? (ru() ? "★ в закладках" : "★ bookmarked") : (ru() ? "☆ в закладки" : "☆ bookmark")) : (on ? "★" : "☆");
   if (b.textContent !== t) b.textContent = t;
   const tip = on ? (ru() ? "убрать из закладок" : "remove bookmark") : (ru() ? "в закладки" : "bookmark");
@@ -136,16 +150,19 @@ const paintStar = b => {
 };
 const paintStars = () => stars.forEach((_, b) => paintStar(b));
 const attach = (el, k) => {
+  // nothing to save here (yet), no star. the next pass looks again
+  if (!k.url(el)) return;
   let made = null;
   k.put(el, cls => {
     const b = button(cls);
+    b.translate = false;
     b.addEventListener("click", e => {
       e.preventDefault();
       e.stopPropagation();
-      const x = k.what(el);
-      if (!x) return;
-      if (saved.has(x.url)) items = items.filter(i => i.url !== x.url);
-      else items.unshift({ ...x, at: Date.now() });
+      const url = k.url(el);
+      if (!okUrl(url)) return;
+      if (saved.has(url)) items = items.filter(i => i.url !== url);
+      else items.unshift({ ...k.what(el, url), at: Date.now() });
       save();
     });
     stars.set(b, { el, k });
@@ -161,16 +178,29 @@ const roots = () => [document, ...[...hosts].map(h => h.shadowRoot).filter(Boole
 let queued = 0;
 const later = () => { queued ||= requestAnimationFrame(pass); };
 const OPTS = { childList: true, subtree: true };
-const mo = new MutationObserver(later);
+const ours = n => n.nodeType === 1 && !!n.closest(".stp-bookmarks-spot, .stp-bookmarks-star, .stp-bookmarks-section");
+const mo = new MutationObserver(list => {
+  for (const r of list) {
+    if (ours(r.target)) continue;
+    if (r.removedNodes.length || ![...r.addedNodes].every(ours)) return later();
+  }
+});
 const observe = () => {
   mo.disconnect();
   if (document.documentElement) mo.observe(document.documentElement, OPTS);
   hosts.forEach(h => h.shadowRoot && mo.observe(h.shadowRoot, OPTS));
 };
 
+let here = "";
 function pass() {
   queued = 0;
   if (!live) return;
+  // the site may keep the same blocks for another page, the url (and the star) changes with it
+  const now = location.pathname + location.search;
+  if (here !== now) {
+    here = now;
+    paintStars();
+  }
   let gone = false;
   hosts.forEach(h => h.isConnected || (hosts.delete(h), gone = true));
   if (gone) observe();
@@ -189,13 +219,14 @@ function pass() {
 }
 
 spaceten.each(".st-layout-boundary", host => {
+  let tries = 200;
   const wait = () => {
     if (!live) return;
     if (host.shadowRoot) {
       hosts.add(host);
       mo.observe(host.shadowRoot, OPTS);
       later();
-    } else if (host.isConnected) setTimeout(wait, 50);
+    } else if (host.isConnected && --tries > 0) setTimeout(wait, 50);
   };
   wait();
 });
@@ -203,6 +234,7 @@ spaceten.each(".st-layout-boundary", host => {
 // the list: a section at the bottom of the favorites page, made like the site's own sections there
 const section = document.createElement("div");
 section.className = "stp-bookmarks-section";
+section.translate = false;
 const head = document.createElement("div");
 head.className = "section-header heading-orange";
 const search = document.createElement("input");
@@ -219,8 +251,16 @@ body.append(search, list);
 section.append(head, body);
 
 const KIND = { comment: ["коммент", "comment"], blog: ["запись", "blog post"], bulletin: ["бюллетень", "bulletin"], forum: ["тема", "topic"] };
+let fmt = null, fmtLang;
 const when = t => {
-  try { return new Intl.DateTimeFormat(ru() ? "ru-RU" : "en-US", { day: "numeric", month: "short", year: "numeric" }).format(new Date(t)); } catch { return ""; }
+  if (!t) return "";
+  try {
+    if (fmtLang !== ru()) {
+      fmtLang = ru();
+      fmt = new Intl.DateTimeFormat(fmtLang ? "ru-RU" : "en-US", { day: "numeric", month: "short", year: "numeric" });
+    }
+    return fmt.format(new Date(t));
+  } catch { return ""; }
 };
 function fill() {
   const q = search.value.trim().toLowerCase();
@@ -231,7 +271,7 @@ function fill() {
     row.style.margin = "4px 0";
     const a = document.createElement("a");
     a.href = x.url;
-    a.textContent = x.title;
+    a.textContent = x.title || x.url;
     a.addEventListener("click", e => {
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -271,14 +311,18 @@ function favs() {
     search.placeholder = ru() ? "поиск по закладкам" : "search bookmarks";
     fill();
   }
-  const ref = main.querySelector(".legacy-collection-empty:not(.stp-bookmarks-list *)");
+  const ref = !body.style.border && main.querySelector(".legacy-collection-empty:not(.stp-bookmarks-list *)");
   if (ref) {
     const c = getComputedStyle(ref), b = c.borderLeftWidth + " " + c.borderLeftStyle + " " + c.borderLeftColor;
     if (body.style.border !== b) body.style.border = b;
     if (section.style.marginTop !== "18px") section.style.marginTop = "18px";
   }
   // the site adds its own bits later, keep ours at the very bottom
-  if (main.lastElementChild !== section) main.append(section);
+  if (main.lastElementChild !== section) {
+    const typing = section.contains(document.activeElement);
+    main.append(section);
+    if (typing) search.focus({ preventScroll: true });
+  }
 }
 // keys typed here are for the search, not for the site's shortcuts
 search.addEventListener("keydown", e => e.stopPropagation());
@@ -301,7 +345,7 @@ const open = url => {
   spaceten.go(path);
   clearInterval(seek);
   if (!id) return;
-  const until = Date.now() + 3000;
+  const until = Date.now() + 6000;
   seek = setInterval(() => {
     const el = live && location.pathname + location.search === path && find(id);
     if (el) el.scrollIntoView({ block: "center" });
@@ -329,5 +373,6 @@ spaceten.undo(() => {
   added.forEach(node => node.remove());
   added.clear();
   stars.clear();
+  hosts.clear();
   section.remove();
 });

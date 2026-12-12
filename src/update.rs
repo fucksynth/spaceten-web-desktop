@@ -54,9 +54,13 @@ pub fn look(tried: &str) -> Result<Option<Ready>, String> {
     if !newer(version, VERSION) || version == tried {
         return Ok(None);
     }
-    let [new, ..] = paths()?;
     // hash() gives lowercase hex, the json might not
     let sha = sha.trim().to_ascii_lowercase();
+    // no proper hash, no point pulling 100 mb just to throw them away (and again every check)
+    if sha.len() != 64 || !sha.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return Err(format!("{version}: update.json has no usable sha256"));
+    }
+    let [new, ..] = paths()?;
     let body = net::get(&format!("{RELEASES}/download/v{version}/spaceten-web-desktop.exe"), true, 100_000_000)?;
     if !body.starts_with(b"MZ") || hash(&body) != sha {
         return Err(format!("{version}: the file doesn't match its hash"));
@@ -84,11 +88,18 @@ pub fn swap(r: &Ready) -> Result<(), String> {
         return Err("the downloaded file changed".into());
     }
     let _ = std::fs::remove_file(&old);
-    std::fs::rename(&exe, &old).map_err(|e| e.to_string())?;
+    std::fs::rename(&exe, &old).map_err(|e| {
+        let _ = std::fs::remove_file(&next);
+        e.to_string()
+    })?;
     std::fs::rename(&next, &exe).map_err(|e| {
         // put the old one back no matter what, an empty spot means no app at all
         if std::fs::rename(&old, &exe).is_err() {
             let _ = std::fs::copy(&old, &exe);
+        }
+        // only toss the new one once the exe is surely back
+        if exe.exists() {
+            let _ = std::fs::remove_file(&next);
         }
         e.to_string()
     })

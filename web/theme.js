@@ -21,7 +21,8 @@
       const n = h.match(/../g).map(x => parseInt(x, 16));
       return [n[0], n[1], n[2], n.length > 3 ? n[3] / 255 : 1];
     }
-    const n = (c.match(/[\d.]+%?/g) ?? []).map(x => x.endsWith("%") ? parseFloat(x) / 100 : +x);
+    // rgb(100% 0% 0% / 50%): percents mean 0..255 for the channels and 0..1 for alpha
+    const n = (c.match(/[\d.]+%?/g) ?? []).map((x, i) => x.endsWith("%") ? parseFloat(x) * (i < 3 ? 2.55 : 0.01) : +x);
     if (n.length < 3 || n.some(isNaN)) return null;
     return [n[0], n[1], n[2], n[3] ?? 1];
   }
@@ -53,7 +54,8 @@
 
   // palette in, four ways to repaint a color out: backgrounds, text, lines, shadows
   function painter(p) {
-    const c = Object.fromEntries(["bg", "card", "raised", "line", "text", "muted", "accent", "link"].map(k => [k, parse(p[k])]));
+    // just r,g,b: the alpha always comes from the color being repainted
+    const c = Object.fromEntries(KEYS.map(k => [k, parse(p[k]).slice(0, 3)]));
     const [ah, as] = hsl(c.accent), base = hsl(c.card)[2], dark = !!p.dark;
     const black = [0, 0, 0], white = [255, 255, 255];
     const grey = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) < 14;
@@ -124,7 +126,8 @@
           if (n !== v) body += `${p}:${n}${r.style.getPropertyPriority(p) && "!important"};`;
         }
         if (body) out += `${r.selectorText}{${body}}`;
-        if (r.cssRules?.length) out += `${r.selectorText}{${repaint(r.cssRules, paint)}}`;
+        const inner = r.cssRules?.length ? repaint(r.cssRules, paint) : "";
+        if (inner) out += `${r.selectorText}{${inner}}`;
       } else if (r.cssRules && r.type !== CSSRule.KEYFRAMES_RULE) {
         const inner = repaint(r.cssRules, paint);
         if (inner) out += r.cssText.slice(0, r.cssText.indexOf("{")) + `{${inner}}`;
@@ -133,8 +136,9 @@
     return out;
   }
 
-  let now = null, paint = null;
+  let now = null, paint = null, key = "";
   const extra = new CSSStyleSheet();
+  // link -> { s: our <style>, sheet and paint it was made from }
   const done = new Map();
 
   // our version goes right after the original, so the order of things stays the same
@@ -142,16 +146,21 @@
     let rules;
     try { rules = link.sheet?.cssRules; } catch {}
     if (!paint || !rules) return;
-    const s = done.get(link) ?? document.createElement("style");
-    s.dataset.spaceten = "theme";
-    s.textContent = repaint(rules, paint);
-    if (s.previousSibling !== link) link.after(s);
-    done.set(link, s);
+    const d = done.get(link) ?? { s: document.createElement("style") };
+    // same sheet, same theme: the css we made is still good, don't walk every rule again
+    if (d.sheet !== link.sheet || d.paint !== paint) {
+      d.s.dataset.spaceten = "theme";
+      d.s.textContent = repaint(rules, paint);
+      d.sheet = link.sheet;
+      d.paint = paint;
+    }
+    if (d.s.previousSibling !== link) link.after(d.s);
+    done.set(link, d);
   }
   // the page stays hidden until every stylesheet is in and repainted, otherwise the site's own colors flash first
   const ready = () => [...document.querySelectorAll("link[rel=stylesheet]")].every(l => l.sheet);
   function all(force) {
-    for (const [l, s] of done) if (!l.isConnected) s.remove(), done.delete(l);
+    for (const [l, d] of done) if (!l.isConnected) d.s.remove(), done.delete(l);
     document.querySelectorAll("link[rel=stylesheet]").forEach(dress);
     if (force || ready()) show();
   }
@@ -164,9 +173,12 @@
       p = null;
     }
     now = p;
-    paint = p && st.site ? painter(p) : null;
+    // the same palette comes again (the editor, then the app echoing it back): keep what's already painted
+    const k = p && st.site ? JSON.stringify(p) : "";
+    if (k !== key || !paint) paint = k ? painter(p) : null;
+    key = k;
     if (!paint) {
-      done.forEach(s => s.remove());
+      done.forEach(d => d.s.remove());
       done.clear();
       extra.replaceSync("");
       return show();

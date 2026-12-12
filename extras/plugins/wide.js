@@ -7,8 +7,9 @@
 // @tags ru: вид
 // @tags en: look
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 spaceten.css(`
 @media (min-width: 821px) {
-  .container { max-width: min(1500px, 96vw) !important; width: auto !important; }
+  /* only the outermost one: user html in posts and blurbs can have its own .container */
+  .container:not(.container .container) { max-width: min(1500px, 96vw) !important; width: auto !important; }
 }`);

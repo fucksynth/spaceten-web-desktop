@@ -7,7 +7,7 @@
 // @tags ru: музыка, видео
 // @tags en: music, video
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 let live = true;
 const BODY = ".st-body, .blog-entry-text, .bubble-text";
 const MAX = 3;
@@ -55,8 +55,9 @@ const pick = raw => {
   return null;
 };
 
-// every link in a body: real ones and ones that are just text
-const URLS = /https?:\/\/[^\s<>"'`]+/g;
+// every link in a body: real ones and ones that are just text.
+// ascii only, so "https://youtu.be/xxxxxxxxxxxкруто" still ends at the id
+const URLS = /https?:\/\/[\w\-.~:/?#[\]@!$&()*+,;=%]+/g;
 const find = body => {
   const out = [], seen = new Set();
   const add = raw => {
@@ -66,8 +67,14 @@ const find = body => {
       out.push(e);
     }
   };
-  body.querySelectorAll("a[href]").forEach(a => add(a.href));
-  for (const m of body.textContent.matchAll(URLS)) add(m[0]);
+  for (const a of body.querySelectorAll("a[href]")) {
+    if (out.length >= MAX) return out;
+    add(a.href);
+  }
+  // text node by node: textContent glues paragraphs, "vimeo.com/123" + "456" would make a wrong id
+  const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  for (let n; out.length < MAX && (n = w.nextNode());)
+    if (n.data.includes("http")) for (const m of n.data.matchAll(URLS)) add(m[0]);
   return out;
 };
 const frame = e => {
@@ -115,7 +122,13 @@ const hosts = new Set();
 let queued = 0;
 const later = () => { queued ||= requestAnimationFrame(pass); };
 const OPTS = { childList: true, subtree: true, characterData: true };
-const mo = new MutationObserver(later);
+// our own boxes going in (and anything inside them) don't need a new pass
+const ours = r => {
+  const n = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+  if (n?.closest(".stp-embeds")) return true;
+  return r.type === "childList" && !r.removedNodes.length && r.addedNodes.length > 0 && [...r.addedNodes].every(x => x.classList?.contains("stp-embeds"));
+};
+const mo = new MutationObserver(list => { if (!list.every(ours)) later(); });
 const observe = () => {
   mo.disconnect();
   if (document.documentElement) mo.observe(document.documentElement, OPTS);

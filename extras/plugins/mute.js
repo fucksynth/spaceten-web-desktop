@@ -7,12 +7,14 @@
 // @tags ru: люди, чтение
 // @tags en: people, reading
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.2
 const ru = () => window.__sttr === "ru";
 let live = true;
 // [{ name, id }]. id is for the few links that point at /blog/user/<id> instead of a name
 let people = spaceten.store.get("people", []);
 if (!Array.isArray(people)) people = [];
+// a broken or hand-edited list shouldn't take the whole plugin down
+people = people.filter(p => p && typeof p.name === "string" && p.name).map(p => ({ name: p.name, id: typeof p.id === "string" ? p.id : null }));
 const low = s => {
   try { return decodeURIComponent(s).toLowerCase(); } catch { return s.toLowerCase(); }
 };
@@ -80,7 +82,7 @@ const stub = t => {
   return p;
 };
 const hide = t => {
-  const h = { stub: stub(t), v: t.style.getPropertyValue("display"), p: t.style.getPropertyPriority("display") };
+  const h = { stub: stub(t), ru: ru(), v: t.style.getPropertyValue("display"), p: t.style.getPropertyPriority("display") };
   t.style.setProperty("display", "none", "important");
   t.before(h.stub);
   hidden.set(t, h);
@@ -135,13 +137,15 @@ function pass() {
 }
 
 spaceten.each(".st-layout-boundary", host => {
+  // the root shows up right after the host, give up after ~10s instead of polling forever
+  let tries = 200;
   const wait = () => {
     if (!live) return;
     if (host.shadowRoot) {
       hosts.add(host);
       mo.observe(host.shadowRoot, OPTS);
       later();
-    } else if (host.isConnected) setTimeout(wait, 50);
+    } else if (host.isConnected && --tries > 0) setTimeout(wait, 50);
   };
   wait();
 });
@@ -170,9 +174,10 @@ const who = () => {
   return m ? low(m[1]) : null;
 };
 // the profile itself links to /blog/user/<id>, that's where the id comes from
-// the "view my: blog | bulletins" line first, then any such link that looks like an id and not a name
+// only the profile's own "view my: blog" line and "view blog" link. anything page-wide could be
+// someone else's link (a comment, a themed profile's own html) and we'd end up hiding the wrong person
 const findId = name => {
-  for (const sel of ['.st-profile-index a[href^="/blog/user/"]', 'a[href^="/blog/user/"], a[href^="/bulletins/user/"]'])
+  for (const sel of ['.st-profile-index a[href^="/blog/user/"], .st-profile-index a[href^="/bulletins/user/"]', '.st-profile-blogs a[href^="/blog/user/"]'])
     for (const r of roots()) for (const a of r.querySelectorAll(sel)) {
       const m = /^\/(?:blog|bulletins)\/user\/([0-9a-f-]{1,40})\/?$/i.exec(a.getAttribute("href") ?? "");
       if (m && low(m[1]) !== name) return m[1];
@@ -199,6 +204,15 @@ btn.addEventListener("click", e => {
   label(name);
 });
 const tick = () => {
+  // the language switch only swaps text, no new nodes, so the stubs get redone here
+  const lang = ru();
+  hidden.forEach((h, t) => {
+    if (h.ru === lang) return;
+    const s = stub(t);
+    if (h.stub.parentNode) h.stub.replaceWith(s);
+    h.stub = s;
+    h.ru = lang;
+  });
   const name = who();
   const box = name && contact();
   if (!box) return row.remove();

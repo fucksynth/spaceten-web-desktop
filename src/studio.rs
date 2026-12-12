@@ -85,10 +85,19 @@ fn read(name: &str) -> Value {
     std::fs::read_to_string(file(name)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null)
 }
 
-fn write(name: &str, v: &Value) {
+/// one writer at a time, so two saves can't land on the same temp file
+static WRITING: Mutex<()> = Mutex::new(());
+
+/// write next to it, then swap it in: a crash or a second save mid-write can't leave half a file and lose your work
+fn write(name: &str, v: &Value) -> std::io::Result<()> {
     let p = file(name);
-    let _ = p.parent().map(std::fs::create_dir_all);
-    let _ = std::fs::write(p, v.to_string());
+    let tmp = p.with_extension("tmp");
+    let _g = lock(&WRITING);
+    if let Some(d) = p.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    std::fs::write(&tmp, v.to_string())?;
+    std::fs::rename(&tmp, &p).inspect_err(|_| drop(std::fs::remove_file(&tmp)))
 }
 
 /// only ids the site gives out end up in file names
@@ -99,15 +108,14 @@ fn clean(id: &str) -> bool {
 /// the theme went up: remember it, so next time it opens with all its settings and not as a lump of code
 pub fn saved(id: &str, theme: &Value, fields: &Value) {
     if clean(id) {
-        write(&format!("theme-{id}.json"), theme);
-        write(&format!("last-{id}.json"), fields);
+        let _ = write(&format!("theme-{id}.json"), theme);
+        let _ = write(&format!("last-{id}.json"), fields);
     }
 }
 
 /// the account side of studio. in its own window it logs in by itself, here the app already has you
 fn site(action: &str, body: &[u8]) -> Result<Value, String> {
     let w = who().ok_or("открой редактор заново / open the editor again")?;
-    let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
     Ok(match action {
         "accounts" => json!({"active": w.acct, "list": [{"slot": w.acct, "nick": w.nick}]}),
         "check" => json!({"nick": w.nick}),
@@ -123,7 +131,9 @@ fn site(action: &str, body: &[u8]) -> Result<Value, String> {
         "load" | "save" if !clean(&w.acct) => return Err("открой редактор заново / open the editor again".into()),
         "load" => read(&format!("state-{}.json", w.acct)),
         "save" => {
-            write(&format!("state-{}.json", w.acct), &v);
+            // a broken body must not overwrite the saved work with null
+            let v: Value = serde_json::from_slice(body).map_err(|_| "битые данные / broken data".to_string())?;
+            write(&format!("state-{}.json", w.acct), &v).map_err(|e| format!("не вышло сохранить / couldn't save: {e}"))?;
             Value::Null
         }
         "theme" => Value::Null,
@@ -213,7 +223,10 @@ impl Pane {
                 let body = rq.body().clone();
                 // fonts, cards and the catalog can take a while, the window shouldn't wait for them
                 work(Box::new(move || {
-                    let (code, ct, cache, body) = answer(get, &url, &lang, &body);
+                    // a panic inside would drop `done` unanswered and leave the editor waiting forever, so it gets a 500 too
+                    let (code, ct, cache, body) =
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| answer(get, &url, &lang, &body)))
+                            .unwrap_or_else(|_| (500, "text/plain".into(), "no-store".into(), Vec::new()));
                     // a bad status or header value gets a plain 500, not a panic and a request hanging forever
                     let r = Response::builder()
                         .status(code)
@@ -263,7 +276,13 @@ impl Pane {
     /// another account's work: the editor starts over from that account's file
     pub fn switch(&mut self, acct: &str, lang: &str) {
         if self.acct != acct || self.lang != lang {
-            let _ = self.view.load_url(&format!("{HOME}?a={acct}&l={lang}"));
+            // the slot goes into a query, so anything past plain letters gets escaped
+            let q = |s: &str| -> String {
+                s.bytes()
+                    .map(|b| if b.is_ascii_alphanumeric() || b == b'-' || b == b'_' { (b as char).to_string() } else { format!("%{b:02X}") })
+                    .collect()
+            };
+            let _ = self.view.load_url(&format!("{HOME}?a={}&l={}", q(acct), q(lang)));
             self.acct = acct.into();
             self.lang = lang.into();
         }

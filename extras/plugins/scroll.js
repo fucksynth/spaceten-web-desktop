@@ -7,7 +7,7 @@
 // @tags ru: удобство, чтение
 // @tags en: handy, reading
 // @author: fucksynth
-// @version: 1.2
+// @version: 1.3
 // custom profiles scroll inside their own frame in a shadow root, everything else scrolls the page
 const pane = () => {
   const r = document.querySelector(".st-layout-boundary")?.shadowRoot;
@@ -60,13 +60,22 @@ spaceten.on(window, "popstate", e => {
   // a real one is back or forward
   if (!e.isTrusted) return stop();
   stop();
+  // back or forward between anchors on the same page: the browser's jump to the anchor is the point, leave it be
+  let id = location.hash.slice(1);
+  try { id = decodeURIComponent(id); } catch {}
+  if (id && document.getElementById(id)) return;
   const k = at(), y = spots.get(k);
   if (!y) return;
   job = { k, y, t0: performance.now(), ok: 0, t: setInterval(step, 50) };
   step();
 });
-// any move of yours wins
-for (const t of ["wheel", "touchstart", "keydown", "pointerdown"]) spaceten.on(window, t, e => { if (e.isTrusted && job) stop(); }, { capture: true, passive: true });
+// any move of yours wins. a click or a key may be about to leave the page too, and the inner frame
+// is only looked at now and then, so grab where it is right now
+for (const t of ["wheel", "touchstart", "keydown", "pointerdown"]) spaceten.on(window, t, e => {
+  if (!e.isTrusted) return;
+  if (job) stop();
+  else if (t === "keydown" || t === "pointerdown") note();
+}, { capture: true, passive: true });
 
 // the browser's own try at it comes too early for a page that's still loading, so it's ours now
 const was = history.scrollRestoration;

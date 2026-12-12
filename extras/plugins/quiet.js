@@ -7,7 +7,7 @@
 // @tags ru: музыка
 // @tags en: music
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.2
 let live = true;
 const hush = f => {
   let u;
@@ -22,25 +22,49 @@ const hush = f => {
   // a new address or the same one again, either way it reloads with the new rules
   f.src = u.href;
 };
+// only look at what changed, not every iframe on every mutation (themed profiles can be busy)
+const seen = list => {
+  for (const r of list) {
+    if (r.type === "attributes") { if (r.target.localName === "iframe") hush(r.target); continue; }
+    for (const n of r.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.localName === "iframe") hush(n);
+      else n.querySelectorAll("iframe").forEach(hush);
+    }
+  }
+};
 // custom profiles live in a shadow root, regular ones right on the page
 const roots = new Map();
 function look(host) {
-  const root = host.shadowRoot;
-  root.querySelectorAll("iframe").forEach(hush);
   if (roots.has(host)) return;
   // profiles you already left don't need watching
   roots.forEach((o, h) => h.isConnected || (o.disconnect(), roots.delete(h)));
-  const o = new MutationObserver(() => root.querySelectorAll("iframe").forEach(hush));
+  const root = host.shadowRoot;
+  root.querySelectorAll("iframe").forEach(hush);
+  const o = new MutationObserver(seen);
   o.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
   roots.set(host, o);
 }
+const timers = new Set();
 spaceten.each(".st-layout-boundary", el => {
-  const wait = () => live && (el.shadowRoot ? look(el) : el.isConnected && setTimeout(wait, 50));
+  // the site attaches the shadow root right on mount, so this rarely waits. give up after a few seconds
+  let tries = 100;
+  const wait = () => {
+    if (!live || !el.isConnected) return;
+    if (el.shadowRoot) return look(el);
+    if (tries--) { const t = setTimeout(() => { timers.delete(t); wait(); }, 50); timers.add(t); }
+  };
   wait();
 });
 spaceten.each("iframe", hush);
+// the page can reuse an iframe and just swap its address when you go from one profile to another
+const page = new MutationObserver(seen);
+page.observe(document, { subtree: true, attributes: true, attributeFilter: ["src"] });
 spaceten.undo(() => {
   live = false;
+  page.disconnect();
+  timers.forEach(clearTimeout);
+  timers.clear();
   roots.forEach(o => o.disconnect());
   roots.clear();
 });

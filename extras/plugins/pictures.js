@@ -7,26 +7,30 @@
 // @tags ru: картинки
 // @tags en: pictures
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.2
 const box = document.createElement("div"), img = document.createElement("img");
 box.append(img);
 box.className = "stp-pictures";
 spaceten.css(`
 .stp-pictures { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: rgba(0, 0, 0, .86); cursor: zoom-out; }
 .stp-pictures img { max-width: 96vw; max-height: 96vh; object-fit: contain; }`);
-const close = () => box.remove();
+// drop the src too, so the old picture doesn't flash before the next one loads
+const close = () => { box.remove(); img.removeAttribute("src"); };
+const media = src => { try { return new URL(src).pathname.startsWith("/api/v1/media/"); } catch { return false; } };
 
 spaceten.on(document, "click", e => {
   if (box.isConnected) return close();
   if (e.button || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;
   const path = e.composedPath(), pic = path[0];
-  if (!(pic instanceof HTMLImageElement) || !pic.src.includes("/api/v1/media/")) return;
+  // currentSrc is the one actually shown when the site uses srcset
+  const src = pic instanceof HTMLImageElement && (pic.currentSrc || pic.src);
+  if (!src || !media(src)) return;
   // pictures inside links and buttons already do something, don't get in the way.
   // except a link that just opens this same picture in a new window, that's what we replace
   const busy = path.filter(x => x instanceof Element && x.matches("a, button, label, [role=button]"));
-  if (busy.length > 1 || busy[0] && !(busy[0] instanceof HTMLAnchorElement && busy[0].href === pic.src)) return;
+  if (busy.length > 1 || busy[0] && !(busy[0] instanceof HTMLAnchorElement && (busy[0].href === pic.src || busy[0].href === src))) return;
   if (pic.naturalWidth <= pic.clientWidth && pic.clientWidth < 60) return;
-  img.src = pic.src;
+  img.src = src;
   document.body.append(box);
   e.preventDefault();
   e.stopPropagation();
@@ -37,4 +41,6 @@ spaceten.on(window, "keydown", e => {
     e.stopPropagation();
   }
 }, true);
+// back/forward moves the page under the viewer, don't leave it hanging there
+spaceten.on(window, "popstate", close);
 spaceten.undo(close);

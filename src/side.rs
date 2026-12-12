@@ -199,14 +199,17 @@ impl Data {
 
     fn wrote(&self) -> (String, String) {
         let names: Vec<&str> = self.who.iter().map(|p| p.name.as_str()).collect();
-        let rest = self.chats.saturating_sub(2);
+        // the count can lag behind the faces, and one face can stand for several chats
+        let all = self.chats.max(names.len() as u64);
+        let rest = all.saturating_sub(names.len().min(2) as u64);
         let who = match names[..] {
             [] => String::new(),
-            [a] => a.into(),
+            [a] if rest == 0 => a.into(),
+            [a] => format!("{a} {} {rest}", tr!("и ещё", "and")),
             [a, b, ..] if rest == 0 => format!("{a} {} {b}", tr!("и", "and")),
             [a, b, ..] => format!("{a}, {b} {} {rest}", tr!("и ещё", "and")),
         };
-        (who, if self.chats > 1 { tr!("написали тебе", "wrote to you") } else { tr!("новое сообщение", "new message") }.into())
+        (who, if all > 1 { tr!("написали тебе", "wrote to you") } else { tr!("новое сообщение", "new message") }.into())
     }
 }
 
@@ -539,7 +542,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let me = if wide { 52.0 } else { 96.0 };
     let deck = if !playing { 0.0 } else if wide { 114.0 } else { 88.0 };
     // friends online sit right above the player
-    let row = if d.online.is_empty() { 0.0 } else if wide { 62.0 } else { 44.0 };
+    let mut row = if d.online.is_empty() { 0.0 } else if wide { 62.0 } else { 44.0 };
     let top = h - me - deck;
 
     // who wrote
@@ -589,6 +592,10 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     }
     y += if wide { 44.0 } else { 44.0 + 96.0 };
     pen.fill(r(0.0, y, w, 1.0), line);
+    // a short window: the sections matter more than the faces, and the row must not climb over the search
+    if top - row - y - 1.0 < 72.0 {
+        row = 0.0;
+    }
 
     // sections. they scroll if the window is tiny
     let (from, room) = (y + 1.0, (top - row - y - 1.0).max(0.0));
@@ -636,7 +643,6 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     if row > 0.0 {
         let y = top - row;
         pen.fill(r(0.0, y, w, 1.0), line);
-        let names: Vec<&str> = d.online.iter().map(|p| p.name.as_str()).collect();
         let all = format!("{}: {}", tr!("друзья в сети", "friends online"), d.online_n);
         if wide {
             pen.text(&all, r(16.0, y + 7.0, w - 32.0, 16.0), 2, muted, LEFT);
@@ -660,7 +666,11 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
             if d.online_n > 1 {
                 pen.text(&d.online_n.min(99).to_string(), r(b.right - 6.0, y + 2.0, 20.0, 14.0), 2, link, CENTER);
             }
-            pen.spot(r(0.0, y, w, row), Item::Friend(0), format!("{all}\n{}", names.join(", ")));
+            let names: Vec<&str> = d.online.iter().map(|p| p.name.as_str()).collect();
+            // only a few faces come over, say there's more
+            let more = d.online_n.saturating_sub(names.len() as u64);
+            let more = if more > 0 { format!(", +{more}") } else { String::new() };
+            pen.spot(r(0.0, y, w, row), Item::Friend(0), format!("{all}\n{}{more}", names.join(", ")));
         }
     }
 
@@ -879,7 +889,7 @@ impl Side {
             VK_END => list.len().saturating_sub(1),
             VK_LEFT | VK_RIGHT if self.feel.key == Some(Item::Seek) => {
                 let t = self.data.track.as_mut()?;
-                let to = (t.now() + if k == VK_LEFT { -5.0 } else { 5.0 }).clamp(0.0, t.len);
+                let to = (t.now() + if k == VK_LEFT { -5.0 } else { 5.0 }).clamp(0.0, t.len.max(0.0));
                 t.jump(to);
                 self.again();
                 return Some(Act::Seek(to));

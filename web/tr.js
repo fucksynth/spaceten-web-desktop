@@ -546,6 +546,15 @@
     "Post the first Topic!": "Создайте первую тему!",
     "Closed ·": "Закрыта ·",
     "Last post:": "Последний ответ:",
+    // list meta lines: "posted <time> -- by <name> -- N Replies", "<time> - by <name> -"
+    "posted": "опубликовано",
+    "published": "опубликовано",
+    "-- by": "-- автор:",
+    "- by": "- автор:",
+    "by": "автор:",
+    "View Blog Entry": "Открыть запись",
+    "View Bulletin": "Открыть бюллетень",
+    "[unblock]": "[разблокировать]",
     "Bulletin Board": "Доска бюллетеней",
     "Sign in to view these bulletins.": "Войдите, чтобы увидеть эти бюллетени.",
     "No bulletins from friends yet.": "От друзей бюллетеней пока нет.",
@@ -985,7 +994,7 @@
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   // short generic words: only translated next to another known ui string in the same block
-  const FRAG = new Set(["or", "of", "Use", "Press", "Open", "public", "friends", "private", "comments"]);
+  const FRAG = new Set(["or", "of", "by", "Use", "Press", "Open", "public", "friends", "private", "comments"]);
 
   // word that needs another case right after a given fragment
   const AFTER = { "Privacy Notice": [", have read the", "Политику конфиденциальности"] };
@@ -1057,6 +1066,7 @@
     { re: /^Friends \((\d+)\)$/, to: (m) => "Друзья (" + m[1] + ")" },
     { re: /^Page (\d+)$/, to: (m) => "Страница " + m[1] },
     { re: new RegExp("^" + N + " (Replies|Comments|Topics)$"), to: (m) => m[1].trim() + " " + pl(m[1], ...COUNTS[m[2]]) },
+    { re: new RegExp("^" + N + " subscribers?$"), to: (m) => m[1].trim() + " " + pl(m[1], "подписчик", "подписчика", "подписчиков") },
     { re: new RegExp("^" + N + " from them$"), to: (m) => "от собеседника: " + m[1].trim() },
     { re: /^(\d+) unread$/, to: (m) => "непрочитанных: " + m[1] },
     { re: /^(\d+) selected images$/, to: (m) => "Выбрано изображений: " + m[1] },
@@ -1096,7 +1106,8 @@
   function unitSec(n) { return n + " " + pl(n, "секунды", "секунд", "секунд"); }
 
   function lookup(core, ctx) {
-    if (Object.prototype.hasOwnProperty.call(D, core)) return D[core];
+    if (own(D, core)) return D[core];
+    if (core.length > 400) return null; // no pattern is that long, skip the regex run
     for (const p of P) {
       if (p.free && (ctx.attr || (ctx.link && !p.link))) continue;
       const m = p.re.exec(core);
@@ -1111,7 +1122,10 @@
     ".st-body", ".blog-entry-text", ".bubble-text", ".blurb-content", ".st-layout-text",
     ".pinned-item-text", ".own-status-text", ".data-col", ".st-profile-name",
     ".chat-display-name", ".chat-name", ".chat-header-name", ".reply-preview",
-    ".chat-pin-preview", ".user-name", "code", "pre", "script", "style", "noscript",
+    ".chat-pin-preview", ".user-name",
+    // post titles and layout tags (a topic called "Music" must stay "Music")
+    ".blog-entry-title", ".blog-title", ".topic-title", ".bulletin-subject", ".layout-card h3",
+    ".layout-tag", ".favorite-layout-info b", ".st-layout-import b", "code", "pre", "script", "style", "noscript",
     "[translate=\"no\"]"
   ];
   const SKIP = SKIP_LIST.join(",");

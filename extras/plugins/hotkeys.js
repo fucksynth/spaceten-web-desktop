@@ -7,13 +7,16 @@
 // @tags ru: удобство
 // @tags en: handy
 // @author: fucksynth
-// @version: 1.2
+// @version: 1.3
 const pages = { Digit1: "/home", Digit2: "/messenger", Digit3: "/activity", Digit4: "/browse" };
+const typing = "textarea,input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),[contenteditable],[contenteditable] *";
 spaceten.on(window, "keydown", e => {
   // the app has its own hotkeys in settings now, the same combos and you can change them
-  if (window.__stkeys) return;
-  if (e.altKey && !e.ctrlKey && !e.shiftKey && pages[e.code]) {
-    e.preventDefault();
-    spaceten.go(pages[e.code]);
-  }
+  if (window.__stkeys || e.defaultPrevented || e.repeat) return;
+  if (!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || !pages[e.code]) return;
+  // typing somewhere: don't throw away the text by jumping off the page
+  const at = e.composedPath()[0];
+  if (at instanceof Element && at.matches(typing)) return;
+  e.preventDefault();
+  spaceten.go(pages[e.code]);
 });

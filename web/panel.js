@@ -427,6 +427,11 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const now = bound();
     const row = ([id]) => {
       const b = btn(pretty(now[id]) || w.nokey, () => {
+        // switched to another one mid-pick: the old button stops waiting
+        if (grab && grab[1] !== b) {
+          grab[1].textContent = pretty(now[grab[0]]) || w.nokey;
+          grab[1].classList.remove("on");
+        }
         grab = [id, b];
         b.textContent = w.press;
         b.classList.add("on");
@@ -445,8 +450,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   // your theme for everyone: a prefilled issue on github with its colors. you look at it there and press the button yourself
   function share(t) {
-    const keys = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
-    const code = JSON.stringify({ name: { ru: name(t.name), en: name(t.name) }, dark: dark(t.colors[0]), ...Object.fromEntries(keys.map((k, i) => [k, t.colors[i]])) }, null, 2);
+    const code = JSON.stringify({ name: { ru: name(t.name), en: name(t.name) }, dark: dark(t.colors[0]), ...Object.fromEntries(KEYS.map((k, i) => [k, t.colors[i]])) }, null, 2);
     const q = new URLSearchParams({ title: "тема / theme: " + name(t.name), body: "```json\n" + code + "\n```" });
     away(LINKS.gh + "/issues/new?" + q);
   }
@@ -1139,7 +1143,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       e.preventDefault();
     };
     // click anywhere else and it goes away
-    addEventListener("pointerdown", e => { if (!look.hidden && !e.composedPath().includes(look)) seek(false); }, true);
+    // the root is closed, so from out here the path stops at the host: anything of ours counts as inside
+    addEventListener("pointerdown", e => { if (!look.hidden && !e.composedPath().includes(host)) seek(false); }, true);
     document.documentElement.append(host);
     set.addEventListener("focusout", () => setTimeout(() => { if (stale && open) draw(); }));
     // typing in here is none of the site's business
@@ -1187,12 +1192,19 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     }
     if (e.key === "Escape" && pd && !pd.closing && ined?.hidden && !open && !modal && !e.composedPath().includes(host)) return shut();
     if (e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyS" && pd && !pd.closing) {
-      st.say({ t: "design-save" });
+      // holding it down would save over and over
+      if (!e.repeat) st.say({ t: "design-save" });
     } else {
       const c = combo(e), id = Object.entries(bound()).find(([, k]) => k && k === c)?.[0];
       if (!id) return;
-      // typing somewhere: alt+digits and alt+arrows belong to the text, not to a page you'd lose it on
-      const at = e.composedPath()[0];
+      // a held key fires again and again: the toggles would flicker and the links reload. back and forward may repeat
+      if (e.repeat && id !== "back" && id !== "forward") {
+        e.preventDefault();
+        return e.stopImmediatePropagation();
+      }
+      // typing somewhere: alt+digits and alt+arrows belong to the text, not to a page you'd lose it on.
+      // our own fields sit in a closed root, from out here the path starts at the host
+      const p0 = e.composedPath()[0], at = p0 === host ? root.activeElement : p0;
       if ((GO[id] || id === "back" || id === "forward") && at instanceof Element && at.matches("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),[contenteditable],[contenteditable] *")) return;
       if (GO[id]) {
         if (!st.site) return;

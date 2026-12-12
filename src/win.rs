@@ -40,7 +40,8 @@ pub fn now() -> (u64, u32) {
 /// paints the title bar like the panel. windows 10 doesn't know this trick and just ignores it
 pub fn caption(h: isize, bg: [f32; 3], text: [f32; 3]) {
     for (what, c) in [(DWMWA_CAPTION_COLOR, bg), (DWMWA_TEXT_COLOR, text)] {
-        let [r, g, b] = c.map(|v| (v * 255.0).round() as u32);
+        // clamp, or a color past 1.0 spills into the next channel
+        let [r, g, b] = c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u32);
         let c = COLORREF(b << 16 | g << 8 | r);
         let _ = unsafe { DwmSetWindowAttribute(HWND(h as _), what, &c as *const _ as _, 4) };
     }
@@ -73,7 +74,8 @@ pub fn open_url(u: &str) {
     let web = ["https://", "http://"].iter().any(|p| l.len() > p.len() && l.starts_with(p));
     // quotes, spaces and control chars could break out of "%1" on the browser's command line
     let clean = !u.chars().any(|c| c.is_whitespace() || c.is_control() || c == '"');
-    let mail = l.starts_with("mailto:") && l.len() > 7;
+    // some mail apps take ?attach=c:\... and would quietly attach your files
+    let mail = l.starts_with("mailto:") && l.len() > 7 && !l.contains("attach");
     if (web || mail || u == "ms-settings:notifications") && clean {
         unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(u), None, None, SW_SHOWNORMAL) };
     }

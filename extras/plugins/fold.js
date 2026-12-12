@@ -7,7 +7,7 @@
 // @tags ru: чтение, чат
 // @tags en: reading, chat
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 let live = true;
 // comment bodies and chat messages. a post's own body isn't inside a comment, so it never matches
 const SEL = ".st-comment-main .st-body, .msg-box .bubble-text";
@@ -30,12 +30,14 @@ const squeeze = (el, on) => {
     el.style.removeProperty(p);
     if (f.was[p][0]) el.style.setProperty(p, f.was[p][0], f.was[p][1]);
   });
-  f.btn.textContent = on ? (ru() ? "развернуть" : "unfold") : (ru() ? "свернуть" : "fold");
+  label(f, on);
 };
+const label = (f, on) => { f.btn.textContent = on ? (ru() ? "развернуть" : "unfold") : (ru() ? "свернуть" : "fold"); };
 const fold = el => {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "stp-fold";
+  btn.translate = false;
   // inline, so it looks the same inside custom profiles where our css doesn't go
   btn.style.cssText = "all:unset;display:inline-block;box-sizing:border-box;margin:4px 0 2px;padding:2px 10px;font:12px/1.5 system-ui,sans-serif;color:inherit;background:rgba(128,128,128,.16);border:1px solid rgba(128,128,128,.32);border-radius:999px;cursor:pointer";
   const f = { btn, open: false, was: {} };
@@ -69,8 +71,14 @@ const check = el => {
   } else if (el.scrollHeight <= TALL) release(el);
   else if (!f.btn.isConnected) el.after(f.btn);
 };
-// pictures load and text gets edited, so heights change after the fact
-const size = new ResizeObserver(list => list.forEach(r => check(r.target)));
+// pictures load and text gets edited, so heights change after the fact.
+// folding right inside the observer resizes what it's watching and the browser
+// throws "resizeobserver loop" errors, so it waits for the next frame
+const dirty = new Set();
+const size = new ResizeObserver(list => {
+  list.forEach(r => dirty.add(r.target));
+  later();
+});
 
 // custom profiles live in an open shadow root, document-wide lookups don't see in there
 const hosts = new Set();
@@ -89,7 +97,11 @@ function pass() {
   let gone = false;
   hosts.forEach(h => h.isConnected || (hosts.delete(h), gone = true));
   if (gone) observe();
-  folded.forEach((f, el) => el.isConnected || release(el));
+  // a folded box keeps its 280px even when its text gets edited down, so the observer
+  // never hears about it. recheck those here (gone ones get released too)
+  folded.forEach((f, el) => dirty.add(el));
+  dirty.forEach(check);
+  dirty.clear();
   // gone from the page, stop holding on to them
   watched.forEach(el => el.isConnected || (size.unobserve(el), watched.delete(el)));
   for (const r of [document, ...[...hosts].map(h => h.shadowRoot).filter(Boolean)])
@@ -111,13 +123,23 @@ spaceten.each(".st-layout-boundary", host => {
   };
   wait();
 });
+// the language can change on the fly, buttons follow
+let shown = window.__sttr;
+const watch = setInterval(() => {
+  if (shown === window.__sttr) return;
+  shown = window.__sttr;
+  folded.forEach(f => label(f, !f.open));
+}, 1000);
 observe();
 later();
 spaceten.undo(() => {
   live = false;
+  clearInterval(watch);
   mo.disconnect();
   size.disconnect();
   cancelAnimationFrame(queued);
   [...folded.keys()].forEach(release);
   watched.clear();
+  dirty.clear();
+  hosts.clear();
 });

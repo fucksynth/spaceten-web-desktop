@@ -140,8 +140,8 @@ fn object(machine: u16) -> Vec<u8> {
     o.extend(d);
     for r in rel {
         w32(&mut o, &[r, 1]);
-        // address relative to the image start
-        w16(&mut o, &[if machine == 0xAA64 { 2 } else { 3 }]);
+        // address relative to the image start, every arch numbers it its own way
+        w16(&mut o, &[match machine { 0xAA64 => 2, 0x14C => 7, _ => 3 }]);
     }
     o.extend(data);
     for (name, sec) in [(b".rsrc$01", 1u16), (b".rsrc$02", 2)] {
@@ -157,8 +157,17 @@ fn object(machine: u16) -> Vec<u8> {
 /// steals WebView2Loader.dll from the webview2-com-sys package, cargo already downloaded it anyway
 fn loader(arch: &str) -> Option<PathBuf> {
     let home = std::env::var_os("CARGO_HOME").map(PathBuf::from).or_else(|| Some(PathBuf::from(std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?).join(".cargo")))?;
+    // the exact one from Cargo.lock, the registry keeps old and newer versions lying around too
+    let lock = std::fs::read_to_string("Cargo.lock").unwrap_or_default();
+    let want = lock.split("[[package]]").find(|p| p.contains("name = \"webview2-com-sys\"")).and_then(|p| p.lines().find_map(|l| l.strip_prefix("version = \"")?.strip_suffix('"'))).map(|v| format!("webview2-com-sys-{v}"));
     let dirs = |p: PathBuf| std::fs::read_dir(p).into_iter().flatten().flatten().map(|e| e.path());
-    dirs(home.join("registry/src")).flat_map(dirs).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("webview2-com-sys-0.34."))).map(|p| p.join(arch).join("WebView2Loader.dll")).find(|p| p.exists())
+    let mut found: Vec<(PathBuf, PathBuf)> = dirs(home.join("registry/src")).flat_map(dirs).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("webview2-com-sys-0.34."))).map(|p| (p.join(arch).join("WebView2Loader.dll"), p)).filter(|(dll, _)| dll.exists()).collect();
+    found.sort();
+    let exact = want.and_then(|w| found.iter().position(|(_, p)| p.file_name().is_some_and(|n| n == w.as_str())));
+    match exact {
+        Some(i) => Some(found.swap_remove(i).0),
+        None => found.pop().map(|x| x.0),
+    }
 }
 
 /// bakes the plugins from extras/ into the exe
@@ -172,18 +181,24 @@ fn main() {
     ["build.rs", "src/icon.rs", "web/icon.txt", "docs/icon.png", "extras"].iter().for_each(|f| println!("cargo:rerun-if-changed={f}"));
     println!("cargo:rerun-if-env-changed=SPACETEN_SITE");
     println!("cargo:rerun-if-changed=Cargo.toml");
+    println!("cargo:rerun-if-changed=Cargo.lock");
     println!("cargo:rustc-env=SPACETEN_LABEL={}", label());
     ["SPACETEN_EXTRAS", "SPACETEN_RELEASES", "SPACETEN_VERSION"].iter().for_each(|v| println!("cargo:rerun-if-env-changed={v}"));
     let var = |k: &str| std::env::var(k).unwrap_or_default();
-    let machine = match var("CARGO_CFG_TARGET_ARCH").as_str() {
-        "x86_64" => 0x8664,
-        "aarch64" => 0xAA64,
+    let out = PathBuf::from(var("OUT_DIR"));
+    // extras.rs includes this on every target, so it goes first
+    std::fs::write(out.join("plugins.rs"), plugins()).unwrap();
+    if var("CARGO_CFG_TARGET_OS") != "windows" {
+        return;
+    }
+    let (machine, arch) = match var("CARGO_CFG_TARGET_ARCH").as_str() {
+        "x86_64" => (0x8664, "x64"),
+        "aarch64" => (0xAA64, "arm64"),
+        "x86" => (0x14C, "x86"),
         _ => return,
     };
-    let out = PathBuf::from(var("OUT_DIR"));
-    std::fs::write(out.join("plugins.rs"), plugins()).unwrap();
     if var("CARGO_CFG_TARGET_ENV") == "gnu" {
-        let dll = loader(if machine == 0x8664 { "x64" } else { "arm64" }).expect("WebView2Loader.dll is not in the cargo registry");
+        let dll = loader(arch).expect("WebView2Loader.dll is not in the cargo registry");
         std::fs::copy(dll, out.join("WebView2Loader.dll")).unwrap();
     }
     let p = out.join("app.o");

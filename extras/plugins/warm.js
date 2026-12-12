@@ -7,7 +7,7 @@
 // @tags ru: вид, глаза
 // @tags en: look, eyes
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 // a layer on top that only blends. a filter on html would break everything fixed on the page
 spaceten.css(`
 .stp-warm { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; background: rgb(240, 160, 80); mix-blend-mode: multiply; opacity: 0; transition: opacity 2s ease; }
@@ -19,15 +19,19 @@ const night = () => {
   const h = new Date().getHours();
   return h >= 21 || h < 7;
 };
-let fading = 0;
+let fading = 0, frame = 0;
 const check = () => {
   if (!document.body) return;
   if (night()) {
     if (layer.isConnected) return void layer.classList.add("on");
     document.body.append(layer);
     // one frame at zero first, so it fades in instead of popping up
-    requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add("on")));
-  } else if (layer.isConnected && layer.classList.contains("on")) {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => layer.classList.add("on")); });
+  } else if (layer.isConnected) {
+    // a fade-in still waiting for its frame (rAF sleeps while hidden) must not land in the daytime
+    cancelAnimationFrame(frame);
+    if (!layer.classList.contains("on")) return void layer.remove();
     layer.classList.remove("on");
     clearTimeout(fading);
     fading = setTimeout(() => night() || layer.remove(), 2100);
@@ -36,9 +40,12 @@ const check = () => {
 const tick = setInterval(check, 60000);
 // before the page has a body there's nothing to lay it on yet
 spaceten.on(document, "DOMContentLoaded", check);
+// timers barely run while the window is hidden, so look again when it comes back
+spaceten.on(document, "visibilitychange", () => document.hidden || check());
 check();
 spaceten.undo(() => {
   clearInterval(tick);
   clearTimeout(fading);
+  cancelAnimationFrame(frame);
   layer.remove();
 });

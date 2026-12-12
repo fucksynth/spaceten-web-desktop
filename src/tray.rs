@@ -29,6 +29,8 @@ static HWND_: AtomicIsize = AtomicIsize::new(0);
 /// explorer restarted and forgot our icon, gotta put it back
 static REBORN: AtomicU32 = AtomicU32::new(0);
 static NOW: Mutex<Option<(u64, u64, Settings)>> = Mutex::new(None);
+/// what the icon shows right now (tip, dot), so a count refresh with nothing new skips the gdi + shell work
+static SHOWN: Mutex<Option<(String, bool)>> = Mutex::new(None);
 
 /// a panic somewhere else must not take the tray down with it (we're under a wndproc, panics there abort)
 fn now() -> std::sync::MutexGuard<'static, Option<(u64, u64, Settings)>> {
@@ -67,7 +69,13 @@ fn put(kind: NOTIFY_ICON_MESSAGE) {
             tip += &format!("\n{what}: {n}");
         }
     }
-    let i = hicon(messages + other > 0);
+    let dot = messages + other > 0;
+    // same tip and dot as last time, nothing to redraw. an add (start, explorer restart) always goes through.
+    // the lock isn't held over the shell calls: they can pump sent messages back into proc -> put
+    if kind == NIM_MODIFY && SHOWN.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|(t, d)| *t == tip && *d == dot) {
+        return;
+    }
+    let i = hicon(dot);
     let mut d = NOTIFYICONDATAW {
         cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: hwnd(),
@@ -80,14 +88,16 @@ fn put(kind: NOTIFY_ICON_MESSAGE) {
     tip.encode_utf16().take(127).enumerate().for_each(|(i, c)| d.szTip[i] = c);
     unsafe {
         // modify on a lost icon -> add it back; add on an icon that's still there -> just refresh it
-        let added = if Shell_NotifyIconW(kind, &d).as_bool() {
-            kind == NIM_ADD
+        let (ok, added) = if Shell_NotifyIconW(kind, &d).as_bool() {
+            (true, kind == NIM_ADD)
         } else if kind == NIM_MODIFY {
-            Shell_NotifyIconW(NIM_ADD, &d).as_bool()
+            let a = Shell_NotifyIconW(NIM_ADD, &d).as_bool();
+            (a, a)
         } else {
-            let _ = Shell_NotifyIconW(NIM_MODIFY, &d);
-            false
+            (Shell_NotifyIconW(NIM_MODIFY, &d).as_bool(), false)
         };
+        // only remember what really landed, so a failed call gets retried on the next update
+        *SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = if ok { Some((tip, dot)) } else { None };
         // a freshly added icon starts at version 0, so set it every time, not only on start
         if added {
             d.Anonymous.uVersion = NOTIFYICON_VERSION;
@@ -102,14 +112,17 @@ fn menu() {
     let with = |s: &str, n: u64| if n > 0 { format!("{s} ({n})") } else { s.to_string() };
     let mark = |on: bool| if on { MF_CHECKED } else { MENU_ITEM_FLAGS(0) };
     let blocked = set.notify && !toast::allowed();
+    // blocked by windows counts as off for the sub-items too
+    let on = set.notify && !blocked;
+    let gray = if on { MENU_ITEM_FLAGS(0) } else { MF_GRAYED };
     let items = [
         (OPEN, tr!("открыть", "open").to_string(), MENU_ITEM_FLAGS(0)),
         (MESSAGES, with(tr!("сообщения", "messages"), messages), MENU_ITEM_FLAGS(0)),
         (ACTIVITY, with(tr!("активность", "activity"), other), MENU_ITEM_FLAGS(0)),
         (0, String::new(), MF_SEPARATOR),
-        (NOTIFY, if blocked { tr!("уведомления выключены в windows, включить", "notifications are off in windows, turn on") } else { tr!("уведомления", "notifications") }.to_string(), mark(set.notify && !blocked)),
-        (TEXT, tr!("показывать текст сообщений", "show message text").to_string(), mark(set.text) | if set.notify { MENU_ITEM_FLAGS(0) } else { MF_GRAYED }),
-        (SOUND, tr!("со звуком", "with sound").to_string(), mark(set.sound) | if set.notify { MENU_ITEM_FLAGS(0) } else { MF_GRAYED }),
+        (NOTIFY, if blocked { tr!("уведомления выключены в windows, включить", "notifications are off in windows, turn on") } else { tr!("уведомления", "notifications") }.to_string(), mark(on)),
+        (TEXT, tr!("показывать текст сообщений", "show message text").to_string(), mark(set.text) | gray),
+        (SOUND, tr!("со звуком", "with sound").to_string(), mark(set.sound) | gray),
         (SETTINGS, tr!("все настройки", "all settings").to_string(), MENU_ITEM_FLAGS(0)),
         (0, String::new(), MF_SEPARATOR),
         (AUTO, tr!("запускать вместе с windows", "start with windows").to_string(), mark(win::auto())),
@@ -143,6 +156,9 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             _ => {}
         },
         WM_COPYDATA => {
+            if lp.0 == 0 {
+                return LRESULT(0);
+            }
             let d = &*(lp.0 as *const COPYDATASTRUCT);
             let b = if d.lpData.is_null() || d.cbData > 4096 { &[] } else { std::slice::from_raw_parts(d.lpData as *const u8, d.cbData as usize) };
             let to = std::str::from_utf8(b).ok().filter(|s| !s.is_empty()).and_then(crate::path);
@@ -192,6 +208,7 @@ pub fn update(messages: u64, other: u64, set: &Settings) {
 pub fn stop() {
     // no state = put() does nothing, so a late update or a taskbar restart can't re-add it
     *now() = None;
+    *SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = None;
     let d = NOTIFYICONDATAW { cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32, hWnd: hwnd(), uID: 1, ..Default::default() };
     unsafe {
         let _ = Shell_NotifyIconW(NIM_DELETE, &d);

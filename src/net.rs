@@ -3,8 +3,8 @@
 use std::time::{Duration, Instant};
 use windows::core::{Interface, HSTRING};
 use windows::Foundation::{AsyncStatus, IAsyncInfo, Uri};
-use windows::Storage::Streams::DataReader;
-use windows::Web::Http::Filters::{HttpBaseProtocolFilter, HttpCacheReadBehavior};
+use windows::Storage::Streams::{DataReader, InputStreamOptions};
+use windows::Web::Http::Filters::{HttpBaseProtocolFilter, HttpCacheReadBehavior, HttpCookieUsageBehavior};
 use windows::Web::Http::{HttpClient, HttpCompletionOption};
 
 /// how long one step may hang with nothing happening
@@ -24,42 +24,52 @@ impl From<windows::core::Error> for Fail {
 /// winrt http has no timeout of its own, so we watch the operation and cancel it if it hangs
 fn wait(op: &IAsyncInfo) -> Result<(), Fail> {
     let end = Instant::now() + STALL;
+    // start quick, then back off so a long wait doesn't spin
+    let mut nap = 1;
     while op.Status()? == AsyncStatus::Started {
         if Instant::now() > end {
             let _ = op.Cancel();
             return Err(Fail("timed out".into()));
         }
-        std::thread::sleep(Duration::from_millis(5));
+        std::thread::sleep(Duration::from_millis(nap));
+        nap = (nap * 2).min(50);
     }
     Ok(())
 }
 
 /// blocks until it's done, so never call it from the window thread
 pub fn get(url: &str, redirects: bool, limit: usize) -> std::result::Result<Vec<u8>, String> {
-    let https = url.starts_with("https://");
+    let https = url.get(..8).is_some_and(|s| s.eq_ignore_ascii_case("https://"));
     let run = || -> Result<Vec<u8>, Fail> {
         let f = HttpBaseProtocolFilter::new()?;
         f.CacheControl()?.SetReadBehavior(HttpCacheReadBehavior::NoCache)?;
         f.SetAllowAutoRedirect(redirects)?;
+        // don't send the system's stored cookies along, old windows may lack this so it's best effort
+        let _ = f.SetCookieUsageBehavior(HttpCookieUsageBehavior::NoCookies);
         let c = HttpClient::Create(&f)?;
         // headers only, the body is read by hand below so it can't grow past the limit
         let op = c.GetWithOptionAsync(&Uri::CreateUri(&HSTRING::from(url))?, HttpCompletionOption::ResponseHeadersRead)?;
         wait(&op.cast()?)?;
         let r = op.GetResults()?.EnsureSuccessStatusCode()?;
         // a redirect must not drop us from https to plain http
-        if https && r.RequestMessage()?.RequestUri()?.SchemeName()?.to_string() != "https" {
+        if https && !r.RequestMessage()?.RequestUri()?.SchemeName()?.to_string().eq_ignore_ascii_case("https") {
             return Err(Fail("redirected off https".into()));
         }
         let body = r.Content()?;
+        let mut want = 0;
         if let Ok(n) = body.Headers()?.ContentLength().and_then(|n| n.Value()) {
             if n > limit as u64 {
                 return Err(Fail("way too big".into()));
             }
+            want = n as usize;
         }
         let op = body.ReadAsInputStreamAsync()?;
         wait(&op.cast()?)?;
         let rd = DataReader::CreateDataReader(&op.GetResults()?)?;
-        let mut v = Vec::new();
+        // hand back whatever arrived instead of waiting for a full piece, so the stall timer
+        // means "no data for 30s" and a slow but alive download isn't cut off
+        rd.SetInputStreamOptions(InputStreamOptions::Partial)?;
+        let mut v = Vec::with_capacity(want);
         loop {
             let op = rd.LoadAsync(PIECE)?;
             wait(&op.cast()?)?;

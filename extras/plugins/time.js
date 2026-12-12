@@ -7,17 +7,22 @@
 // @tags ru: чтение, удобство
 // @tags en: reading, handy
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 const ru = () => window.__sttr === "ru";
 let live = true;
 
 // "11 декабря 2026, 14:05" / "December 11, 2026, 2:05 PM"
+// one formatter per language, building them is the slow part
+const fmts = {};
+const fmt = r => fmts[r] ||= new Intl.DateTimeFormat(r ? "ru-RU" : "en-US", r
+  ? { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+  : { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
 const exact = v => {
   const d = new Date(v);
   if (isNaN(d)) return "";
   const r = ru();
   const p = {};
-  for (const x of new Intl.DateTimeFormat(r ? "ru-RU" : "en-US", { day: "numeric", month: "long", year: "numeric", hour: r ? "2-digit" : "numeric", minute: "2-digit", hour12: !r }).formatToParts(d)) p[x.type] = x.value;
+  for (const x of fmt(r).formatToParts(d)) p[x.type] = x.value;
   return r ? `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}` : `${p.month} ${p.day}, ${p.year}, ${p.hour}:${p.minute} ${p.dayPeriod ?? ""}`.trim();
 };
 
@@ -126,7 +131,9 @@ const solve = (node, fiber, s, before) => {
   const m = memo.get(node);
   if (m && m.s === s) return m.v;
   const t = parse(s, before);
-  const v = t ? lookup(fiber, t) : null;
+  let v = null;
+  // weird objects in react's data (throwing getters and such) just mean no answer
+  try { v = t ? lookup(fiber, t) : null; } catch {}
   memo.set(node, { s, v });
   return v;
 };
@@ -138,7 +145,7 @@ const times = el => {
   for (const n of kids) {
     if (n.nodeType !== 3) { before = ""; continue; }
     const f = fiberOf(n);
-    if (!f || typeof f.memoizedProps !== "string") continue;
+    if (!f || typeof f.memoizedProps !== "string") { before = ""; continue; }
     const v = solve(n, f.return, f.memoizedProps, before);
     if (v) out.push([n, v]);
     before = f.memoizedProps;
@@ -173,6 +180,10 @@ const tip = (el, text) => {
   }
   if (el.title !== text) el.title = text;
 };
+// the element doesn't hold a time anymore (react reused it): our title goes
+const untip = el => {
+  if (titled.delete(el)) el.removeAttribute("title");
+};
 
 // custom profiles live in an open shadow root, document-wide lookups and our css don't reach in there
 const hosts = new Map();
@@ -182,9 +193,10 @@ const later = () => { queued ||= requestAnimationFrame(pass); };
 // text changes too: the translation swaps the words in place
 const OPTS = { childList: true, subtree: true, characterData: true };
 const mo = new MutationObserver(later);
+// the document itself, so it works even before <html> is there
 const observe = () => {
   mo.disconnect();
-  if (document.documentElement) mo.observe(document.documentElement, OPTS);
+  mo.observe(document, OPTS);
   hosts.forEach((_, h) => h.shadowRoot && mo.observe(h.shadowRoot, OPTS));
 };
 
@@ -199,7 +211,7 @@ function pass() {
   for (const r of roots()) {
     for (const el of r.querySelectorAll(SPOTS)) {
       const found = times(el);
-      if (!found.length) continue;
+      if (!found.length) { untip(el); continue; }
       for (const [n] of found) {
         if (!hl || !n.data.trim()) continue;
         const range = new Range();
@@ -212,11 +224,14 @@ function pass() {
     for (const el of r.querySelectorAll("time[datetime]")) {
       const t = exact(el.getAttribute("datetime"));
       if (t) tip(el, t);
+      else untip(el);
     }
   }
 }
 
 spaceten.each(".st-layout-boundary", host => {
+  // a closed or never-made shadow root shouldn't keep us polling forever
+  let tries = 100;
   const wait = () => {
     if (!live) return;
     if (host.shadowRoot) {
@@ -229,7 +244,7 @@ spaceten.each(".st-layout-boundary", host => {
       hosts.set(host, sheet);
       mo.observe(host.shadowRoot, OPTS);
       later();
-    } else if (host.isConnected) setTimeout(wait, 50);
+    } else if (host.isConnected && --tries > 0) setTimeout(wait, 50);
   };
   wait();
 });
