@@ -1,5 +1,5 @@
 {
- "rev": 1797095178,
+ "rev": 1797157638,
  "format": 1,
  "themes": [
   {
@@ -627,6 +627,35 @@
    "version": "1.1",
    "size": 2174,
    "sha256": "ae2f7cd605ec4a7f67e34aa3c31b7ad3947a7ad7e2c1561782a407d1586bea55"
+  },
+  {
+   "id": "lite",
+   "name": {
+    "ru": "лёгкие страницы",
+    "en": "lite pages"
+   },
+   "about": {
+    "ru": "картинки и плееры за экраном не грузятся, тяжёлые блоки не рисуются, а лента докручивается сама",
+    "en": "pictures and players off screen don't load, heavy blocks aren't drawn, and the feed keeps going by itself"
+   },
+   "more": {
+    "ru": "разгружает длинные страницы. картинки и встроенные плееры далеко за экраном получают ленивую загрузку, а посты и комментарии, до которых ещё далеко, браузер не рисует, пока не докрутишь. плюс бесконечная лента: у низа страницы он сам нажимает «далее» или «показать ещё», и лента едет дальше без кликов. чат не трогает.",
+    "en": "takes weight off long pages. pictures and embedded players far below the screen get lazy loading, and posts and comments that are still far away aren't drawn until you scroll to them. plus an endless feed: near the bottom it clicks \"next\" or \"show more\" for you, so the feed keeps going without clicks. chats are left alone."
+   },
+   "tags": {
+    "ru": [
+     "скорость",
+     "чтение"
+    ],
+    "en": [
+     "speed",
+     "reading"
+    ]
+   },
+   "author": "Dekavan",
+   "version": "1.0",
+   "size": 5963,
+   "sha256": "25ba484d5568ff20411dfda0e36588e42e33f26f2daa3dd9a257577200ed16d2"
   },
   {
    "id": "mentions",
