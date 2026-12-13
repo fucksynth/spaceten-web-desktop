@@ -83,10 +83,10 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 - **themes**: 20 ready-made, with their authors, more come from this repo, or make your own right in the app and send friends the code.
   profiles with their own style stay the way their owners made them
 - **plugin market**: what each one does, who made it, version and size, search. install, turn off
-  and remove in one click, updates come in by themselves straight from this repo. 21 right now:
+  and remove in one click, updates come in by themselves straight from this repo. 22 right now:
   full width, big pictures, drafts, clean links, dense chat, big text, no animations, no music
   autoplay, no letter counters, notes on people, hide people, videos and music from links, keep your
-  scroll, back to top, fold long stuff, warm screen at night, username next to the name, bookmarks, exact time, mention highlight and the old hotkeys
+  scroll, back to top, fold long stuff, warm screen at night, username next to the name, bookmarks, exact time, mention highlight, the old hotkeys and lite pages
 
 ### updates
 - **updates itself**. sees a new version, downloads it, checks it, restarts on the same page. it
