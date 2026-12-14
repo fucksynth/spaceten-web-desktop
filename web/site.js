@@ -608,7 +608,7 @@
 
   let me = null;
 
-  // tells the panel who you are. the mood is there too, so it knows when it changes
+  // tells the panel who you are. the mood and status are there too, so it knows when they change
   let told = "";
   const out = () => {
     me = null;
@@ -621,11 +621,11 @@
   async function hello() {
     me ??= (await get("/auth/me")).id;
     const p = await get("/people/" + me);
-    const s = JSON.stringify([p.id, p.display_name, p.username, p.mood, p.avatar_id]);
+    const s = JSON.stringify([p.id, p.display_name, p.username, p.mood, p.status, p.avatar_id]);
     if (s === told) return;
     const image = await pic(p.avatar_id);
     told = s;
-    say({ t: "me", name: p.display_name || p.username, path: "/profile/" + encodeURIComponent(p.username), mood: p.mood ?? "", image });
+    say({ t: "me", name: p.display_name || p.username, path: "/profile/" + encodeURIComponent(p.username), mood: p.mood ?? "", status: p.status ?? "", image });
   }
   // mood.js needs the same things, no point in writing them twice
   if (window.__st) Object.assign(window.__st, { get, hello, account: async () => me ??= live ? (await get("/auth/me")).id : null });

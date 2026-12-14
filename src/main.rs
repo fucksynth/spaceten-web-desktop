@@ -13,6 +13,7 @@ macro_rules! tr {
 }
 
 mod extras;
+mod games;
 mod icon;
 #[cfg(target_env = "gnu")]
 mod loader;
@@ -96,6 +97,8 @@ pub enum Msg {
     Track(Option<Box<media::Track>>),
     /// time to compare the mood with the song
     Beat,
+    /// a game started, or the last one closed
+    Game(Option<String>),
     /// waited long enough, just close
     Leave,
     /// looked for a new version. found one, found nothing, or it broke
@@ -350,6 +353,7 @@ struct Tab {
     other: u64,
     me: Option<side::Person>,
     mood: String,
+    status: String,
     who: Vec<side::Person>,
     chats: u64,
     /// friends online: a few faces and the full count
@@ -366,7 +370,7 @@ impl Tab {
         let mut ctx = WebContext::new(Some(engine_dir(id)));
         let view = webview(&mut ctx, w, bg, rest(w, side_width(w, set)), id)?;
         let _ = view.zoom(set.zoom);
-        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false })
+        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false })
     }
 }
 
@@ -402,6 +406,9 @@ struct App {
     track: Option<media::Track>,
     /// when the song stopped
     silent: Option<Instant>,
+    games: Sender<games::Cmd>,
+    /// the game that runs right now
+    game: Option<String>,
     /// what the site has in your mood because of us. the outer none means we don't know yet
     mood: Option<Option<String>>,
     /// last time we asked, and how long to leave it alone after that
@@ -605,6 +612,7 @@ impl App {
     fn tune(&self) {
         let on = if self.set.player || self.set.mood { self.set.sources.clone() } else { Default::default() };
         let _ = self.music.send(media::Cmd::Use(on));
+        let _ = self.games.send(games::Cmd::Use(self.set.games, self.set.own_games.clone()));
     }
 
     fn played(&mut self, t: Option<media::Track>) {
@@ -628,7 +636,8 @@ impl App {
         });
         side::edit(|d| {
             (d.track, d.tint, d.more, d.news) = (t, s.tint, s.more, s.news);
-            (d.me, d.mood, d.who, d.chats, d.at, d.messages, d.other) = (tab.me.clone(), tab.mood.clone(), tab.who.clone(), tab.chats, tab.at.clone(), tab.messages, tab.other);
+            let line = if self.set.field == "status" && self.writes() { tab.status.clone() } else { tab.mood.clone() };
+            (d.me, d.mood, d.who, d.chats, d.at, d.messages, d.other) = (tab.me.clone(), line, tab.who.clone(), tab.chats, tab.at.clone(), tab.messages, tab.other);
             d.next = next;
             (d.back, d.forth) = (tab.back, tab.forth);
             (d.online, d.online_n) = if s.friends { (tab.online.clone(), tab.online_n) } else { (vec![], 0) };
@@ -639,19 +648,31 @@ impl App {
         if self.set.template.trim().is_empty() { tr!("♪ {артист} — {трек}", "♪ {artist} — {track}") } else { &self.set.template }
     }
 
-    /// is the mood what it should be? if not, ask the page to change it. the page knows your account, we don't
+    /// do we put anything into the profile at all
+    fn writes(&self) -> bool {
+        self.set.mood || self.set.games
+    }
+
+    /// how long the text can be: the site gives a mood 60 characters and a status 280
+    fn room(&self) -> usize {
+        if self.set.field == "status" { 280 } else { 60 }
+    }
+
+    /// is the profile what it should be? if not, ask the page to change it. the page knows your account, we don't
     fn beat(&mut self) {
         if self.leaving || self.nagged.is_some_and(|(t, wait)| t.elapsed() < wait) {
             return;
         }
-        let want = match &self.track {
-            Some(t) if self.set.mood && t.playing => Some(media::mood(self.template(), &t.title, &t.artist)),
+        let want = match (&self.game, &self.track) {
+            // a game wins over a song
+            (Some(g), _) if self.set.games => Some(media::fit(&format!("{} {g}", tr!("🎮 играет в", "🎮 playing")), self.room())),
+            (_, Some(t)) if self.set.mood && t.playing => Some(media::mood(self.template(), &t.title, &t.artist, self.room())),
             _ if self.set.mood && self.silent.is_some_and(|t| t.elapsed() < PAUSE) => return,
             _ => None,
         };
         if self.mood.as_ref() != Some(&want) {
             self.nagged = Some((Instant::now(), Duration::from_secs(20)));
-            self.run(&format!("window.__st?.mood&&__st.mood({})", json!(want)));
+            self.run(&format!("window.__st?.mood&&__st.mood({},{})", json!(want), json!(self.set.field)));
         }
     }
 
@@ -659,6 +680,10 @@ impl App {
     fn moody(&mut self, v: &Value) {
         if self.leaving {
             return self.leave();
+        }
+        // an answer about the field you just switched away from
+        if v["text"] != Value::Null && v["field"].as_str() != Some(self.set.field.as_str()) {
+            return;
         }
         if v["ok"] == true {
             self.mood = Some(v["text"].as_str().map(String::from));
@@ -735,7 +760,8 @@ impl App {
         let song = self.track.as_ref();
         json!({
             "slim": s.slim, "news": s.news, "speak": s.lang, "player": s.player, "tint": s.tint, "mood": s.mood, "template": self.template(), "sources": s.sources,
-            "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist)})),
+            "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist, self.room())})),
+            "field": s.field, "games": s.games, "own_games": s.own_games, "game": self.game,
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
             "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
@@ -836,7 +862,7 @@ impl App {
             return;
         }
         // a song in your mood belongs to the account that put it there
-        if self.set.mood {
+        if self.writes() {
             self.run("window.__st?.mood&&__st.mood(null)");
         }
         (self.mood, self.nagged) = (None, None);
@@ -944,6 +970,9 @@ impl App {
             ("player", Some(on), _) => s.player = on,
             ("tint", Some(on), _) => s.tint = on,
             ("mood", Some(on), _) => s.mood = on,
+            ("games", Some(on), _) => s.games = on,
+            ("field", ..) => s.field = v.as_str().filter(|f| ["status", "mood"].contains(f)).unwrap_or("status").into(),
+            ("own_games", ..) => s.own_games = v.as_str().unwrap_or("").chars().take(4000).collect(),
             ("slim", Some(on), _) => s.slim = on,
             ("friends", Some(on), _) => s.friends = on,
             ("keys", ..) => match (v["id"].as_str(), v["key"].as_str()) {
@@ -1013,10 +1042,15 @@ impl App {
         if key == "fresh" {
             self.all(&format!("window.__st&&(__st.keepup={})", self.set.fresh));
         }
-        if ["player", "mood"].contains(&key) || key.starts_with("source.") {
+        if ["player", "mood", "games", "own_games"].contains(&key) || key.starts_with("source.") {
             self.tune();
         }
-        if ["mood", "template"].contains(&key) {
+        if key == "field" {
+            // the other field gets its old text back on the next write, this one starts from scratch
+            self.mood = None;
+            self.show();
+        }
+        if ["mood", "template", "games", "field"].contains(&key) {
             self.nagged = None;
             self.beat();
         }
@@ -1210,7 +1244,7 @@ impl App {
             return;
         }
         // your profile says you're listening to something, and in a second nobody will be there to fix it
-        if matches!(self.mood, Some(Some(_))) || self.nagged.is_some() && self.set.mood {
+        if matches!(self.mood, Some(Some(_))) || self.nagged.is_some() && self.writes() {
             self.leaving = true;
             self.window.set_visible(false);
             self.run("window.__st?.mood&&__st.mood(null)");
@@ -1401,7 +1435,7 @@ impl App {
                     }
                 }
                 let t = &mut self.tabs[k];
-                (t.me, t.mood) = (me, v["mood"].as_str().unwrap_or("").to_string());
+                (t.me, t.mood, t.status) = (me, v["mood"].as_str().unwrap_or("").to_string(), v["status"].as_str().unwrap_or("").to_string());
                 self.show();
                 if self.tabs.len() > 1 {
                     self.tell_page();
@@ -1635,7 +1669,7 @@ fn main() {
     tray::start(&set);
 
     let grow = hidden && set.max;
-    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, draft: None, full: false, music: media::start(), track: None, silent: None, mood: None, nagged: None, leaving: false, quit: false, pane: None, upload: Value::Null };
+    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, draft: None, full: false, music: media::start(), track: None, silent: None, games: games::start(), game: None, mood: None, nagged: None, leaving: false, quit: false, pane: None, upload: Value::Null };
     app.set.current = app.tabs[app.cur].id.clone();
     app.set.save();
     app.fit();
@@ -1718,6 +1752,11 @@ fn main() {
                 Msg::Extras(v) => app.fresh(v),
                 Msg::Tick => app.tick(),
                 Msg::Beat => app.beat(),
+                Msg::Game(g) => {
+                    app.game = g;
+                    app.tell_page();
+                    app.beat();
+                }
                 Msg::Side(a) => app.side(a),
                 Msg::Tab => side::focus(),
                 Msg::Full(on) => app.fill(on),

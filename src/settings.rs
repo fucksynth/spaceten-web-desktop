@@ -39,6 +39,12 @@ pub struct Settings {
     /// put the current song into your mood. off until you say so, it writes to your profile
     pub mood: bool,
     pub template: String,
+    /// which profile field gets the song and the game: "status" (shows under your name in chats) or "mood"
+    pub field: String,
+    /// put the game you're playing there too. it wins over the song
+    pub games: bool,
+    /// your own games, "file.exe = name" per line
+    pub own_games: String,
     /// where the music comes from, see media.rs
     pub sources: BTreeSet<String>,
     /// do not disturb: "off", "until" a moment, or "hours" every day
@@ -98,6 +104,9 @@ impl Default for Settings {
             tint: true,
             mood: false,
             template: String::new(),
+            field: "status".into(),
+            games: false,
+            own_games: String::new(),
             // browsers are off, you never know what's a song there
             sources: ["spotify", "yandex", "apple", "players"].map(String::from).into(),
             quiet: "off".into(),
@@ -208,6 +217,12 @@ impl Settings {
         }
         if self.template.chars().count() > 60 || self.template.chars().any(char::is_control) {
             self.template = self.template.chars().filter(|c| !c.is_control()).take(60).collect();
+        }
+        if !["status", "mood"].contains(&self.field.as_str()) {
+            self.field = d.field.clone();
+        }
+        if self.own_games.chars().count() > 4000 {
+            self.own_games = self.own_games.chars().take(4000).collect();
         }
         if self.theme.is_empty() || self.theme.len() > 64 {
             self.theme = d.theme.clone();

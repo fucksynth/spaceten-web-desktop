@@ -14,7 +14,7 @@ use windows::Storage::Streams::DataReader;
 /// the groups you can switch on and off
 pub const SOURCES: [&str; 5] = ["spotify", "yandex", "apple", "players", "browsers"];
 /// how often we compare the mood with the track
-const BEAT: Duration = Duration::from_secs(5);
+const BEAT: Duration = Duration::from_secs(1);
 
 #[derive(Clone)]
 pub struct Track {
@@ -327,8 +327,8 @@ pub fn start() -> Sender<Cmd> {
     tx
 }
 
-/// the site gives a mood 60 characters, so long ones get cut
-pub fn mood(template: &str, title: &str, artist: &str) -> String {
+/// the site gives a mood 60 characters and a status 280, so long ones get cut to `room`
+pub fn mood(template: &str, title: &str, artist: &str, room: usize) -> String {
     // nobody told us the artist? then don't leave a lonely dash
     let t = if artist.is_empty() && (template.contains("{артист}") || template.contains("{artist}")) { "♪ {track}" } else { template };
     // one pass, so a title that looks like a placeholder (or has odd bytes in it) stays as it is
@@ -342,13 +342,18 @@ pub fn mood(template: &str, title: &str, artist: &str) -> String {
         rest = &rest[i + k.len()..];
     }
     s.push_str(rest);
+    fit(&s, room)
+}
+
+/// one line, no longer than `room`
+pub fn fit(s: &str, room: usize) -> String {
     let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
     // the site counts like javascript does, an emoji is two
-    if s.encode_utf16().count() <= 60 {
+    if s.encode_utf16().count() <= room {
         return s;
     }
     let mut n = 1;
-    let cut: String = s.chars().take_while(|c| { n += c.len_utf16(); n <= 60 }).collect();
+    let cut: String = s.chars().take_while(|c| { n += c.len_utf16(); n <= room }).collect();
     cut.trim_end().to_string() + "…"
 }
 
@@ -373,11 +378,11 @@ mod tests {
 
     #[test]
     fn moods() {
-        assert_eq!(mood("♪ {артист} — {трек}", "song", "band"), "♪ band — song");
-        assert_eq!(mood("♪ {artist} - {track}", "song", ""), "♪ song");
-        assert_eq!(mood("{track} {artist}", "{artist}", "x"), "{artist} x");
+        assert_eq!(mood("♪ {артист} — {трек}", "song", "band", 60), "♪ band — song");
+        assert_eq!(mood("♪ {artist} - {track}", "song", "", 60), "♪ song");
+        assert_eq!(mood("{track} {artist}", "{artist}", "x", 60), "{artist} x");
         for t in ["я".repeat(200), "😀".repeat(50)] {
-            let m = mood("♪ {artist} — {track}", &t, "band");
+            let m = mood("♪ {artist} — {track}", &t, "band", 60);
             assert!(m.encode_utf16().count() <= 60 && m.ends_with('…'));
         }
     }

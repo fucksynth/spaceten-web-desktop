@@ -10,7 +10,7 @@
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
       speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
-      player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в mood профиля", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний mood",
+      player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в профиль", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний текст", field: "куда писать", field2: "статус видно под ником в чатах и у аватарки в профиле", fstatus: "статус", fmood: "настроение (mood)", games: "игра в профиль", games2: "запущена игра из списка — пишет «🎮 играет в …». важнее трека", own: "свои игры", own2: "по одной в строке: файл.exe = название", game: "сейчас запущена", nogame: "игр не видно",
       how: "как писать", tint: "плеер в цвет обложки", from: "откуда брать", spotify: "spotify", yandex: "яндекс музыка", apple: "apple music и itunes", players: "другие плееры", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer и похожие",
       browsers: "браузеры", browsers2: "только вкладки, где есть артист и альбом. иногда проскочит и обычное видео", now: "сейчас играет", artist: "{артист}", track: "{трек}", sample: ["северный порт", "ночной трамвай"],
       mine: "мои", ready: "готовые", create: "создать свою", file: "открыть файл", paste: "вставить код", edit: "изменить", drop: "удалить", sure: "точно удалить?", badcode: "это не похоже на тему", shared: "от друга",
@@ -35,7 +35,7 @@
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
       speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
-      player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your mood", mood2: "changes with the song. when you pause or quit, your old mood comes back",
+      player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your profile", mood2: "changes with the song. when you pause or quit, your old text comes back", field: "where to put it", field2: "the status shows under your name in chats and next to your avatar on the profile", fstatus: "status", fmood: "mood", games: "game in your profile", games2: "a game from the list is running — writes \"🎮 playing …\". wins over the song", own: "your own games", own2: "one per line: file.exe = name", game: "running now", nogame: "no games seen",
       how: "how to write it", tint: "player takes the cover's color", from: "where to look", spotify: "spotify", yandex: "yandex music", apple: "apple music and itunes", players: "other players", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer and the like",
       browsers: "browsers", browsers2: "only tabs that have an artist and an album. a regular video can still slip through", now: "playing now", artist: "{artist}", track: "{track}", sample: ["north harbor", "night tram"],
       mine: "mine", ready: "ready-made", create: "make your own", file: "open a file", paste: "paste a code", edit: "edit", drop: "delete", sure: "delete for real?", badcode: "that doesn't look like a theme", shared: "from a friend",
@@ -108,6 +108,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;m
 input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15)}
 output{width:34px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .txt{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 10px;width:220px;height:34px;transition:border-color .15s}
+textarea.txt{height:auto;min-height:64px;width:260px;resize:vertical;font:inherit}
 .txt:hover{border-color:var(--muted)}
 .txt:focus{border-color:var(--link);outline:0}
 select.txt{width:190px}
@@ -298,14 +299,21 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const show = el("small", {}), text = el("input", { className: "txt", value: state.template, maxLength: 60, ariaLabel: w.how, spellcheck: false });
       const fill = () => {
         const s = (text.value.trim() || `♪ ${w.artist} — ${w.track}`).replace(/\{(артист|artist|трек|track)\}/g, (_, k) => /^(а|a)/.test(k) ? artist : track);
-        show.textContent = [...s].length > 60 ? [...s].slice(0, 59).join("") + "…" : s;
+        const room = state.field === "mood" ? 60 : 280;
+        show.textContent = [...s].length > room ? [...s].slice(0, room - 1).join("") + "…" : s;
       };
       fill();
       text.oninput = fill;
       text.onchange = () => send("template", text.value);
       const src = (k, about) => check("source." + k, w[k], song?.source === k && song.playing ? w.now : about, state.sources.includes(k), !state.player && !state.mood);
+      const own = el("textarea", { className: "txt", value: state.own_games || "", maxLength: 4000, ariaLabel: w.own, spellcheck: false, placeholder: "mygame.exe = моя игра" });
+      own.onchange = () => send("own_games", own.value);
+      const playing = state.games ? (state.game ? w.game + ": " + state.game : w.nogame) : w.games2;
       return [head(w.music), check("player", w.player, w.player2), check("tint", w.tint, "", state.tint, !state.player), check("mood", w.mood, w.mood2),
         el("label", { className: "row" + (state.mood ? "" : " dim") }, el("div", {}, w.how, show), text),
+        check("games", w.games, playing),
+        el("label", { className: "row" + (state.games ? "" : " dim") }, label(w.own, w.own2), own),
+        pick(w.field, w.field2, state.field || "status", [["status", w.fstatus], ["mood", w.fmood]], v => send("field", v)),
         el("h2", {}, w.from), src("spotify"), src("yandex"), src("apple"), src("players", w.players2), src("browsers", w.browsers2)];
     },
     themes(w) {
