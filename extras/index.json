@@ -1,5 +1,5 @@
 {
- "rev": 1797259811,
+ "rev": 1797259835,
  "format": 1,
  "themes": [
   {
@@ -726,8 +726,8 @@
     "en": "pictures and players off screen don't load, heavy blocks aren't drawn, and the feed keeps going by itself"
    },
    "more": {
-    "ru": "разгружает длинные страницы. картинки и встроенные плееры далеко за экраном получают ленивую загрузку, а посты и комментарии, до которых ещё далеко, браузер не рисует, пока не докрутишь. плюс бесконечная лента: у низа страницы он сам нажимает «далее» или «показать ещё», и лента едет дальше без кликов. чат не трогает.",
-    "en": "takes weight off long pages. pictures and embedded players far below the screen get lazy loading, and posts and comments that are still far away aren't drawn until you scroll to them. plus an endless feed: near the bottom it clicks \"next\" or \"show more\" for you, so the feed keeps going without clicks. chats are left alone."
+    "ru": "разгружает длинные страницы. картинки и встроенные плееры далеко за экраном получают ленивую загрузку, а посты и комментарии, до которых ещё далеко, браузер не рисует, пока не докрутишь. плюс бесконечная лента: у низа страницы он сам жмёт «показать ещё», и лента едет дальше без кликов. на другую страницу сам не уводит, окна и формы не трогает, чат тоже.",
+    "en": "takes weight off long pages. pictures and embedded players far below the screen get lazy loading, and posts and comments that are still far away aren't drawn until you scroll to them. plus an endless feed: near the bottom it hits \"show more\" for you, so the feed keeps going without clicks. it never takes you to another page and leaves dialogs, forms and chats alone."
    },
    "tags": {
     "ru": [
@@ -740,9 +740,9 @@
     ]
    },
    "author": "Dekavan",
-   "version": "1.0",
-   "size": 5963,
-   "sha256": "25ba484d5568ff20411dfda0e36588e42e33f26f2daa3dd9a257577200ed16d2"
+   "version": "1.1",
+   "size": 6340,
+   "sha256": "c8b9701e9583c231c3c814a8d256ae5ea3f473d1444dddf9d85a80d66994c728"
   },
   {
    "id": "mentions",
