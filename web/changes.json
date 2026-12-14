@@ -1,4 +1,22 @@
 {
+ "1.0.5": {
+  "ru": [
+   "общие наборы стикеров: «поделиться» выгружает набор и копирует ссылку, «+ пак → по ссылке» добавляет чужой. стикер из общего набора в чате открывает весь набор — можно добавить себе в один клик, а ссылка на набор в сообщении показывается карточкой",
+   "панель стикеров компактнее: мелкие стикеры в два ряда, остальное прокручивается",
+   "в чате у каждой беседы свой черновик: недописанный текст больше не переезжает к другому человеку",
+   "поле ввода больше не раздувается, а кнопки при наведении не сжимают сообщения",
+   "«в стикеры» в меню сообщения с картинкой",
+   "исправлено: новые сообщения иногда не отмечались прочитанными после смены беседы, а повторная отправка после сбоя теряла картинки"
+  ],
+  "en": [
+   "shared sticker packs: \"share\" uploads a pack and copies the link, \"+ pack → by link\" adds someone's. a sticker from a shared pack opens the whole pack in the chat, add it in one click, and a pack link in a message shows as a card",
+   "a compact sticker panel: small stickers in two rows, the rest scrolls",
+   "every chat keeps its own draft: unsent text no longer jumps to another person",
+   "the message box no longer swells, and the hover buttons don't squeeze messages",
+   "\"to stickers\" in the menu of a message with a picture",
+   "fixed: new messages sometimes weren't marked read after switching chats, and a retry after a failed send lost pictures"
+  ]
+ },
  "1.0.4": {
   "ru": [
    "в настройках → «о программе» есть «проверить обновления», а когда новая версия скачана — «обновить сейчас»",
