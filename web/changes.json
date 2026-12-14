@@ -1,4 +1,26 @@
 {
+ "1.0.3": {
+  "ru": [
+   "свой чат вместо сайтового: беседы слева, твои сообщения справа, собеседника слева, сообщения подряд склеиваются, всё плавно. ответы (и двойным кликом), реакции, правка стрелкой ↑, удаление, закреп, «печатает…». чат сайта — в один клик из шапки",
+   "стикеры: кнопка рядом со скрепкой, паки из картинок или целой папки, недавние, «в стикеры» на любой картинке в чате, отправка в один клик",
+   "трек или игра в статусе: видно под ником в чатах и у аватарки. игры узнаются по списку популярных, можно добавить свой .exe. выбор — статус или mood, выключено, пока сам не включишь",
+   "к комментарию на странице можно прикрепить до 4 картинок: кнопкой, вставкой или перетаскиванием",
+   "в редакторе блога «вставить картинку»: фото встаёт прямо в текст, без кода",
+   "левая панель стала объёмнее: скруглённые плашки, поле поиска, плеер карточкой, круглые аватарки, новые иконки",
+   "новые плагины: ответ свайпом, быстрые фразы, размытые картинки, лайк двойным тапом, короткое время в чате и лёгкие страницы (спасибо Dekavan)",
+   "ник рядом с именем теперь копирует ссылку на профиль"
+  ],
+  "en": [
+   "our own chat instead of the site's: conversations on the left, your messages on the right and theirs on the left, messages in a row stick together, everything moves smoothly. replies (double click too), reactions, edit with ↑, delete, pin, \"typing…\". the site's chat is one click away in the header",
+   "stickers: a button next to the paperclip, packs from pictures or a whole folder, recent ones, \"to stickers\" on any chat picture, one click sends",
+   "song or game in your status: shows under your name in chats and next to your avatar. games are spotted from a list of popular ones, you can add your own .exe. status or mood, your pick, off until you turn it on",
+   "the in-page comment box takes up to 4 pictures: button, paste or drop",
+   "\"insert picture\" in the blog editor: the photo goes right into the text, no code",
+   "the left panel got some depth: rounded pills, a search field, the player as a card, round avatars, new icons",
+   "new plugins: swipe to reply, quick phrases, blurred pictures, double tap to like, short times in chat and lite pages (thanks Dekavan)",
+   "the username next to the name copies the profile link now"
+  ]
+ },
  "1.0.2": {
   "ru": [
    "двойной клик по сообщению в чате — ответ на него",
