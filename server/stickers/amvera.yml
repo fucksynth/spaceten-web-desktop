@@ -1,0 +1,12 @@
+meta:
+  environment: docker
+  toolchain:
+    name: docker
+    version: latest
+build:
+  dockerfile: Dockerfile
+  skip: false
+run:
+  # packs live here and survive restarts and redeploys
+  persistenceMount: /data
+  containerPort: 80
