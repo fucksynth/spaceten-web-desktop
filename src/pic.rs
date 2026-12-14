@@ -24,6 +24,10 @@ fn decode(b: &[u8], spotify: bool) -> Result<Pic> {
                 }
             }
         }
+        // the shared mta stays alive for good. without this, our uninit can be the last one out and tear it down
+        // under another thread still using winrt (the player, notifications), and that thread crashes
+        static MTA: std::sync::Once = std::sync::Once::new();
+        MTA.call_once(|| { let _ = CoIncrementMTAUsage(); });
         let _com = Com(CoInitializeEx(None, COINIT_MULTITHREADED).is_ok());
         let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
         let s = f.CreateStream()?;
