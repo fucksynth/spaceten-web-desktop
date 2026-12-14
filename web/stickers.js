@@ -124,21 +124,22 @@
   };
   const css = el("style", { textContent: `
 .stk-btn svg{width:22px;height:22px}
-.stk{margin:0 0 8px;padding:8px;border:1px solid rgba(128,128,128,.35);border-radius:10px;background:rgba(128,128,128,.08);font-size:12px}
-.stk-tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
-.stk-tabs button{flex:none;border:1px solid transparent;border-radius:99px;padding:3px 10px;background:none;color:inherit;cursor:pointer;font:inherit;opacity:.75}
+.stk{margin:0 0 6px;padding:5px 6px;border:1px solid rgba(128,128,128,.35);border-radius:10px;background:rgba(128,128,128,.08);font-size:12px}
+.stk-tabs{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.stk-tabs button{flex:none;border:1px solid transparent;border-radius:99px;padding:1px 8px;font-size:11px!important;background:none;color:inherit;cursor:pointer;font:inherit;opacity:.75}
 .stk-tabs button:hover{opacity:1;background:rgba(128,128,128,.14)}
 .stk-tabs button.on{opacity:1;background:rgba(128,128,128,.22);border-color:rgba(128,128,128,.4);font-weight:bold}
-.stk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;max-height:228px;overflow-y:auto;scrollbar-width:thin}
-.stk-grid button{position:relative;aspect-ratio:1;border:0;border-radius:8px;background:none;padding:4px;cursor:pointer;transition:transform .12s,background .12s}
+.stk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:3px;max-height:110px;overflow-y:auto;scrollbar-width:thin}
+.stk-grid button{position:relative;aspect-ratio:1;border:0;border-radius:7px;background:none;padding:3px;cursor:pointer;transition:transform .12s,background .12s}
 .stk-grid button:hover{background:rgba(128,128,128,.16);transform:scale(1.06)}
 .stk-grid img{width:100%;height:100%;object-fit:contain;pointer-events:none}
-.stk-grid i{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#c33;color:#fff;font:bold 12px/18px sans-serif;font-style:normal;text-align:center}
-.stk-empty{grid-column:1/-1;padding:18px 6px;text-align:center;opacity:.7;line-height:1.5}
-.stk-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
-.stk-bar button{border:1px solid rgba(128,128,128,.4);border-radius:7px;padding:3px 9px;background:rgba(128,128,128,.1);color:inherit;cursor:pointer;font:inherit}
+.stk-grid i{position:absolute;top:0;right:0;width:15px;height:15px;border-radius:50%;background:#c33;color:#fff;font:bold 11px/15px sans-serif;font-style:normal;text-align:center}
+.stk-empty{grid-column:1/-1;padding:8px 6px;text-align:center;opacity:.7;line-height:1.5}
+.stk-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
+.stk-bar:empty{display:none}
+.stk-bar button{border:1px solid rgba(128,128,128,.4);border-radius:6px;padding:1px 7px;font-size:11px!important;background:rgba(128,128,128,.1);color:inherit;cursor:pointer;font:inherit}
 .stk-bar button:hover{background:rgba(128,128,128,.22)}
-.stk-bar input[type=text]{border:1px solid rgba(128,128,128,.4);border-radius:7px;padding:3px 7px;background:transparent;color:inherit;font:inherit;width:150px}
+.stk-bar input[type=text]{border:1px solid rgba(128,128,128,.4);border-radius:6px;padding:1px 6px;font-size:11px!important;background:transparent;color:inherit;font:inherit;width:150px}
 .stk-bar small{opacity:.75}
 .stk-bar .stk-err{color:#e55}
 .bubble.st-sticker{background:none!important;border-color:transparent!important;box-shadow:none!important;padding:0!important}

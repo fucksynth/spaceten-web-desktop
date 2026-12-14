@@ -182,7 +182,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 .stx-m.in .stx-row{animation:stx-in .28s var(--e)}
 .stx-m.me.in .stx-row{animation-name:stx-in-me}
 .stx-m.out{animation:stx-out .22s var(--e) forwards}
-#stx .stk{margin:0 0 8px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--side)!important;animation:stx-pop .2s var(--e);transform-origin:bottom left}
+#stx .stk{margin:0 0 6px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--side)!important;animation:stx-pop .2s var(--e);transform-origin:bottom left}
 @keyframes stx-in{from{opacity:0;transform:translate(-10px,8px)}}
 @keyframes stx-in-me{from{opacity:0;transform:translate(10px,8px)}}
 @keyframes stx-out{to{opacity:0;transform:scale(.96);max-height:0;margin:0}}
