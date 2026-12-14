@@ -102,6 +102,8 @@ pub enum Msg {
     Beat,
     /// a game started, or the last one closed
     Game(Option<String>),
+    /// the sticker server answered: account, ok, data, which request
+    Stickers(String, bool, Value, Value),
     /// waited long enough, just close
     Leave,
     /// looked for a new version. found one, found nothing, or it broke
@@ -1467,6 +1469,10 @@ impl App {
             },
             Some("free") if v["ok"] == true && self.ready.is_some() => self.upgrade(v["at"].as_str().unwrap_or("/")),
             Some("mood") => self.moody(&v),
+            Some("stickers") if stickers::slow(v["do"].as_str().unwrap_or("")) => {
+                let (acct, n) = (acct.to_string(), v["n"].clone());
+                stickers::act_later(v.clone(), move |ok, data| tell(Msg::Stickers(acct, ok, data, n)));
+            }
             Some("stickers") => {
                 let (ok, data) = match stickers::act(&v) {
                     Ok(list) => (true, list),
@@ -1810,6 +1816,11 @@ fn main() {
                 Msg::Extras(v) => app.fresh(v),
                 Msg::Tick => app.tick(),
                 Msg::Beat => app.beat(),
+                Msg::Stickers(acct, ok, data, n) => {
+                    if let Some(k) = app.tab(&acct) {
+                        let _ = app.tabs[k].view.evaluate_script(&format!("window.__st?.stickers?.got({ok},{data},{n})"));
+                    }
+                }
                 Msg::Game(g) => {
                     app.game = g;
                     app.tell_page();

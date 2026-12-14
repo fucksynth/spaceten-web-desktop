@@ -16,7 +16,9 @@
     got(ok, data, k) {
       const w = waiting.get(k);
       waiting.delete(k);
-      if (ok) packs = data;
+      // the list comes back bare, or with an import inside; lookups and views carry something else
+      if (ok && Array.isArray(data)) packs = data;
+      else if (ok && Array.isArray(data?.list)) packs = data.list;
       w?.[ok ? 0 : 1](ok ? data : Error(String(data)));
       draw();
     },
@@ -25,8 +27,17 @@
     const k = ++n;
     waiting.set(k, [yes, no]);
     st.say({ t: "stickers", do: what, n: k, ...more });
-    setTimeout(() => { if (waiting.delete(k)) no(Error("timeout")); }, 15000);
+    // sharing and importing talk to a server and move pictures, give them time
+    setTimeout(() => { if (waiting.delete(k)) no(Error("timeout")); }, ["share", "import"].includes(what) ? 120000 : 20000);
   });
+  // for the chat: which pictures are stickers, a whole shared pack, and taking one in
+  st.stickers.lookup = ids => ask("lookup", { ids });
+  st.stickers.view = (id, few) => ask("view", few ? { id, few } : { id });
+  st.stickers.take = async code => {
+    const r = await ask("import", { code });
+    if (r?.pack) { tab = r.pack; localStorage.setItem("spaceten-sticker-tab", JSON.stringify(tab)); draw(); }
+    return r;
+  };
   let packs = null;
 
   // ---- pictures
@@ -108,6 +119,9 @@
       r = await post(media);
     }
     if (!r.ok) throw Error(r.status === 429 ? T("слишком часто, подожди немного", "too fast, wait a bit") : String(r.status));
+    // a shared pack: tell the server which picture this sticker became, so the other side can tell what it is
+    const from = (packs || []).find(p => p.shared && p.items.some(i => i.url === item.url));
+    if (from) st.say({ t: "stickers", do: "sent", pack: from.id, file: item.file, media });
     const recent = (read("spaceten-sticker-recent") || []).filter(u => u !== item.url);
     recent.unshift(item.url);
     localStorage.setItem("spaceten-sticker-recent", JSON.stringify(recent.slice(0, 24)));
@@ -209,6 +223,10 @@
         btn(T("+ папка", "+ folder"), () => pick(true, fs => { say(T("добавляю…", "adding…")); busy(() => add(fs, pack.id)); })),
         btn(edit ? T("готово", "done") : T("править", "edit"), () => { edit = !edit; draw(); }),
       );
+      // sharing: one button puts the pack up and copies the link, after that it just copies it
+      const copy = link => { navigator.clipboard?.writeText(link).catch(() => {}); say(T("ссылка на набор скопирована — кидай в чат", "pack link copied, drop it in a chat")); };
+      if (pack.shared) b.append(btn(T("🔗 ссылка", "🔗 link"), () => copy(pack.link)));
+      else b.append(btn(T("поделиться", "share"), () => { say(T("выгружаю набор…", "uploading the pack…")); busy(async () => { const l = await ask("share", { pack: pack.id }); const p = l.find(x => x.id === pack.id); if (p?.link) copy(p.link); }); }));
       if (edit) {
         const name = el("input", { type: "text", value: pack.name, maxLength: 40, ariaLabel: T("название пака", "pack name") });
         name.onchange = () => busy(() => ask("rename", { pack: pack.id, name: name.value }));
@@ -218,11 +236,43 @@
           del.textContent = T("точно удалить?", "really delete?");
         });
         b.append(name, btn("←", () => busy(() => ask("move", { pack: pack.id, by: -1 }))), btn("→", () => busy(() => ask("move", { pack: pack.id, by: 1 }))), del);
+        if (pack.shared && pack.mine) {
+          const off = btn(T("закрыть доступ", "stop sharing"), () => {
+            if (off.dataset.sure) return busy(() => ask("unshare", { pack: pack.id }));
+            off.dataset.sure = "1";
+            off.textContent = T("ссылка перестанет работать. точно?", "the link will stop working. sure?");
+          });
+          b.append(off);
+        }
       }
+    }
+    // a pack from somebody's link
+    if (adding) {
+      const link = el("input", { type: "text", placeholder: T("ссылка на набор", "pack link"), spellcheck: false });
+      const go = el("button", { type: "button", textContent: T("добавить", "add") });
+      const take = () => { const c = link.value.trim(); if (!c) return; say(T("скачиваю набор…", "downloading the pack…")); busy(async () => { await st.stickers.take(c); adding = false; }); };
+      go.onclick = take;
+      link.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); take(); } };
+      const pics = el("button", { type: "button", textContent: T("или из картинок", "or from pictures") });
+      pics.onclick = () => { adding = false; newPack(); };
+      b.append(link, go, pics);
+      setTimeout(() => link.focus());
     }
     if (note) b.append(el("small", { className: note[1] ? "stk-err" : "", textContent: note[0] }));
     return b;
   }
+
+  let adding = false;
+  const newPack = () => pick(false, async fs => {
+    say(T("делаю пак…", "making the pack…"));
+    try {
+      const name = (fs[0]?.webkitRelativePath?.split("/")[0]) || T("мой пак", "my pack");
+      const list = await add(fs, null, name);
+      tab = list.at(-1)?.id ?? tab;
+      localStorage.setItem("spaceten-sticker-tab", JSON.stringify(tab));
+      say("");
+    } catch (e) { say(e.message, true); }
+  });
 
   function panel(form) {
     const box = el("div", { className: "stk" });
@@ -232,18 +282,9 @@
       b.onclick = () => { tab = id; edit = false; note = ""; localStorage.setItem("spaceten-sticker-tab", JSON.stringify(id)); draw(); };
       return b;
     };
-    tabs.append(t("recent", T("🕘 недавние", "🕘 recent")), ...(packs || []).map(p => t(p.id, p.name)));
-    const plus = el("button", { type: "button", textContent: T("+ пак", "+ pack"), title: T("новый пак из картинок или папки", "a new pack from pictures or a folder") });
-    plus.onclick = () => pick(false, async fs => {
-      say(T("делаю пак…", "making the pack…"));
-      try {
-        const name = (fs[0]?.webkitRelativePath?.split("/")[0]) || T("мой пак", "my pack");
-        const list = await add(fs, null, name);
-        tab = list.at(-1)?.id ?? tab;
-        localStorage.setItem("spaceten-sticker-tab", JSON.stringify(tab));
-        say("");
-      } catch (e) { say(e.message, true); }
-    });
+    tabs.append(t("recent", T("🕘 недавние", "🕘 recent")), ...(packs || []).map(p => t(p.id, (p.shared ? "🔗 " : "") + p.name)));
+    const plus = el("button", { type: "button", textContent: T("+ пак", "+ pack"), title: T("новый пак: по ссылке или из картинок", "a new pack: from a link or from pictures") });
+    plus.onclick = () => { adding = !adding; draw(); };
     tabs.append(plus);
     box.append(tabs, grid(box), bar());
     return box;

@@ -88,3 +88,57 @@ pub fn get(url: &str, redirects: bool, limit: usize) -> std::result::Result<Vec<
     };
     run().map_err(|e| e.0)
 }
+
+/// sends json and reads the json answer, for the sticker server. "DELETE" with a key header works the same way.
+/// blocks, so never from the window thread. errors carry the server's own words when it sent some
+pub fn send(method: &str, url: &str, body: Option<&str>, key: Option<&str>, limit: usize) -> std::result::Result<Vec<u8>, String> {
+    use windows::Storage::Streams::UnicodeEncoding;
+    use windows::Web::Http::{HttpMethod, HttpRequestMessage, HttpStringContent};
+    let run = || -> Result<(u16, Vec<u8>), Fail> {
+        let f = HttpBaseProtocolFilter::new()?;
+        f.CacheControl()?.SetReadBehavior(HttpCacheReadBehavior::NoCache)?;
+        f.SetAllowAutoRedirect(false)?;
+        let _ = f.SetCookieUsageBehavior(HttpCookieUsageBehavior::NoCookies);
+        let c = HttpClient::Create(&f)?;
+        let m = HttpRequestMessage::Create(&HttpMethod::Create(&HSTRING::from(method))?, &Uri::CreateUri(&HSTRING::from(url))?)?;
+        if let Some(b) = body {
+            let content = HttpStringContent::CreateFromStringWithEncodingAndMediaType(&HSTRING::from(b), UnicodeEncoding::Utf8, &HSTRING::from("application/json"))?;
+            m.SetContent(&content)?;
+        }
+        if let Some(k) = key {
+            m.Headers()?.TryAppendWithoutValidation(&HSTRING::from("X-Key"), &HSTRING::from(k))?;
+        }
+        let op = c.SendRequestWithOptionAsync(&m, HttpCompletionOption::ResponseHeadersRead)?;
+        wait(&op.cast()?)?;
+        let r = op.GetResults()?;
+        let code = r.StatusCode()?.0 as u16;
+        let op = r.Content()?.ReadAsInputStreamAsync()?;
+        wait(&op.cast()?)?;
+        let rd = DataReader::CreateDataReader(&op.GetResults()?)?;
+        rd.SetInputStreamOptions(InputStreamOptions::Partial)?;
+        let mut v = Vec::new();
+        loop {
+            let op = rd.LoadAsync(PIECE)?;
+            wait(&op.cast()?)?;
+            let n = op.GetResults()? as usize;
+            if n == 0 {
+                break;
+            }
+            if v.len() + n > limit {
+                return Err(Fail("way too big".into()));
+            }
+            let at = v.len();
+            v.resize(at + n, 0);
+            rd.ReadBytes(&mut v[at..])?;
+        }
+        Ok((code, v))
+    };
+    match run() {
+        Ok((code, v)) if (200..300).contains(&code) => Ok(v),
+        Ok((code, v)) => {
+            let why = serde_json::from_slice::<serde_json::Value>(&v).ok().and_then(|j| j["error"].as_str().map(String::from));
+            Err(why.unwrap_or_else(|| format!("http {code}")))
+        }
+        Err(e) => Err(e.0),
+    }
+}

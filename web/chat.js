@@ -182,6 +182,25 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 .stx-m.in .stx-row{animation:stx-in .28s var(--e)}
 .stx-m.me.in .stx-row{animation-name:stx-in-me}
 .stx-m.out{animation:stx-out .22s var(--e) forwards}
+.stx-sheet{position:absolute;left:12px;right:12px;bottom:12px;z-index:8;display:flex;flex-direction:column;gap:8px;max-height:min(60%,420px);padding:10px 12px 12px;border:1px solid var(--line);border-radius:14px;background:var(--side);box-shadow:0 -6px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(24px);transition:opacity .22s var(--e),transform .25s var(--e)}
+.stx-sheet.show{opacity:1;transform:none}
+.stx-sheet-top{display:flex;align-items:center;gap:6px}
+.stx-sheet-top div{flex:1;min-width:0}
+.stx-sheet-top b{display:block;font-size:15px}
+.stx-sheet-top small{color:var(--muted);font-size:12px}
+.stx-sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;overflow-y:auto;scrollbar-width:thin}
+.stx-sheet-grid img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;transition:transform .15s var(--e),background .15s}
+.stx-sheet-grid img:hover{transform:scale(1.08);background:var(--hover)}
+.stx-add{align-self:stretch;height:36px;border:0;border-radius:10px;background:var(--a);color:#fff!important;font-weight:600;transition:filter .15s,opacity .2s}
+.stx-add:hover{filter:brightness(1.1)}
+.stx-add.done{background:var(--hover);color:var(--muted)!important;cursor:default}
+.stx-card{display:flex;align-items:center;gap:10px;width:100%;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--t) 5%,transparent);text-align:left;white-space:normal;transition:background .15s}
+.stx-card:hover{background:var(--hover)}
+.stx-card-pics{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:44px;flex:none}
+.stx-card-pics img{width:21px;height:21px;object-fit:contain}
+.stx-card b{display:block}
+.stx-card small{color:var(--muted);font-size:12px}
+.stx-m.stx-stk[data-pack] .stx-media img{cursor:pointer}
 #stx .stk{margin:0 0 6px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--side)!important;animation:stx-pop .2s var(--e);transform-origin:bottom left}
 @keyframes stx-in{from{opacity:0;transform:translate(-10px,8px)}}
 @keyframes stx-in-me{from{opacity:0;transform:translate(10px,8px)}}
@@ -316,7 +335,10 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     ui.view = el("div", { className: "stx-view" }, el("img", { alt: "" }));
     ui.view.onclick = () => ui.view.classList.remove("show");
     root = el("div", { id: "stx" }, side, ui.main, ui.view);
-    root.addEventListener("click", e => { if (pop && !pop.contains(e.target)) closePop(); });
+    root.addEventListener("click", e => {
+      if (pop && !pop.contains(e.target)) closePop();
+      if (ui.sheet && !ui.sheet.contains(e.target) && !e.target.closest?.(".stx-card, .stx-media")) closeSheet();
+    });
     root.addEventListener("dblclick", e => {
       const m = e.target.closest?.(".stx-m");
       if (!m || e.target.closest("a,button,img,textarea,.stx-pop")) return;
@@ -423,6 +445,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     typingNow(false);
     ui.pins.classList.remove("open");
     ui.down.classList.remove("show");
+    closeSheet();
     ui.empty.hidden = !!id;
     for (const x of [ui.head, ui.scroll, ui.bottom, ui.pins]) x.hidden = !id;
     drawList();
@@ -531,13 +554,15 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       g.dataset.n = media.length;
       for (const id of media) {
         const img = el("img", { src: pic(id), alt: "", loading: "lazy", decoding: "async" });
-        img.onclick = () => { if (!n.classList.contains("stx-stk")) view(img.src); };
+        img.onclick = () => { if (n.dataset.pack) sheet(n.dataset.pack); else if (!n.classList.contains("stx-stk")) view(img.src); };
         img.addEventListener("load", () => sticker(n, img, m), { once: true });
         g.append(img);
       }
       b.append(g);
     }
     if ((m.body || "").length) b.append(el("span", { className: "stx-t" }, text(m.body)));
+    const packLink = (m.body || "").match(/https?:\/\/[^\s/]+\/p\/([a-z0-9]{6,24})(?![\w/])/);
+    if (packLink && st.stickers?.view) b.append(card(packLink[1]));
     if (m.edited_at) b.append(el("span", { className: "ed", textContent: T("(изм.)", "(edited)"), title: full(m.edited_at) }));
     if (m.failed) b.title = T("не отправилось — нажми, чтобы ещё раз", "didn't send — click to try again");
     b.onclick = e => { if (m.failed && !e.target.closest("a")) retry(m); };
@@ -572,8 +597,33 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   }
   // a small lone picture with see-through parts is a sticker: no bubble
   const sentStickers = () => new Set(Object.keys(localStorage).filter(k => k.startsWith("spaceten-sticker:")).map(k => read(k)).filter(v => typeof v === "string"));
+  const known = new Map(), asking = new Set();
+  let lookupSoon = 0;
+  // ask the sticker server about lone pictures we haven't asked about, a batch at a time
+  function lookup() {
+    clearTimeout(lookupSoon);
+    lookupSoon = setTimeout(async () => {
+      if (!st.stickers?.lookup) return;
+      const ids = [...msgs.values()].filter(m => !m.pending && (m.media || []).length === 1 && !(m.body || "").trim() && !m.reply_preview)
+        .map(m => m.media[0]).filter(id => ID.test(id) && !known.has(id) && !asking.has(id)).slice(0, 200);
+      if (!ids.length) return;
+      ids.forEach(id => asking.add(id));
+      try {
+        const r = await st.stickers.lookup(ids);
+        for (const id of ids) known.set(id, r?.[id] || null);
+        // the ones that turned out to be stickers lose their bubble and learn their pack
+        for (const [mid, v] of nodes) {
+          const m = msgs.get(mid);
+          const k = m && known.get((m.media || [])[0]);
+          if (k) { v.node.classList.add("stx-stk"); v.node.dataset.pack = k.pack; }
+        }
+      } catch {} finally { ids.forEach(id => asking.delete(id)); }
+    }, 250);
+  }
   function sticker(n, img, m) {
     if ((m.media || []).length !== 1 || (m.body || "").trim() || m.reply_preview) return;
+    const k = known.get(m.media[0]);
+    if (k) { n.classList.add("stx-stk"); n.dataset.pack = k.pack; return; }
     if (img.naturalWidth > 320 || img.naturalHeight > 320) return;
     let clear = sentStickers().has(m.media[0]);
     if (!clear) {
@@ -586,9 +636,58 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     }
     if (clear) n.classList.add("stx-stk");
   }
+  // ---- shared packs: the sheet with a whole pack, and the card under a pack link
+  async function sheet(id) {
+    closeSheet();
+    const box = el("div", { className: "stx-sheet" }, el("div", { className: "stx-sheet-top" }, el("b", { textContent: T("набор стикеров", "sticker pack") })));
+    ui.sheet = box;
+    ui.main.append(box);
+    requestAnimationFrame(() => box.classList.add("show"));
+    try {
+      const p = await st.stickers.view(id);
+      if (ui.sheet !== box) return;
+      const x = icon("close", T("закрыть", "close"));
+      x.onclick = closeSheet;
+      const add = el("button", { type: "button", className: "stx-add" + (p.have ? " done" : ""), textContent: p.have ? T("уже у тебя ✓", "already yours ✓") : T("добавить себе", "add to mine") });
+      add.onclick = async () => {
+        if (p.have) return;
+        add.disabled = true;
+        add.textContent = T("скачиваю…", "downloading…");
+        try { await st.stickers.take(id); p.have = true; add.textContent = T("добавлено ✓", "added ✓"); add.classList.add("done"); }
+        catch (e) { add.disabled = false; add.textContent = T("не вышло, ещё раз", "failed, try again"); note(e.message, true); }
+      };
+      const link = el("button", { type: "button", className: "stx-icon", title: T("скопировать ссылку", "copy the link") });
+      link.textContent = "🔗";
+      link.onclick = () => { navigator.clipboard?.writeText(p.link).catch(() => {}); note(T("ссылка скопирована", "link copied")); };
+      box.replaceChildren(
+        el("div", { className: "stx-sheet-top" }, el("div", {}, el("b", { textContent: p.name }), el("small", { textContent: p.count + " " + T("стикеров", "stickers") })), link, x),
+        el("div", { className: "stx-sheet-grid" }, p.urls.map(u => el("img", { src: u, alt: "", loading: "lazy" }))),
+        add);
+    } catch (e) {
+      if (ui.sheet === box) box.querySelector("b").textContent = T("набор не открылся: ", "couldn't open the pack: ") + e.message;
+    }
+  }
+  function closeSheet() {
+    const s = ui.sheet;
+    ui.sheet = null;
+    if (!s) return;
+    s.classList.remove("show");
+    setTimeout(() => s.remove(), 250);
+  }
+  function card(id) {
+    const c = el("button", { type: "button", className: "stx-card" }, el("span", { textContent: "🧩 " + T("набор стикеров", "sticker pack") }));
+    c.onclick = e => { e.stopPropagation(); sheet(id); };
+    st.stickers.view(id, 4).then(p => {
+      c.replaceChildren(el("div", { className: "stx-card-pics" }, p.urls.slice(0, 4).map(u => el("img", { src: u, alt: "" }))),
+        el("div", {}, el("b", { textContent: p.name }), el("small", { textContent: p.count + " " + T("стикеров · открыть", "stickers · open") })));
+    }).catch(() => { c.remove(); });
+    return c;
+  }
+
   const sig = m => JSON.stringify([m.body, m.media, m.reactions, m.pinned, m.edited_at, m.read, m.reply_preview, m.pending, m.failed, conv?.avatar_id]);
 
   function draw(animate) {
+    lookup();
     const list = sorted();
     const want = [];
     let lastDay = "";
@@ -616,6 +715,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       const g = [s1 && "s", e1 && "e"].filter(Boolean).join(" ");
       if (have.node.dataset.g !== g) have.node.dataset.g = g;
       want.push(m.id);
+      if (!have.node.dataset.pack && known.get((m.media || [])[0])) { have.node.classList.add("stx-stk"); have.node.dataset.pack = known.get(m.media[0]).pack; }
     });
     // gone ones fade out, the rest fall into place in order
     const keep = new Set(want);
@@ -969,6 +1069,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   addEventListener("keydown", e => {
     if (e.key === "Escape" && ui.view?.classList.contains("show")) ui.view.classList.remove("show");
     else if (e.key === "Escape" && pop) closePop();
+    else if (e.key === "Escape" && ui.sheet) closeSheet();
   });
   // back to ours from the site's chat
   st.chatBack = () => { localStorage.removeItem(SITE); sync(); };
