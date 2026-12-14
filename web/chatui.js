@@ -36,6 +36,8 @@ main.stc .chat-header{display:flex!important;align-items:center;gap:10px;min-hei
 main.stc .chat-header .profile-pic img{width:30px!important;height:30px!important;border-radius:50%!important;object-fit:cover;border:0!important}
 main.stc .chat-header .chat-display-name{font-weight:700;color:var(--stc-t)!important}
 main.stc .chat-header-status{color:var(--stc-muted)!important;font-size:12px;margin:0!important}
+main.stc .stc-back{flex:none;margin-left:6px;padding:5px 12px;border:0;border-radius:99px;background:var(--stc-a);color:#fff;font-weight:600;cursor:pointer;transition:transform .15s var(--stc-ease),filter .15s}
+main.stc .stc-back:hover{filter:brightness(1.1);transform:translateY(-1px)}
 main.stc .messenger-icon-button{border-radius:8px!important;transition:background .15s}
 main.stc .messenger-icon-button:hover{background:var(--stc-hover)!important}
 main.stc .chat-timeline,main.stc .msgs-area{background:var(--stc-b)!important;border:0!important}
@@ -124,6 +126,16 @@ main.stc .messenger-dialog[open] .messenger-dialog-surface{animation:stc-pop .18
       m.classList.remove("stc");
       paint(m);
       m.classList.add("stc");
+    }
+    // a way back to our own chat, right in the header
+    const hd = m.querySelector(".chat-header");
+    if (hd && !hd.querySelector(".stc-back") && window.__st?.chatBack) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "stc-back";
+      b.textContent = window.__sttr === "en" ? "new chat" : "новый чат";
+      b.onclick = () => window.__st.chatBack();
+      hd.append(b);
     }
     // whose chat: their face and name go next to their messages
     const head = m.querySelector(".chat-header");

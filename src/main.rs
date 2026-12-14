@@ -226,6 +226,7 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         .with_initialization_script_for_main_only(include_str!("../web/mood.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/stickers.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/chatui.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/chat.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/theme.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/panel.js"), false)
         .with_background_color(bg)

@@ -106,6 +106,8 @@
   }
 
   // ---- the panel
+  // our own chat's message box first, the site's when you switched back to it
+  const compose = () => document.querySelector("#stx .stx-compose") || document.querySelector(".st-legacy-chat form.new-message");
   let open = false, tab = read("spaceten-sticker-tab") || "recent", edit = false, note = "";
   const el = (tag, props = {}, ...kids) => {
     const e = Object.assign(document.createElement(tag), props);
@@ -239,7 +241,7 @@
   }
 
   function draw() {
-    const form = document.querySelector(".st-legacy-chat form.new-message");
+    const form = compose();
     if (!form) return;
     form.parentElement.querySelector(":scope > .stk")?.remove();
     if (!open) return;
@@ -265,7 +267,7 @@
   function tick() {
     if (!chat()) { open = false; return; }
     if (!css.isConnected) document.head.append(css);
-    const form = document.querySelector(".st-legacy-chat form.new-message");
+    const form = compose();
     if (form && !form.querySelector(".stk-btn")) {
       const b = el("button", { type: "button", className: "attach-btn stk-btn", title: T("стикеры", "stickers"), ariaLabel: T("стикеры", "stickers") }, face());
       b.onclick = () => { open = !open; note = ""; edit = false; draw(); };
