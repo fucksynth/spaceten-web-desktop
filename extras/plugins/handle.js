@@ -1,13 +1,13 @@
 // @name ru: ник в углу
 // @name en: username in the corner
-// @about ru: рядом с именем на профиле — ник, типа @claude22. ткнул — скопировалась ссылка на профиль
-// @about en: the username right next to the name on a profile, like @claude22. click it and the profile link is copied
+// @about ru: рядом с именем на профиле — ник, типа @synth22. ткнул — скопировалась ссылка на профиль
+// @about en: the username right next to the name on a profile, like @synth22. click it and the profile link is copied
 // @more ru: на профиле рядом с именем появляется @ник, в оформлении самого профиля. имя часто не совпадает с ником, а тут он всегда виден. клик копирует ссылку на профиль, чтобы скинуть кому-то.
 // @more en: a profile shows @username right next to the name, dressed like the rest of the profile. names often don't match usernames, this way it's always there. a click copies the profile link so you can send it to someone.
 // @tags ru: люди, удобство
 // @tags en: people, handy
 // @author: fucksynth
-// @version: 1.3
+// @version: 1.4
 // sits right in the name heading, takes its font and color, just smaller and quieter
 const tag = document.createElement("span");
 tag.className = "stp-handle";

@@ -1,5 +1,5 @@
 {
- "rev": 1797259835,
+ "rev": 1797259940,
  "format": 1,
  "themes": [
   {
@@ -639,8 +639,8 @@
     "en": "username in the corner"
    },
    "about": {
-    "ru": "рядом с именем на профиле — ник, типа @claude22. ткнул — скопировалась ссылка на профиль",
-    "en": "the username right next to the name on a profile, like @claude22. click it and the profile link is copied"
+    "ru": "рядом с именем на профиле — ник, типа @synth22. ткнул — скопировалась ссылка на профиль",
+    "en": "the username right next to the name on a profile, like @synth22. click it and the profile link is copied"
    },
    "more": {
     "ru": "на профиле рядом с именем появляется @ник, в оформлении самого профиля. имя часто не совпадает с ником, а тут он всегда виден. клик копирует ссылку на профиль, чтобы скинуть кому-то.",
@@ -657,9 +657,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.3",
-   "size": 3623,
-   "sha256": "7f3cbe4804d22c178812a4a06f7a0f64e4a50228173ce261fdf2bd6a477a7084"
+   "version": "1.4",
+   "size": 3621,
+   "sha256": "7996f4908e3f659ab9f7b44962061f184184b858a06254e1e55658fecdb532c2"
   },
   {
    "id": "hotkeys",
