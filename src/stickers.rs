@@ -22,6 +22,8 @@ const PACKS: usize = 60;
 const ITEMS: usize = 200;
 /// one picture. the page shrinks them to 256 pixels before saving, so this is a lot
 const BIG: usize = 2 << 20;
+/// one upload request to the shared server, in base64
+const PART: usize = 3 << 20;
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Pack {
@@ -121,11 +123,32 @@ fn later(v: &Value) -> Result<Value, String> {
             if p.items.is_empty() {
                 return Err(tr!("пак пустой", "the pack is empty").into());
             }
-            let files: Vec<String> = p.items.iter().take(120).cloned().collect();
-            let pics: Vec<String> = files.iter().filter_map(|f| std::fs::read(root().join(&p.id).join(f)).ok()).map(|b| b64(&b)).collect();
-            let body = json!({ "name": p.name, "stickers": pics }).to_string();
+            // only the files that are really there, in order: sticker n on the server is files[n]
+            let (files, pics): (Vec<String>, Vec<String>) = p.items.iter().take(120)
+                .filter_map(|f| std::fs::read(root().join(&p.id).join(f)).ok().map(|b| (f.clone(), b64(&b))))
+                .unzip();
+            // the host in front of the server cuts off requests past ~10 mb, so a big pack goes up in parts of ~3 mb
+            let mut parts: Vec<Vec<String>> = vec![vec![]];
+            let mut size = 0;
+            for pic in pics {
+                if size + pic.len() > PART && !parts.last().unwrap().is_empty() {
+                    parts.push(vec![]);
+                    size = 0;
+                }
+                size += pic.len();
+                parts.last_mut().unwrap().push(pic);
+            }
+            let body = json!({ "name": p.name, "stickers": parts[0] }).to_string();
             let r: Value = serde_json::from_slice(&crate::net::send("POST", &format!("{SERVER}/v1/packs"), Some(&body), None, 64 * 1024)?).map_err(|e| e.to_string())?;
             let (Some(sid), Some(key)) = (r["id"].as_str(), r["key"].as_str()) else { return Err("?".into()) };
+            for part in &parts[1..] {
+                let body = json!({ "stickers": part }).to_string();
+                if let Err(e) = crate::net::send("POST", &format!("{SERVER}/v1/packs/{sid}/add"), Some(&body), Some(key), 64 * 1024) {
+                    // half a pack is worse than none: take it down and say what happened
+                    let _ = crate::net::send("DELETE", &format!("{SERVER}/v1/packs/{sid}"), None, Some(key), 4096);
+                    return Err(if e.contains("nothing here") { tr!("сервер стикеров старый, большие наборы он не берёт", "the sticker server is old and can't take big packs").into() } else { e });
+                }
+            }
             let _g = LOCK.lock().unwrap();
             let mut packs = load();
             if let Some(x) = packs.iter_mut().find(|x| x.id == p.id) {
