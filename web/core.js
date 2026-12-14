@@ -1,7 +1,7 @@
 // the bit everything else hangs on: talking to the app and running plugins
 (() => {
   const site = location.origin === "{SITE}";
-  if (window !== top || !(site || location.origin === "http://spaceten.localhost")) return;
+  if (window !== top || !(site || location.origin === "https://spaceten.localhost")) return;
 
   // what you're in the middle of. an update waits for it
   // only real typing counts, not text a page or plugin puts in by itself

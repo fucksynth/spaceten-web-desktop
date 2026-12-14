@@ -347,6 +347,8 @@
     }
     throw Error(T("картинка ещё обрабатывается, попробуй ещё раз", "the picture is still processing, try again"));
   }
+  // stickers.js sends pictures the same way
+  if (window.__st) window.__st.upload = upload;
   addEventListener("click", e => {
     if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
     const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);

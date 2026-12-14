@@ -22,6 +22,7 @@ mod net;
 mod pic;
 mod settings;
 mod side;
+mod stickers;
 mod studio;
 mod toast;
 mod tray;
@@ -66,7 +67,7 @@ const SULK: Duration = Duration::from_secs(if TEST { 6 } else { 60 });
 /// colors of the site itself, for the panel
 const DAY: [&str; 8] = ["#f3f3f3", "#ffffff", "#ebebeb", "#d9d9d9", "#151515", "#666666", "#1751d5", "#1751d5"];
 /// our own pages: "opening" and "the site is down"
-const OWN: &str = "http://spaceten.localhost/";
+const OWN: &str = "https://spaceten.localhost/";
 
 pub enum Msg {
     /// show the window, and go somewhere if there's a path
@@ -209,13 +210,21 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
     let args = if TEST { format!("{args} {extra}") } else { args.into() };
     let view = WebViewBuilder::with_web_context(ctx)
         .with_additional_browser_args(args)
-        .with_custom_protocol("spaceten".into(), |_, _| Response::builder().header("Content-Type", "text/html; charset=utf-8").body(Cow::Owned(wait_page().into_bytes())).unwrap())
+        // https, so the site's own https page may load sticker pictures from here
+        .with_https_scheme(true)
+        .with_custom_protocol("spaceten".into(), |_, rq| {
+            if rq.uri().path().starts_with("/stickers/") {
+                return stickers::serve(rq.uri().path());
+            }
+            Response::builder().header("Content-Type", "text/html; charset=utf-8").body(Cow::Owned(wait_page().into_bytes())).unwrap()
+        })
         // "false" is the one that runs before the page and inside frames too. the plain version is late to the party
         .with_initialization_script_for_main_only(include_str!("../web/frame.js"), false)
         .with_initialization_script_for_main_only(&js(include_str!("../web/core.js")), false)
         .with_initialization_script_for_main_only(&js(include_str!("../web/site.js")), false)
         .with_initialization_script_for_main_only(&js(include_str!("../web/tr.js")), false)
         .with_initialization_script_for_main_only(include_str!("../web/mood.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/stickers.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/theme.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/panel.js"), false)
         .with_background_color(bg)
@@ -1416,6 +1425,13 @@ impl App {
             },
             Some("free") if v["ok"] == true && self.ready.is_some() => self.upgrade(v["at"].as_str().unwrap_or("/")),
             Some("mood") => self.moody(&v),
+            Some("stickers") => {
+                let (ok, data) = match stickers::act(&v) {
+                    Ok(list) => (true, list),
+                    Err(e) => (false, json!(e)),
+                };
+                let _ = self.tabs[k].view.evaluate_script(&format!("window.__st?.stickers?.got({ok},{},{})", data, json!(v["n"])));
+            }
             Some("theme") => self.make(&v),
             Some("at") => {
                 self.tabs[k].at = v["path"].as_str().unwrap_or("").into();
