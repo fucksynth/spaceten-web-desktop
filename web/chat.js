@@ -99,7 +99,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 #stx .stx-m .face{display:none;position:absolute;left:0;top:21px;width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--sel)}
 #stx .stx-m:not(.me)[data-g~=s] .face{display:block}
 #stx .stx-m:not(.me)[data-g~=s] .face.stx-letter{display:grid}
-.stx-row{display:flex;align-items:center;gap:4px;max-width:min(72%,640px)}
+.stx-row{position:relative;display:flex;align-items:center;max-width:min(72%,640px)}
 .stx-m.me .stx-row{flex-direction:row-reverse}
 .stx-b{position:relative;min-width:0;padding:7px 12px;border-radius:var(--r);background:var(--their);overflow-wrap:break-word;white-space:pre-wrap;transition:background .25s,border-radius .2s,opacity .25s,box-shadow .3s}
 .stx-m.me .stx-b{background:var(--mine)}
@@ -123,8 +123,10 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 .stx-m.stx-stk .stx-b{padding:0;background:none!important}
 .stx-m.stx-stk .stx-media{margin:0;border-radius:0;overflow:visible}
 .stx-m.stx-stk .stx-media img{width:auto;max-width:160px;max-height:160px;min-height:0;object-fit:contain;background:none;cursor:default}
-.stx-act{display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--side);box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:0;transform:scale(.9);pointer-events:none;transition:opacity .15s var(--e),transform .15s var(--e)}
-.stx-m:hover .stx-act,.stx-m.menu .stx-act{opacity:1;transform:none;pointer-events:auto}
+/* the hover bar floats next to the bubble and takes no room, so it never squeezes the text */
+.stx-act{position:absolute;z-index:3;top:50%;left:calc(100% + 6px);display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--side);box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;opacity:0;transform:translateY(-50%) scale(.9);pointer-events:none;transition:opacity .15s var(--e),transform .15s var(--e)}
+.stx-m.me .stx-act{left:auto;right:calc(100% + 6px)}
+.stx-m:hover .stx-act,.stx-m.menu .stx-act{opacity:1;transform:translateY(-50%);pointer-events:auto}
 .stx-act .stx-icon{width:28px;height:28px}
 .stx-act .stx-icon svg{width:17px;height:17px}
 .stx-rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
@@ -160,7 +162,8 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 .stx-compose{display:flex;align-items:flex-end;gap:2px;padding:5px 6px;border:1px solid transparent;border-radius:12px;background:var(--input);transition:border-color .2s,box-shadow .2s}
 .stx-bar.open~.stx-compose{border-top-left-radius:0;border-top-right-radius:0}
 .stx-compose:focus-within{border-color:color-mix(in srgb,var(--a) 45%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 14%,transparent)}
-.stx-compose textarea{flex:1;min-width:0;height:34px;max-height:200px;padding:7px 8px;border:0;outline:0;resize:none;background:none;color:var(--t);font:inherit;line-height:20px}
+/* the site styles every textarea, ours keeps its own size */
+#stx .stx-compose textarea{flex:1;width:auto!important;min-width:0;min-height:0!important;height:34px;max-height:200px;margin:0!important;padding:7px 8px!important;border:0!important;border-radius:0!important;outline:0;box-shadow:none!important;resize:none;background:none!important;color:var(--t)!important;font:inherit;line-height:20px}
 .stx-compose .stx-icon{width:34px;height:34px}
 .stx-compose .send{color:var(--a)!important}
 .stx-compose .attach-btn{flex:none;width:34px!important;height:34px!important;padding:6px!important;border:0!important;border-radius:8px!important;background:none!important;color:var(--muted)!important;box-shadow:none!important;transition:background .15s,color .15s}
