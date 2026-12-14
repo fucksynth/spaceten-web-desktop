@@ -400,8 +400,14 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     ui.name.textContent = c.display_name || c.username || "?";
     if (!typing) ui.status.textContent = c.status || "@" + (c.username || "");
   }
+  const drafts = new Map();
   function open(id) {
     closeSocket();
+    if (cid && ui.input.value && !editing) drafts.set(cid, ui.input.value); else if (cid) drafts.delete(cid);
+    ui.input.value = (id && drafts.get(id)) || "";
+    grow();
+    files.forEach(f => URL.revokeObjectURL(f.url));
+    readUpTo = 0;
     cid = id;
     conv = null;
     msgs.clear();
@@ -689,6 +695,14 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     const it = (t, f, bad) => { const b = el("button", { type: "button", className: "it" + (bad ? " bad" : ""), textContent: t }); b.onclick = e => { e.stopPropagation(); f(b); }; return b; };
     pop = el("div", { className: "stx-pop" },
       it(T("ответить", "reply"), () => { closePop(); startReply(m); }),
+      (m.media || []).length && st.stickers?.save ? it(T("в стикеры", "to stickers"), async () => {
+        closePop();
+        try {
+          const blob = await fetch(pic(m.media[0]), { credentials: "same-origin" }).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); });
+          await st.stickers.save(blob);
+          note(T("добавлено в стикеры", "added to stickers"));
+        } catch (e) { note(T("не вышло: ", "didn't work: ") + e.message, true); }
+      }) : null,
       (m.body || "").trim() ? it(T("скопировать текст", "copy text"), () => { navigator.clipboard?.writeText(m.body).catch(() => {}); closePop(); note(T("текст скопирован", "text copied")); }) : null,
       mine && (m.body || "").trim() ? it(T("изменить", "edit"), () => { closePop(); startEdit(m); }) : null,
       it(m.pinned ? T("открепить", "unpin") : T("закрепить", "pin"), () => { closePop(); act(m, { action: "pin", pinned: !m.pinned }); }),
@@ -823,9 +837,9 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   }
   async function deliver(d) {
     try {
-      if (d.pics?.length && !d.media.length) {
+      if (d.pics?.length > d.media.length) {
         note(T("загружаю картинки…", "uploading pictures…"));
-        for (const p of d.pics) d.media.push(await st.upload(p.file));
+        for (let i = d.media.length; i < d.pics.length; i++) d.media.push(await st.upload(d.pics[i].file));
         note("");
       }
       const id = cid;
@@ -927,7 +941,11 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     const h = here();
     document.documentElement.classList.toggle("stx-on", !!h);
     if (!h) {
-      if (root?.isConnected) { root.remove(); closeSocket(); try { sum?.close(); } catch {} cid = null; }
+      if (root?.isConnected) {
+        // the text you were typing waits for you when you come back
+        if (cid && ui.input.value && !editing) drafts.set(cid, ui.input.value);
+        root.remove(); closeSocket(); try { sum?.close(); } catch {} cid = null;
+      }
       return;
     }
     if (!root) build();

@@ -44,6 +44,14 @@
     for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
     return btoa(s);
   }
+  // one picture into the pack you looked at last, or the first one. a fresh "my stickers" only when there are none yet
+  async function save(blob) {
+    if (packs === null) await ask("list");
+    const target = (packs || []).find(p => p.id === tab)?.id ?? packs?.[0]?.id ?? null;
+    return add([new File([blob], "s.png", { type: blob.type || "image/png" })], target, T("мои стикеры", "my stickers"));
+  }
+  st.stickers.save = save;
+
   async function add(files, pack, name) {
     const list = [];
     for (const f of files) {
@@ -292,8 +300,7 @@
           s.textContent = "…";
           try {
             const blob = await fetch(img.src, { credentials: "same-origin" }).then(r => r.blob());
-            const target = (packs || []).find(p => p.id === tab)?.id ?? packs?.[0]?.id ?? null;
-            await add([new File([blob], "s.png", { type: blob.type || "image/png" })], target, T("мои стикеры", "my stickers"));
+            await save(blob);
             s.textContent = T("добавлено ✓", "added ✓");
           } catch { s.textContent = T("не вышло", "failed"); }
           setTimeout(() => { s.textContent = T("+ в стикеры", "+ to stickers"); }, 1600);
