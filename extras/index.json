@@ -1,5 +1,5 @@
 {
- "rev": 1797157638,
+ "rev": 1797259811,
  "format": 1,
  "themes": [
   {
@@ -374,6 +374,35 @@
    "sha256": "9e4d5c18240a2d654ac36d74548e06dee879eed30fcbdd83d3b87f37e984eddd"
   },
   {
+   "id": "blur",
+   "name": {
+    "ru": "размытые картинки",
+    "en": "blurred pictures"
+   },
+   "about": {
+    "ru": "чужие картинки в ленте, записях и чатах сначала размыты, нажал — открылась",
+    "en": "other people's pictures in the feed, posts and chats start blurred, tap to see one"
+   },
+   "more": {
+    "ru": "картинки в ленте, записях, комментариях и сообщениях показываются размытыми. нажал на картинку — она проявляется, второе нажатие уже работает как обычно. аватарки и иконки не трогает. удобно в транспорте и на работе.",
+    "en": "pictures in the feed, posts, comments and messages show up blurred. tap one and it clears, the next tap works as usual. avatars and icons are left alone. handy on the bus and at work."
+   },
+   "tags": {
+    "ru": [
+     "картинки",
+     "вид"
+    ],
+    "en": [
+     "pictures",
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 1961,
+   "sha256": "dbf47fc38cebd396fe3865f802a2661e7d8a9730acddc3aa2ed5e9582435b6c1"
+  },
+  {
    "id": "bookmarks",
    "name": {
     "ru": "закладки",
@@ -403,6 +432,35 @@
    "sha256": "5ed01785890ff7d25b01de729b0ad7c5c86b18f38ad83119f408bbf145369d25"
   },
   {
+   "id": "chattime",
+   "name": {
+    "ru": "короткое время в чате",
+    "en": "short times in chat"
+   },
+   "about": {
+    "ru": "вместо полной даты с секундами — просто «23:18», и одно время на пачку сообщений",
+    "en": "instead of the full date with seconds, just «23:18», and one time per run of messages"
+   },
+   "more": {
+    "ru": "под сообщениями пишет только часы и минуты, дату — если это не сегодня. если человек написал несколько сообщений подряд за пару минут, время остаётся только под последним. «прочитано» и «изменено» никуда не деваются.",
+    "en": "shows just hours and minutes under messages, plus the date if it isn't today. when someone sends a few messages within a couple of minutes, only the last one keeps its time. «read» and «edited» stay where they are."
+   },
+   "tags": {
+    "ru": [
+     "чат",
+     "вид"
+    ],
+    "en": [
+     "chat",
+     "look"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 3202,
+   "sha256": "c0bc117889e5fc3fa32b7698411e026a25df67b30430f065879c37cbea747c6f"
+  },
+  {
    "id": "clean",
    "name": {
     "ru": "без счётчиков букв",
@@ -428,6 +486,35 @@
    "version": "1.1",
    "size": 1612,
    "sha256": "b05f6cc56628f2dab8403b94690f70af6db6c1322610b4b9854fcf45be41b50c"
+  },
+  {
+   "id": "dbltap",
+   "name": {
+    "ru": "лайк двойным тапом",
+    "en": "double tap to like"
+   },
+   "about": {
+    "ru": "два быстрых нажатия по записи ставят лайк, с сердечком",
+    "en": "two quick taps on a post like it, with a little heart"
+   },
+   "more": {
+    "ru": "в приложении на телефоне открой запись блога или бюллетень и дважды быстро нажми по тексту или картинке — лайк поставится, в месте нажатия мелькнёт сердце. снять лайк можно обычной кнопкой под записью.",
+    "en": "in the phone app, open a blog post or a bulletin and tap its text or picture twice quickly: it gets a like and a heart pops where you tapped. take the like back with the usual button under the post."
+   },
+   "tags": {
+    "ru": [
+     "телефон",
+     "удобство"
+    ],
+    "en": [
+     "phone",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 2628,
+   "sha256": "8297059129b4c729abf4138bb121ef4f935602fa9ccd3cd3f9a10d2f8c9f5f45"
   },
   {
    "id": "dense",
@@ -745,6 +832,35 @@
    "sha256": "b094118cc5e8069a38b23b026f3ab1acac66383ac26736e347bc227c7dc6e9bd"
   },
   {
+   "id": "phrases",
+   "name": {
+    "ru": "быстрые фразы",
+    "en": "quick phrases"
+   },
+   "about": {
+    "ru": "свои заготовки над полем сообщения — одно нажатие, и фраза в поле",
+    "en": "your own ready-made lines above the message box, one tap puts one in"
+   },
+   "more": {
+    "ru": "над полем ввода в чате появляется ряд фраз. нажал — фраза встаёт в поле, можно дописать и отправить. «+» сохраняет то, что сейчас написано в поле, как новую фразу. чтобы убрать фразу, подержи её палец (или правый клик). хранится до 30 фраз.",
+    "en": "a row of phrases shows up above the chat box. tap one and it goes into the box, add to it and send. «+» keeps whatever is in the box as a new phrase. to remove one, hold it (or right click). keeps up to 30."
+   },
+   "tags": {
+    "ru": [
+     "чат",
+     "удобство"
+    ],
+    "en": [
+     "chat",
+     "handy"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 4561,
+   "sha256": "ec1b80263bcf560848c220266835746d0f116d1ee3432e3bb3f007e163509021"
+  },
+  {
    "id": "pictures",
    "name": {
     "ru": "картинки крупно",
@@ -855,6 +971,35 @@
    "version": "1.2",
    "size": 4179,
    "sha256": "91a67881d83009362c35607cab72a000c23ad427ab2a5426f8acd11b215dcb48"
+  },
+  {
+   "id": "swipe",
+   "name": {
+    "ru": "ответ свайпом",
+    "en": "swipe to reply"
+   },
+   "about": {
+    "ru": "потяни сообщение вправо — и пишешь ответ на него",
+    "en": "drag a message to the right and you're replying to it"
+   },
+   "more": {
+    "ru": "в чате потяни любое сообщение пальцем вправо — появится стрелка, отпустил, и снизу уже ответ на это сообщение, поле ввода в фокусе. на компьютере то же самое делает двойной клик по сообщению.",
+    "en": "in a chat, drag any message to the right with your finger, an arrow shows up, let go and you're replying to that message with the box focused. on a computer a double click on a message does the same."
+   },
+   "tags": {
+    "ru": [
+     "чат",
+     "телефон"
+    ],
+    "en": [
+     "chat",
+     "phone"
+    ]
+   },
+   "author": "fucksynth",
+   "version": "1.0",
+   "size": 4402,
+   "sha256": "a0ba1c5088b981e5994c50dc7e89860cab9d0139838597e3620b625cb03cba7f"
   },
   {
    "id": "time",
