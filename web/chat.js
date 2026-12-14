@@ -610,7 +610,14 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       ids.forEach(id => asking.add(id));
       try {
         const r = await st.stickers.lookup(ids);
-        for (const id of ids) known.set(id, r?.[id] || null);
+        // a sticker that just went out may reach the server a moment after we asked: fresh ones get asked again
+        const fresh = new Set([...msgs.values()].filter(m => Date.now() - Date.parse(m.created_at) < 20000).map(m => (m.media || [])[0]));
+        let again = false;
+        for (const id of ids) {
+          if (r?.[id] || !fresh.has(id)) known.set(id, r?.[id] || null);
+          else again = true;
+        }
+        if (again) setTimeout(lookup, 2500);
         // the ones that turned out to be stickers lose their bubble and learn their pack
         for (const [mid, v] of nodes) {
           const m = msgs.get(mid);
