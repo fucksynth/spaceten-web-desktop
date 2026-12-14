@@ -60,6 +60,8 @@ pub const NAME: &str = if TEST { "spaceten web desktop (test)" } else { "spacete
 /// how often we wake up, and how often that means asking for a new version
 const TICK: Duration = Duration::from_secs(if TEST { 2 } else { 20 });
 const LOOK_EVERY: Duration = Duration::from_secs(if TEST { 6 } else { 1200 });
+/// a test build only updates from a fake release address. pointed at the real one, it would swap itself for a normal build
+const UPDATES: bool = !TEST || option_env!("SPACETEN_RELEASES").is_some();
 /// you paused the song. wait a bit before putting the old mood back, maybe it's just a phone call
 const PAUSE: Duration = Duration::from_secs(if TEST { 6 } else { 20 });
 /// the site didn't take the mood, don't nag it
@@ -410,6 +412,8 @@ struct App {
     /// the folder won't let us update
     stuck: bool,
     looked: Option<Instant>,
+    /// you asked for an update check in settings: "checking", then "latest" or "fail". a found one shows as "soon"
+    asked_update: Option<&'static str>,
     /// a theme you're still making
     draft: Option<Value>,
     full: bool,
@@ -774,7 +778,7 @@ impl App {
             "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist, self.room())})),
             "field": s.field, "games": s.games, "own_games": s.own_games, "game": self.game,
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
-            "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else { self.ready.as_ref().map(|_| "soon") }, "github": self.github, "themes": themes, "plugins": plugins,
+            "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else if self.ready.is_some() { Some("soon") } else { self.asked_update }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
             "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "friends": s.friends, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
             "hello": !s.hello, "notes": notes(tr!("ru", "en")), "unseen": s.seen != update::VERSION,
@@ -1022,6 +1026,7 @@ impl App {
             }
             ("auto", Some(on), _) => win::set_auto(on),
             ("windows", ..) => win::open_url("ms-settings:notifications"),
+            ("update", ..) => return self.update_now(v.as_str().unwrap_or("")),
             ("volume", _, Some(n)) => s.volume = n.clamp(0.0, 1.0),
             ("sounds", _, Some(n)) => s.sounds = n.clamp(0.0, 1.0),
             ("zoom", _, Some(n)) => {
@@ -1197,7 +1202,7 @@ impl App {
             if !loud.as_bool() {
                 self.run("window.__st&&__st.free()");
             }
-        } else if !self.stuck && self.looked.map_or(true, |t| t.elapsed() > LOOK_EVERY) {
+        } else if !self.stuck && UPDATES && self.looked.map_or(true, |t| t.elapsed() > LOOK_EVERY) {
             self.looked = Some(Instant::now());
             let tried = self.set.tried.clone();
             std::thread::spawn(move || tell(Msg::Update(update::look(&tried))));
@@ -1205,17 +1210,52 @@ impl App {
     }
 
     fn found(&mut self, r: Result<Option<update::Ready>, String>) {
+        let asked = self.asked_update.take().is_some();
         match r {
             Ok(Some(r)) => {
                 self.ready = Some(r);
                 self.tell_page();
                 self.tick();
             }
-            Ok(None) => {}
+            Ok(None) => {
+                if asked {
+                    self.asked_update = Some("latest");
+                }
+            }
             Err(e) => {
                 win::log(&format!("update: {e}"));
                 self.stuck = e.starts_with("can't write");
+                if asked {
+                    self.asked_update = Some("fail");
+                }
             }
+        }
+        if asked {
+            self.tell_page();
+        }
+    }
+
+    /// the buttons in settings: look right now, or put the one that's waiting in place right now
+    fn update_now(&mut self, what: &str) {
+        match what {
+            "check" if self.ready.is_none() && self.asked_update != Some("checking") => {
+                if !UPDATES {
+                    self.asked_update = Some("test");
+                    return self.tell_page();
+                }
+                // you asked, so a folder that refused once gets another chance
+                self.stuck = false;
+                self.asked_update = Some("checking");
+                self.looked = Some(Instant::now());
+                let tried = self.set.tried.clone();
+                std::thread::spawn(move || tell(Msg::Update(update::look(&tried))));
+                self.tell_page();
+            }
+            "now" if self.ready.is_some() => {
+                let at = self.tabs[self.cur].at.clone();
+                self.upgrade(if at.is_empty() { "/" } else { &at });
+            }
+            _ => {}
         }
     }
 
@@ -1687,7 +1727,7 @@ fn main() {
     tray::start(&set);
 
     let grow = hidden && set.max;
-    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, draft: None, full: false, music: media::start(), track: None, silent: None, games: games::start(), game: None, mood: None, nagged: None, leaving: false, quit: false, pane: None, upload: Value::Null };
+    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, asked_update: None, draft: None, full: false, music: media::start(), track: None, silent: None, games: games::start(), game: None, mood: None, nagged: None, leaving: false, quit: false, pane: None, upload: Value::Null };
     app.set.current = app.tabs[app.cur].id.clone();
     app.set.save();
     app.fit();

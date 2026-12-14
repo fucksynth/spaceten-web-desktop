@@ -18,6 +18,7 @@
       notify: "показывать", text: "текст сообщений", text2: "если выключить, будет видно только имя", chime: "со звуком", blocked: "выключены в windows, включить", quiet: "не беспокоить", quiet2: "счётчики в панели останутся",
       off: "выключено", hour: "на час", morning: "до утра", hours: "по расписанию", until: "до", hours2: "с какого и до какого времени",
       github: "темы и плагины с github", inside: "github не ответил, список из программы", soon: "есть новая версия, поставлю, как отвлечёшься", stuck: "не могу обновиться в этой папке",
+      updates: "обновления", check: "проверить обновления", checking: "проверяю…", latest: "у тебя последняя версия", fail: "не получилось проверить, попробуй позже", test: "тестовая сборка сама не обновляется", now: "обновить сейчас",
       own: "своя тема", name: "название", my: "моя тема", save: "сохранить", cancel: "отмена", copy: "скопировать код темы", copied: "скопировал, кидай друзьям", colors: ["фон", "карточки", "поля и выделение", "линии", "текст", "второй текст", "заголовки", "ссылки"],
       fine: "всё читается", badtext: "текст плохо видно на фоне", badmuted: "второй текст плохо видно", badlink: "ссылки плохо видно",
       accounts: "аккаунты", accounts2: "у каждого свой вход и свои уведомления", add: "добавить аккаунт", nobody: "не вошёл", here: "открыт сейчас", fresh: "новых", open: "открыть", forget: "убрать", forget2: "точно убрать? выйти из него тут",
@@ -43,6 +44,7 @@
       notify: "show them", text: "message text", text2: "turn it off and you'll only see the name", chime: "with sound", blocked: "off in windows, turn on", quiet: "do not disturb", quiet2: "counters in the panel stay",
       off: "off", hour: "for an hour", morning: "until morning", hours: "on schedule", until: "until", hours2: "from when to when",
       github: "themes and plugins from github", inside: "github didn't answer, using the built-in list", soon: "got a new version, i'll install it once you're idle", stuck: "can't update in this folder",
+      updates: "updates", check: "check for updates", checking: "checking…", latest: "you're on the latest version", fail: "couldn't check, try later", test: "a test build doesn't update itself", now: "update now",
       own: "your theme", name: "name", my: "my theme", save: "save", cancel: "cancel", copy: "copy the theme code", copied: "copied, send it to friends", colors: ["background", "cards", "fields and selection", "lines", "text", "quiet text", "headings", "links"],
       fine: "everything is readable", badtext: "text is hard to see", badmuted: "quiet text is hard to see", badlink: "links are hard to see",
       accounts: "accounts", accounts2: "each one has its own login and its own notifications", add: "add an account", nobody: "not logged in", here: "open now", fresh: "new", open: "open", forget: "remove", forget2: "remove for real? logs out of it here",
@@ -477,7 +479,11 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   const lang = (title, about) => pick(title, about, state.speak, [["", words().system], ["ru", "русский"], ["en", "english"]], v => send("lang", v));
 
   function about(w) {
+    // one button: look for a new version, or put the found one in place right away
+    const up = state.update === "soon" ? btn(w.now, () => send("update", "now")) : btn(w.check, () => send("update", "check"));
+    if (state.update === "checking") up.disabled = true;
     return [el("h2", {}, w.about), el("small", {}, w.about2 + " · " + state.version),
+      el("div", { className: "row" }, label(w.updates, state.update ? w[state.update] : ""), up),
       el("div", { className: "row" }, el("div", { className: "hint" }, pill(w.gh, LINKS.gh), pill(w.tg, LINKS.tg), pill(w.donate, LINKS.donate))),
       el("div", { className: "row" }, el("div", { className: "hint" }, btn(w.bug + " t.me/fucksynth", () => away(LINKS.bug)), state.notes && btn(w.whatsnew, () => hi("notes"))))];
   }
