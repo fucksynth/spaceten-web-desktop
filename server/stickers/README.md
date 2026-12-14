@@ -9,6 +9,7 @@ shared sticker packs for spaceten web desktop. a tiny server: packs go up once a
 | | |
 | --- | --- |
 | `POST /v1/packs` `{name, stickers: [base64]}` | new pack, up to 120 stickers, gives `{id, key}` |
+| `POST /v1/packs/{id}/add` + `X-Key` `{stickers: [base64]}` | more stickers for your pack. big packs go up in parts, amvera cuts requests past ~10 mb |
 | `GET /v1/packs/{id}` | `{id, name, count}` |
 | `GET /v1/packs/{id}/{n}.webp` | one sticker, 256 px at most |
 | `DELETE /v1/packs/{id}` + `X-Key` | the uploader takes the pack down |

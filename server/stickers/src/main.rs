@@ -257,6 +257,55 @@ fn handle(mut r: Request, store: &Store, limits: &Mutex<Limits>) {
             println!("pack {id} \"{name}\" {} stickers from {ip}", pics.len());
             reply(r, 200, json!({ "id": id, "key": key, "name": name, "count": pics.len() }))
         }
+        // more stickers for a pack you made: X-Key header, {stickers: [base64...]}.
+        // big packs go up in parts, the host in front cuts off anything past ~10 mb in one request
+        (Method::Post, ["v1", "packs", id, "add"]) => {
+            if !limits.lock().unwrap().ok(&ip, "add", 200) {
+                return fail(r, 429, "slow down");
+            }
+            let key = r.headers().iter().find(|h| h.field.equiv("X-Key")).map(|h| h.value.as_str().to_string()).unwrap_or_default();
+            let Some(mut m) = store.meta(id) else { return fail(r, 404, "no such pack") };
+            if key.is_empty() || hash(&key) != m.key {
+                return fail(r, 403, "wrong key");
+            }
+            if *store.used.lock().unwrap() > DISK {
+                return fail(r, 507, "the server is full, new packs are off for now");
+            }
+            let v = match body(&mut r, MAX_BODY) {
+                Ok(v) => v,
+                Err(e) => return fail(r, 400, e),
+            };
+            let list = v["stickers"].as_array().cloned().unwrap_or_default();
+            if list.is_empty() || m.count + list.len() > MAX_STICKERS {
+                return fail(r, 400, "a pack holds 1 to 120 stickers");
+            }
+            let mut pics = Vec::with_capacity(list.len());
+            for s in &list {
+                let Some(b) = s.as_str().and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()) else {
+                    return fail(r, 400, "a sticker isn't base64");
+                };
+                match clean_picture(&b) {
+                    Ok(p) => pics.push(p),
+                    Err(e) => return fail(r, 400, &e),
+                }
+            }
+            // two parts of one pack landing at once would number their stickers the same
+            let _g = store.groups.lock().unwrap();
+            let Some(fresh) = store.meta(id) else { return fail(r, 404, "no such pack") };
+            m.count = fresh.count;
+            let dir = store.pack_dir(id);
+            for (i, p) in pics.iter().enumerate() {
+                if Store::write(&dir.join(format!("{}.webp", m.count + i)), p).is_err() {
+                    return fail(r, 500, "couldn't save the stickers");
+                }
+            }
+            m.count += pics.len();
+            if Store::write(&dir.join("meta.json"), &serde_json::to_vec(&m).unwrap()).is_err() {
+                return fail(r, 500, "couldn't save the pack");
+            }
+            *store.used.lock().unwrap() += pics.iter().map(|p| p.len() as u64).sum::<u64>();
+            reply(r, 200, json!({ "id": m.id, "count": m.count }))
+        }
         // what's in a pack
         (Method::Get, ["v1", "packs", id]) => match store.meta(id) {
             Some(m) => reply(r, 200, json!({ "id": m.id, "name": m.name, "count": m.count })),
