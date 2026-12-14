@@ -47,14 +47,27 @@ and lets you pick the language.
 - **new stuff comes in by itself**: new posts and comments show up on the open page without a
   reload, your scroll and whatever you're typing stay put
 - **pictures** the site opens "in a new window" show right over the page, with a download button
-- **quick reply**: "reply" under a comment on a themed profile opens a box right there, no
-  separate page. `ctrl` + `enter` sends
+- **quick reply**: "reply" and "add comment" on profiles, blogs, bulletins and layouts, and "post
+  forum reply", open a box right there, no separate page. up to 4 pictures in a comment: button,
+  paste or drop. `ctrl` + `enter` sends
+- **pictures in blog posts without code**: "insert picture" in the blog editor puts the photo right
+  into the text, paste and drop work too
 - **search**: `ctrl` + `k` looks through all your chats at once, and people too
 - **a few accounts**: each with its own login and its own notifications. hop between them with
   the button next to the settings
 - **the site in your language**: menus, buttons and labels follow the app's language. people's
   posts and messages stay as they wrote them
 - no internet or the site is down? it waits and opens by itself
+
+### chats
+- **our own chat** instead of the site's: conversations on the left, your messages on the right and
+  theirs on the left, messages in a row stick together, buttons show up when you point at one.
+  everything moves smoothly. the site's chat is one click away in the header
+- reply from the menu or with a double click, reactions, edit (`↑` in an empty box edits your last
+  one), delete for you or for both, pin, pictures by button, paste or drop, "typing…"
+- **stickers**: a button next to the paperclip opens your packs. make a pack from pictures or a whole
+  folder, or hit "to stickers" on any picture in a chat. one click sends, the same sticker goes up only
+  once. people without the app see a small picture
 
 ### hotkeys
 all of them live in settings → hotkeys, click one and press your own. backspace turns it off.
@@ -72,8 +85,10 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 - `ctrl` + `e` turns your profile into a canvas with spaceten studio on the right: themes,
   widgets, players, colors, fonts, even the bulletins box. click a label or a text on the page and
   change it right there, click a widget and its settings open. nothing goes up until you hit save
-- **song in your mood**: the track shows up in your profile and changes when the song does.
-  pause or quit and your old mood comes back. off until you turn it on
+- **song and game in your status**: the track you're playing, or the game you're in, shows up
+  under your name in chats and next to your avatar. games are spotted like discord does, from a list
+  of popular ones, and you can add your own `.exe`. a game wins over a song. pick status or mood,
+  pause or quit and your old text comes back. off until you turn it on
 
 ### music
 - **player** at the bottom of the panel: shows what's playing on your pc, with back, pause, next
@@ -83,10 +98,11 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 - **themes**: 20 ready-made, with their authors, more come from this repo, or make your own right in the app and send friends the code.
   profiles with their own style stay the way their owners made them
 - **plugin market**: what each one does, who made it, version and size, search. install, turn off
-  and remove in one click, updates come in by themselves straight from this repo. 22 right now:
+  and remove in one click, updates come in by themselves straight from this repo. 27 right now:
   full width, big pictures, drafts, clean links, dense chat, big text, no animations, no music
   autoplay, no letter counters, notes on people, hide people, videos and music from links, keep your
-  scroll, back to top, fold long stuff, warm screen at night, username next to the name, bookmarks, exact time, mention highlight, the old hotkeys and lite pages
+  scroll, back to top, fold long stuff, warm screen at night, username next to the name, bookmarks, exact time, mention highlight, the old hotkeys, lite pages,
+  swipe to reply, quick phrases, blurred pictures, double tap to like and short times in chat
 
 ### updates
 - **updates itself**. sees a new version, downloads it, checks it, restarts on the same page. it
