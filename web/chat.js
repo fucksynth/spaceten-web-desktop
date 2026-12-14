@@ -49,14 +49,14 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 #stx button{font:inherit;color:inherit;cursor:pointer}
 #stx img{display:block}
 .stx-side{flex:none;width:280px;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line)}
-.stx-find{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.stx-find input{flex:1;min-width:0;height:32px;padding:0 10px;border:0;border-radius:8px;background:var(--b);color:var(--t);font:inherit;outline:0;transition:box-shadow .2s}
-.stx-find input:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--a) 50%,transparent)}
 .stx-icon{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted)!important;transition:background .15s,color .15s,transform .15s var(--e)}
 .stx-icon:hover{background:var(--hover);color:var(--t)!important}
 .stx-icon:active{transform:scale(.9)}
 .stx-icon svg{width:20px;height:20px}
 .stx-list{flex:1;overflow-y:auto;padding:8px 0;scrollbar-width:thin;scrollbar-color:var(--sel) transparent}
+.stx-label-add{display:flex;align-items:center;justify-content:space-between;padding-right:10px!important}
+.stx-label-add .stx-icon{width:22px;height:22px}
+.stx-label-add .stx-icon svg{width:16px;height:16px}
 .stx-label{padding:10px 16px 4px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .stx-c{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:1px 8px;padding:6px 8px;border:0;border-radius:8px;background:none;text-align:left;transition:background .15s var(--e),transform .15s var(--e)}
 .stx-c:hover{background:var(--hover)}
@@ -71,10 +71,6 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 .stx-c small{color:var(--muted);font-size:12px}
 .stx-badge{flex:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#f23f43;color:#fff;font:700 11px/18px "Segoe UI",sans-serif;text-align:center;animation:stx-pop .25s var(--e)}
 .stx-mark{flex:none;color:var(--muted);font-size:12px}
-.stx-me{display:flex;align-items:center;gap:10px;padding:8px 10px;background:color-mix(in srgb,var(--t) 2%,var(--side));border-top:1px solid var(--line)}
-.stx-me div{flex:1;min-width:0}
-.stx-me b,.stx-me small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stx-me small{color:var(--muted);font-size:12px}
 .stx-main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
 .stx-head{flex:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px 6px 16px;border-bottom:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.14);z-index:2}
 .stx-head .stx-av{width:30px;height:30px}
@@ -136,8 +132,9 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 .stx-rx button:hover{transform:scale(1.06)}
 .stx-rx button.mine{border-color:color-mix(in srgb,var(--a) 70%,transparent);background:color-mix(in srgb,var(--a) 18%,var(--b))}
 .stx-rx small{font-size:11px;color:var(--muted)}
-.stx-time{max-height:0;margin:0 6px;overflow:hidden;color:var(--muted);font-size:11px;opacity:0;transition:max-height .2s var(--e),opacity .2s,margin .2s}
-.stx-m[data-g~=e] .stx-time,.stx-m:hover .stx-time{max-height:18px;margin-top:3px;opacity:1}
+.stx-time{display:none;margin:3px 6px 0;color:var(--muted);font-size:11px}
+.stx-m[data-g~=e] .stx-time{display:block}
+.stx-at{align-self:center;padding:0 6px;color:var(--muted);font-size:11px;white-space:nowrap}
 .stx-pop{position:absolute;z-index:5;bottom:calc(100% - 6px);display:flex;flex-direction:column;min-width:170px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--side);box-shadow:0 8px 24px rgba(0,0,0,.35);animation:stx-pop .16s var(--e)}
 .stx-m:not(.me) .stx-pop{left:44px}.stx-m.me .stx-pop{right:0}
 .stx-pop.rx{flex-direction:row;min-width:0}
@@ -189,7 +186,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 @keyframes stx-fade{from{opacity:0;transform:translateY(4px)}}
 @keyframes stx-pop{from{opacity:0;transform:scale(.94) translateY(4px)}}
 @keyframes stx-dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
-@media (max-width:700px){.stx-side{width:76px}.stx-c div,.stx-c .stx-badge,.stx-me div,.stx-find input,.stx-label{display:none}.stx-find{flex-direction:column;align-items:center}}
+@media (max-width:700px){.stx-side{width:68px}.stx-c div,.stx-c .stx-badge,.stx-label span{display:none}.stx-label-add{justify-content:center;padding:10px 0 4px!important}}
 @media (prefers-reduced-motion:reduce){#stx *,#stx{animation:none!important;transition:none!important}}
 `;
 
@@ -250,7 +247,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   let convs = [], cid = null, conv = null, can = true;
   const msgs = new Map();
   let pins = [], cursor = null, nextBefore = null, loadingOld = false, typing = false, typingOff = null;
-  let reply = null, editing = null, files = [], filter = "", pop = null;
+  let reply = null, editing = null, files = [], pop = null;
   let root = null, ui = {};
   const nodes = new Map();
   let ws = null, wsTry = 0, wsPing = null, sum = null, sumPing = null, revision = "";
@@ -258,17 +255,8 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 
   // ---- the frame
   function build() {
-    ui.find = el("input", { type: "search", placeholder: T("найти беседу", "find a conversation"), spellcheck: false });
-    ui.find.oninput = () => { filter = ui.find.value.trim().toLowerCase(); drawList(); };
-    const add = icon("plus", T("новая беседа", "new conversation"));
-    add.onclick = () => go("/messenger/new");
     ui.list = el("div", { className: "stx-list" });
-    ui.meFace = el("span", { className: "stx-av" });
-    ui.meName = el("b");
-    ui.meStatus = el("small");
-    const gear = icon("gear", T("изменить статус", "edit status"));
-    gear.onclick = () => go("/edit_status");
-    const side = el("aside", { className: "stx-side" }, el("div", { className: "stx-find" }, ui.find, add), ui.list, el("div", { className: "stx-me" }, ui.meFace, el("div", {}, ui.meName, ui.meStatus), gear));
+    const side = el("aside", { className: "stx-side" }, ui.list);
 
     ui.face = el("span", { className: "stx-av" });
     ui.name = el("a", { href: "#" });
@@ -370,7 +358,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   }
   function drawList() {
     if (!ui.list) return;
-    const shown = convs.filter(c => !filter || (c.display_name || "").toLowerCase().includes(filter) || (c.username || "").toLowerCase().includes(filter));
+    const shown = convs;
     const pinned = shown.filter(c => c.pinned), rest = shown.filter(c => !c.pinned);
     const row = c => {
       const b = el("button", { type: "button", className: "stx-c" + (c.id === cid ? " on" : "") + (c.unread ? " new" : "") },
@@ -383,8 +371,10 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     };
     const kids = [];
     if (pinned.length) kids.push(el("div", { className: "stx-label", textContent: T("закреплённые", "pinned") }), ...pinned.map(row));
-    kids.push(el("div", { className: "stx-label", textContent: T("личные сообщения", "direct messages") }), ...rest.map(row));
-    if (!shown.length) kids.push(el("div", { className: "stx-label", textContent: filter ? T("никого не нашлось", "nobody found") : T("бесед пока нет", "no conversations yet") }));
+    const add = icon("plus", T("новая беседа", "new conversation"));
+    add.onclick = () => go("/messenger/new");
+    kids.push(el("div", { className: "stx-label stx-label-add" }, el("span", { textContent: T("личные сообщения", "direct messages") }), add), ...rest.map(row));
+    if (!shown.length) kids.push(el("div", { className: "stx-label", textContent: T("бесед пока нет", "no conversations yet") }));
     ui.list.replaceChildren(...kids);
   }
   async function loadMe() {
@@ -396,11 +386,6 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       }
       if (!me) return;
       my = await get("/people/" + me);
-      const f = face(my.avatar_id, my.display_name || my.username);
-      ui.meFace.replaceWith(f);
-      ui.meFace = f;
-      ui.meName.textContent = my.display_name || my.username;
-      ui.meStatus.textContent = my.status || my.mood || "@" + my.username;
     } catch {}
   }
 
@@ -553,7 +538,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       r.onclick = e => { e.stopPropagation(); reactions(n, m); };
       rp.onclick = () => startReply(m);
       mo.onclick = e => { e.stopPropagation(); menu(n, m); };
-      act.append(r, rp, mo);
+      act.append(el("span", { className: "stx-at", textContent: clock(m.created_at), title: full(m.created_at) }), r, rp, mo);
     }
     const rx = el("div", { className: "stx-rx" });
     const counts = new Map();
