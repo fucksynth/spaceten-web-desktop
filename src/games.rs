@@ -12,6 +12,7 @@ use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Pr
 const LOOK: Duration = Duration::from_secs(1);
 
 /// exe name in lowercase -> what people call the game
+/// only names that belong to one game. generic engine names like client-win64-shipping.exe would show the wrong game
 const KNOWN: &[(&str, &str)] = &[
     ("cs2.exe", "Counter-Strike 2"),
     ("csgo.exe", "Counter-Strike: Global Offensive"),
@@ -107,7 +108,6 @@ const KNOWN: &[(&str, &str)] = &[
     ("starrail.exe", "Honkai: Star Rail"),
     ("zenlesszonezero.exe", "Zenless Zone Zero"),
     ("wuthering waves.exe", "Wuthering Waves"),
-    ("client-win64-shipping.exe", "Wuthering Waves"),
     ("helldivers2.exe", "HELLDIVERS 2"),
     ("marvel-win64-shipping.exe", "Marvel Rivals"),
     ("deadlock.exe", "Deadlock"),
@@ -144,12 +144,10 @@ const KNOWN: &[(&str, &str)] = &[
     ("dontstarve_steam.exe", "Don't Starve"),
     ("dontstarve_steam_x64.exe", "Don't Starve Together"),
     ("thefinals.exe", "THE FINALS"),
-    ("discovery.exe", "THE FINALS"),
     ("sotgame.exe", "Sea of Thieves"),
     ("forzahorizon5.exe", "Forza Horizon 5"),
     ("nfs heat.exe", "Need for Speed Heat"),
     ("nfs13.exe", "Need for Speed: Most Wanted"),
-    ("speed.exe", "Need for Speed: Most Wanted (2005)"),
     ("beamng.drive.exe", "BeamNG.drive"),
     ("assettocorsa.exe", "Assetto Corsa"),
     ("acs.exe", "Assetto Corsa"),
