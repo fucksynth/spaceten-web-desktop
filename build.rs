@@ -48,7 +48,7 @@ fn block(name: &str, value: &[u8], text: bool, kids: &[Vec<u8>]) -> Vec<u8> {
 /// the version people see, from Cargo.toml. the plain number if there's no label
 fn label() -> String {
     let toml = std::fs::read_to_string("Cargo.toml").unwrap_or_default();
-    toml.lines().find_map(|l| l.strip_prefix("label = \"")?.strip_suffix('"').map(String::from)).unwrap_or_else(|| env!("CARGO_PKG_VERSION").into())
+    toml.lines().find_map(|l| l.strip_prefix("label = \"")?.strip_suffix('"').map(String::from)).filter(|l| !l.is_empty()).unwrap_or_else(|| env!("CARGO_PKG_VERSION").into())
 }
 
 fn version() -> Vec<u8> {

@@ -16,6 +16,8 @@ use windows::Win32::UI::Shell::{SetCurrentProcessExplicitAppUserModelID, ShellEx
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+/// where task manager and the windows settings keep their own on/off for the same list
+const APPROVED: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
 
 /// 0 is whatever windows speaks, 1 russian, 2 english
 static LANG: AtomicU8 = AtomicU8::new(0);
@@ -75,22 +77,35 @@ pub fn open_url(u: &str) {
     // quotes, spaces and control chars could break out of "%1" on the browser's command line
     let clean = !u.chars().any(|c| c.is_whitespace() || c.is_control() || c == '"');
     // some mail apps take ?attach=c:\... and would quietly attach your files
-    let mail = l.starts_with("mailto:") && l.len() > 7 && !l.contains("attach");
+    // the word can also hide behind escapes like %61ttach, and nobody escapes those letters for a good reason
+    let files = ["attach", "%61", "%74", "%63", "%68", "%41", "%54", "%43", "%48"].iter().any(|p| l.contains(p));
+    let mail = l.starts_with("mailto:") && l.len() > 7 && !files;
     if (web || mail || u == "ms-settings:notifications") && clean {
-        unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(u), None, None, SW_SHOWNORMAL) };
+        let r = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(u), None, None, SW_SHOWNORMAL) };
+        // up to 32 is an error. the link itself stays out of the log, it's yours
+        if r.0 as isize <= 32 {
+            log(&format!("link didn't open: {}", r.0 as isize));
+        }
     }
 }
 
 /// are we the first one running. after a restart we wait for the old one to die
 pub fn only(wait: bool) -> bool {
+    let name = HSTRING::from(format!("Local\\{ID}"));
     for _ in 0..if wait { 40 } else { 1 } {
         unsafe {
             // the mutex has to live as long as we do, so never close it
-            let Ok(h) = CreateMutexW(None, false, &HSTRING::from(format!("Local\\{ID}"))) else { return true };
-            if GetLastError() != ERROR_ALREADY_EXISTS {
-                return true;
+            match CreateMutexW(None, false, &name) {
+                Ok(h) => {
+                    if GetLastError() != ERROR_ALREADY_EXISTS {
+                        return true;
+                    }
+                    let _ = CloseHandle(h);
+                }
+                // it's there, we just can't touch it: the running one was started as admin
+                Err(e) if e.code() == E_ACCESSDENIED => {}
+                Err(_) => return true,
             }
-            let _ = CloseHandle(h);
         }
         if wait {
             std::thread::sleep(std::time::Duration::from_millis(250));
@@ -109,7 +124,11 @@ pub fn pass(to: &str) {
                 // we're in front right now and it isn't. windows won't let it pop up unless we say it's ok
                 let _ = AllowSetForegroundWindow(pid);
                 let d = COPYDATASTRUCT { dwData: 0, cbData: to.len() as u32, lpData: to.as_ptr() as _ };
-                SendMessageTimeoutW(h, WM_COPYDATA, WPARAM(0), LPARAM(&d as *const _ as isize), SMTO_ABORTIFHUNG, 5000, None);
+                let r = SendMessageTimeoutW(h, WM_COPYDATA, WPARAM(0), LPARAM(&d as *const _ as isize), SMTO_ABORTIFHUNG, 5000, None);
+                // still there but stuck. say so, or it looks like the icon does nothing
+                if r.0 == 0 && IsWindow(h).as_bool() {
+                    message(tr!("приложение уже запущено, но не отвечает. подожди немного или закрой его в диспетчере задач", "the app is already running but isn't answering. give it a moment or end it in task manager"));
+                }
                 return;
             }
         }
@@ -147,7 +166,7 @@ fn forget() {
     let old = "spaceten-web";
     unsafe {
         if RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(RUN), &HSTRING::from(old)).is_ok() {
-            set_auto(true);
+            list();
         }
         for k in [format!("Software\\Classes\\{old}"), format!("Software\\Classes\\AppUserModelId\\{old}")] {
             let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(k));
@@ -173,30 +192,47 @@ pub fn register() {
         write(&format!("{link}\\shell\\open\\command"), "", &format!("\"{e}\" \"%1\""));
     }
     // you might've moved the exe since last time
-    if auto() {
-        set_auto(true);
+    if listed() {
+        list();
     }
     unsafe {
         let _ = SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(ID));
     }
 }
 
-pub fn auto() -> bool {
+/// are we in the autostart list at all
+fn listed() -> bool {
     unsafe { RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(RUN), &HSTRING::from(ID), RRF_RT_REG_SZ, None, None, None).is_ok() }
 }
 
+/// turned off in task manager. we're still in the list then, windows just skips us
+fn vetoed() -> bool {
+    let mut v = [0u8; 12];
+    let mut n = v.len() as u32;
+    // the first byte is odd when it's off
+    unsafe { RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(APPROVED), &HSTRING::from(ID), RRF_RT_REG_BINARY, None, Some(v.as_mut_ptr() as _), Some(&mut n)).is_ok() && v[0] & 1 == 1 }
+}
+
+fn list() {
+    let e = exe();
+    // don't leave a broken "" in autostart if windows wouldn't tell us where we are
+    if e.is_empty() {
+        return log("autostart: no exe path");
+    }
+    write(RUN, ID, &format!("\"{e}\" --hidden"));
+}
+
+pub fn auto() -> bool {
+    listed() && !vetoed()
+}
+
+/// only for when you flip the switch yourself: turning it on also lifts the "off" from task manager
 pub fn set_auto(on: bool) {
     if on {
-        let e = exe();
-        // don't leave a broken "" in autostart if windows wouldn't tell us where we are
-        if e.is_empty() {
-            return log("autostart: no exe path");
-        }
-        write(RUN, ID, &format!("\"{e}\" --hidden"));
-    } else {
-        unsafe {
-            let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(RUN), &HSTRING::from(ID));
-        }
+        list();
+    }
+    unsafe {
+        let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(if on { APPROVED } else { RUN }), &HSTRING::from(ID));
     }
 }
 

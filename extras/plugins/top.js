@@ -7,19 +7,29 @@
 // @tags ru: удобство
 // @tags en: handy
 // @author: fucksynth
-// @version: 1.2
+// @version: 1.3
+// the phone app has --stm-bot: there it sits above the tabs, the round plus and the comment box
 spaceten.css(`
-.stp-top { all: unset; position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; box-sizing: border-box; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font: 18px/1 system-ui, sans-serif; color: #f2f2f2; background: rgba(28, 28, 32, .82); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); backdrop-filter: blur(6px); cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+.stp-top { all: unset; position: fixed; right: 16px; bottom: calc(var(--stm-bot, -68px) + 84px); z-index: 2147483000; box-sizing: border-box; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font: 18px/1 system-ui, sans-serif; color: #f2f2f2; background: rgba(28, 28, 32, .82); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); backdrop-filter: blur(6px); cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
 .stp-top.on { opacity: .8; visibility: visible; }
 .stp-top.on:hover, .stp-top.on:focus-visible { opacity: 1; }
-.stp-top:focus-visible { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 2px; }`);
+.stp-top:focus-visible { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .stp-top { transition: none; } }`);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 // custom profiles scroll inside their own frame in a shadow root, everything else scrolls the page
 const pane = () => {
   const r = document.querySelector(".st-layout-boundary")?.shadowRoot;
   const h = r && [...r.children].find(e => e.tagName === "HTML");
   return h && h.scrollHeight > h.clientHeight + 4 && getComputedStyle(h).overflowY !== "visible" ? h : null;
 };
-const scroller = () => pane() ?? document.scrollingElement ?? document.documentElement;
+// reforged pages scroll in #rf, and a profile there in its own box
+const own = () => {
+  const rf = document.getElementById("rf");
+  return rf && (rf.querySelector(":scope > .rf-view > .rf-stage")?.shadowRoot?.querySelector("[data-profile-layout-root]") ?? rf);
+};
+const scroller = () => own() ?? pane() ?? document.scrollingElement ?? document.documentElement;
+// a chat has its own button, and it goes down
+const chat = () => document.documentElement.matches(".stx-on, [data-stm-chat]:not([data-stm-page])");
 const btn = document.createElement("button");
 btn.type = "button";
 btn.className = "stp-top";
@@ -35,39 +45,59 @@ const label = () => {
 btn.addEventListener("pointerenter", label);
 btn.addEventListener("focus", label);
 btn.addEventListener("click", () => {
-  scroller().scrollTo({ top: 0, behavior: "smooth" });
+  const s = scroller();
+  s.scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" });
   btn.blur();
+  // so the arrows and page down go on scrolling the page
+  s.focus?.({ preventScroll: true });
+  place();
 });
 
-// while shown, a slow check catches pages that got swapped without any scroll
-let tick = 0;
 const check = () => {
   if (!document.body) return;
   if (!btn.isConnected) document.body.append(btn);
-  label();
-  const on = scroller().scrollTop > 1000;
+  const on = !chat() && scroller().scrollTop > 1000;
+  if (on) label();
   if (btn.classList.contains("on") !== on) btn.classList.toggle("on", on);
-  if (on && !tick) tick = setInterval(check, 1000);
-  else if (!on && tick) tick = clearInterval(tick) ?? 0;
 };
 // scroll fires a lot, look once a frame at most
 let queued = 0;
 const place = () => { queued ||= requestAnimationFrame(() => { queued = 0; check(); }); };
-spaceten.on(window, "scroll", place, { passive: true });
-spaceten.on(window, "resize", place);
-// scrolls inside a custom profile's shadow root never reach the window, listen there too
-const roots = new Set();
 const opts = { capture: true, passive: true };
-spaceten.each(".st-layout-boundary", el => {
+// capture: a scroll inside #rf doesn't bubble up here
+spaceten.on(window, "scroll", place, opts);
+spaceten.on(window, "resize", place);
+// scrolls inside a profile's shadow root never reach the window, listen there too
+const roots = new Set();
+let off = false;
+const hook = (el, n = 0) => {
+  if (off || !el.isConnected) return;
   for (const r of roots) if (!r.host.isConnected) { r.removeEventListener("scroll", place, opts); roots.delete(r); }
   const r = el.shadowRoot;
-  if (!r || roots.has(r)) return;
+  // the box can be there a moment before what's inside it
+  if (!r) return void (n < 10 && setTimeout(hook, 100, el, n + 1));
+  if (roots.has(r)) return;
   r.addEventListener("scroll", place, opts);
   roots.add(r);
+};
+// new parts of a reforged page mean a new page, and it can come without any scroll
+spaceten.each(".st-layout-boundary, .rf-view > *", el => {
+  if (el.matches(".st-layout-boundary, .rf-stage")) hook(el);
+  place();
 });
+// off to another page: it hides at once, and the next scroll brings it back if there's a reason to
+const at = () => location.pathname + location.search;
+let was = at();
+const moved = () => {
+  if (was === at()) return;
+  was = at();
+  btn.classList.remove("on");
+};
+spaceten.on(window, "popstate", moved);
+if (window.navigation) spaceten.on(navigation, "currententrychange", moved);
 check();
 spaceten.undo(() => {
-  clearInterval(tick);
+  off = true;
   cancelAnimationFrame(queued);
   for (const r of roots) r.removeEventListener("scroll", place, opts);
   roots.clear();

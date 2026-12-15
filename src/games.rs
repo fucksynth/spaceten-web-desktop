@@ -1,9 +1,9 @@
-//! what game is running right now. we look at process names every few seconds and match them to a list, like discord does
+//! what game is running right now. we look at process names every second and match them to a list, like discord does
 //! nothing leaves the computer except the game's name, and only if you turned it on
 
 use crate::{tell, Msg};
 use std::collections::BTreeMap;
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 use windows::Win32::Foundation::CloseHandle;
 use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
@@ -12,7 +12,8 @@ use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Pr
 const LOOK: Duration = Duration::from_secs(1);
 
 /// exe name in lowercase -> what people call the game
-/// only names that belong to one game. generic engine names like client-win64-shipping.exe would show the wrong game
+/// only names that belong to one game. generic engine names like client-win64-shipping.exe would show the wrong game,
+/// and so would hl.exe (counter-strike 1.6 runs on it too) and hl2.exe (portal, counter-strike: source and lots of mods)
 const KNOWN: &[(&str, &str)] = &[
     ("cs2.exe", "Counter-Strike 2"),
     ("csgo.exe", "Counter-Strike: Global Offensive"),
@@ -114,15 +115,15 @@ const KNOWN: &[(&str, &str)] = &[
     ("project8.exe", "Deadlock"),
     ("tarkov.exe", "Escape from Tarkov"),
     ("escapefromtarkov.exe", "Escape from Tarkov"),
-    ("hl2.exe", "Half-Life 2"),
+    ("cstrike_win64.exe", "Counter-Strike: Source"),
     ("hlvr.exe", "Half-Life: Alyx"),
     ("portal2.exe", "Portal 2"),
     ("left4dead2.exe", "Left 4 Dead 2"),
     ("tf_win64.exe", "Team Fortress 2"),
-    ("hl.exe", "Half-Life"),
     ("gmod.exe", "Garry's Mod"),
     ("subnautica.exe", "Subnautica"),
     ("thelongdark.exe", "The Long Dark"),
+    ("tld.exe", "The Long Dark"),
     ("dyinglightgame.exe", "Dying Light"),
     ("dyinglightgame_x64_rwdi.exe", "Dying Light 2"),
     ("re4.exe", "Resident Evil 4"),
@@ -189,18 +190,20 @@ pub enum Cmd {
 }
 
 /// "file.exe = name", one per line. a line without "=" means the file name is the game's name
+/// a whole path is fine too, that's what "copy as path" gives you, quotes and all
 pub fn own(text: &str) -> BTreeMap<String, String> {
     text.lines()
         .filter_map(|l| {
             let (exe, name) = l.split_once('=').unwrap_or((l, ""));
-            let exe = exe.trim().to_lowercase();
-            if exe.is_empty() || exe.len() > 100 {
+            let file = exe.trim().trim_matches('"').rsplit(['\\', '/']).next().unwrap_or("").trim();
+            // the last four bytes are plain ascii here, so the cut can't land inside a letter
+            let stem = if file.to_ascii_lowercase().ends_with(".exe") { &file[..file.len() - 4] } else { file };
+            if stem.is_empty() || file.len() > 100 {
                 return None;
             }
-            let exe = if exe.ends_with(".exe") { exe } else { exe + ".exe" };
             let name = name.trim();
-            let name = if name.is_empty() { exe.trim_end_matches(".exe").to_string() } else { name.chars().take(80).collect() };
-            Some((exe, name))
+            let name = if name.is_empty() { stem } else { name };
+            Some((stem.to_lowercase() + ".exe", name.chars().take(80).collect::<String>()))
         })
         .take(100)
         .collect()
@@ -215,44 +218,47 @@ pub fn pick<'a>(running: impl IntoIterator<Item = &'a str>, own: &BTreeMap<Strin
             return Some(n.clone());
         }
         if found.is_none() {
-            found = KNOWN.iter().find(|(e, _)| e.eq_ignore_ascii_case(&p)).map(|(_, n)| n.to_string());
+            found = KNOWN.iter().find(|(e, _)| *e == p).map(|(_, n)| n.to_string());
         }
     }
     found
 }
 
-/// names of all processes right now
-fn running() -> Vec<String> {
+/// names of all processes right now. none if windows didn't say, which isn't the same as "nothing runs"
+fn running() -> Option<Vec<String>> {
     let mut out = vec![];
     unsafe {
-        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
         let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
-        if Process32FirstW(snap, &mut e).is_ok() {
-            loop {
-                let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
-                out.push(String::from_utf16_lossy(&e.szExeFile[..n]));
-                if Process32NextW(snap, &mut e).is_err() {
-                    break;
-                }
-            }
+        let mut more = Process32FirstW(snap, &mut e).is_ok();
+        while more {
+            let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+            out.push(String::from_utf16_lossy(&e.szExeFile[..n]));
+            more = Process32NextW(snap, &mut e).is_ok();
         }
         let _ = CloseHandle(snap);
     }
-    out
+    (!out.is_empty()).then_some(out)
 }
 
 fn run(rx: Receiver<Cmd>) {
     let (mut on, mut mine) = (false, BTreeMap::new());
     let mut last: Option<String> = None;
     loop {
-        match rx.recv_timeout(LOOK) {
-            Ok(Cmd::Use(o, text)) => {
-                (on, mine) = (o, own(&text));
-            }
-            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
-            Err(_) => {}
+        // turned off means nothing to look at, so sleep until the settings change
+        let cmd = if on { rx.recv_timeout(LOOK) } else { rx.recv().map_err(|_| RecvTimeoutError::Disconnected) };
+        match cmd {
+            Ok(Cmd::Use(o, text)) => (on, mine) = (o, own(&text)),
+            Err(RecvTimeoutError::Disconnected) => return,
+            Err(RecvTimeoutError::Timeout) => {}
         }
-        let now = if on { pick(running().iter().map(String::as_str), &mine) } else { None };
+        let now = if on {
+            // one failed look doesn't mean the game closed, or the status would blink
+            let Some(all) = running() else { continue };
+            pick(all.iter().map(String::as_str), &mine)
+        } else {
+            None
+        };
         if now != last {
             last = now.clone();
             tell(Msg::Game(now));
@@ -278,5 +284,19 @@ mod tests {
         let mine = own("mygame.exe = моя игра\n  other  \n\n");
         assert_eq!(mine.get("other.exe").map(String::as_str), Some("other"));
         assert_eq!(pick(["cs2.exe", "MyGame.exe"], &mine).as_deref(), Some("моя игра"));
+    }
+
+    #[test]
+    fn own_lines() {
+        let mine = own("\"C:\\Games\\My Game\\MyGame.EXE\"\nD:/x/Two.exe = вторая\n.exe = nope\n= nope\n");
+        assert_eq!(mine.len(), 2);
+        assert_eq!(mine.get("mygame.exe").map(String::as_str), Some("MyGame"));
+        assert_eq!(mine.get("two.exe").map(String::as_str), Some("вторая"));
+    }
+
+    /// pick compares lowercase names as they are
+    #[test]
+    fn known_is_lowercase() {
+        assert!(KNOWN.iter().all(|(e, _)| e.ends_with(".exe") && *e == e.to_lowercase()));
     }
 }

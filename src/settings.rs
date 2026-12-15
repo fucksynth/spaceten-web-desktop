@@ -1,8 +1,15 @@
 //! settings. you flip them in the app or from the tray menu
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::{ErrorKind, Write};
+use std::path::Path;
+use std::sync::Mutex;
+use std::time::Duration;
+
+/// what's in the file right now, so a save with nothing new skips the disk
+static LAST: Mutex<String> = Mutex::new(String::new());
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
@@ -145,19 +152,65 @@ impl Settings {
         }
     }
 
+    /// antivirus can hold the file for a moment right when we start, that's no reason to forget everything
+    fn read(p: &Path) -> std::io::Result<String> {
+        let mut tries = 0;
+        loop {
+            match std::fs::read(p) {
+                // some editors put a bom in front, the parser doesn't like it
+                Ok(b) => return Ok(String::from_utf8_lossy(&b).trim_start_matches('\u{feff}').to_string()),
+                Err(e) if e.kind() == ErrorKind::NotFound || tries == 3 => return Err(e),
+                Err(_) => tries += 1,
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// one field of the wrong type shouldn't cost you the accounts and themes, so take every field that's fine on its own
+    fn salvage(text: &str) -> Option<Self> {
+        let Value::Object(mut all) = serde_json::from_str(text).ok()? else { return None };
+        all.retain(|k, v| serde_json::from_value::<Settings>(json!({ (k.as_str()): v })).is_ok());
+        serde_json::from_value(Value::Object(all)).ok()
+    }
+
     pub fn load() -> Self {
         let p = crate::dir().join("settings.json");
-        let file = std::fs::read_to_string(&p).ok();
-        let first = file.is_none();
-        let mut s: Settings = match file.as_deref().map(serde_json::from_str::<Settings>) {
-            Some(Ok(s)) => s,
-            Some(Err(e)) => {
-                // broken file: keep a copy so the next save doesn't wipe what you had
-                let _ = std::fs::copy(&p, p.with_extension("bad.json"));
+        // the last file that opened fine. after a power cut the real one can come back full of zeros
+        let old = p.with_extension("old.json");
+        let spare = || {
+            let mut s = Self::salvage(&Self::read(&old).ok()?)?;
+            // it's from an earlier start, and a folder that was trash back then can be a live account by now
+            s.trash.clear();
+            Some(s)
+        };
+        let file = Self::read(&p);
+        let first = matches!(&file, Err(e) if e.kind() == ErrorKind::NotFound);
+        let mut s = match file {
+            Ok(text) => match serde_json::from_str::<Settings>(&text) {
+                Ok(s) => {
+                    // flushing to the disk is slow, the window doesn't have to wait for it
+                    std::thread::spawn(move || {
+                        if std::fs::read(&old).ok().as_deref() != Some(text.as_bytes()) {
+                            let _ = std::fs::File::create(&old).and_then(|mut f| {
+                                f.write_all(text.as_bytes())?;
+                                f.sync_all()
+                            });
+                        }
+                    });
+                    s
+                }
+                Err(e) => {
+                    // broken file: keep a copy so the next save doesn't wipe what you had
+                    let _ = std::fs::copy(&p, p.with_extension("bad.json"));
+                    crate::win::log(&format!("settings: {e}"));
+                    Self::salvage(&text).or_else(spare).unwrap_or_default()
+                }
+            },
+            Err(_) if first => Settings::default(),
+            Err(e) => {
                 crate::win::log(&format!("settings: {e}"));
-                Settings::default()
+                spare().unwrap_or_default()
             }
-            None => Settings::default(),
         };
         s.first = first;
         s.fix();
@@ -263,6 +316,11 @@ impl Settings {
             Ok(s) => s,
             Err(e) => return crate::win::log(&format!("settings: {e}")),
         };
+        let mut saved = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        // plenty of calls come with nothing new: hiding the window, a plugin that's still downloading
+        if *saved == s && p.exists() {
+            return;
+        }
         let _ = std::fs::create_dir_all(crate::dir());
         if let Err(e) = std::fs::write(&tmp, &s) {
             return crate::win::log(&format!("settings: {e}"));
@@ -271,18 +329,21 @@ impl Settings {
         let mut last = None;
         for i in 0..4 {
             match std::fs::rename(&tmp, &p) {
-                Ok(()) => return,
+                Ok(()) => return *saved = s,
                 Err(e) => last = Some(e),
             }
             if i < 3 {
-                std::thread::sleep(std::time::Duration::from_millis(50));
+                std::thread::sleep(Duration::from_millis(50));
             }
         }
         // still stuck, write it in place. not atomic, but better than losing the change
         let _ = std::fs::remove_file(&tmp);
         if let Err(e) = std::fs::write(&p, &s) {
-            crate::win::log(&format!("settings not saved: {} / {e}", last.map(|e| e.to_string()).unwrap_or_default()));
+            // no idea what's in there now, so the next save has to write
+            saved.clear();
+            return crate::win::log(&format!("settings not saved: {} / {e}", last.map(|e| e.to_string()).unwrap_or_default()));
         }
+        *saved = s;
     }
 }
 
@@ -329,6 +390,16 @@ mod tests {
         assert!(s.zoom == 1.0 && s.volume == 1.0 && s.sounds == 0.0 && s.from == 23 * 60 && s.to == 1439);
         assert!(s.until == 0 && s.quiet == "off" && s.lang.is_empty() && s.trash == ["a3"] && s.place.is_none());
         assert!(s.names.len() == 1 && s.names.contains_key("a0"));
+    }
+
+    /// one bad field goes back to the default, everything else stays
+    #[test]
+    fn salvage() {
+        let text = r#"{"theme":"oled","volume":null,"from":-5,"accounts":["a0","a3"],"current":"a3","what":1}"#;
+        assert!(serde_json::from_str::<Settings>(text).is_err());
+        let s = Settings::salvage(text).unwrap();
+        assert!(s.theme == "oled" && s.volume == 1.0 && s.from == 23 * 60 && s.accounts == ["a0", "a3"] && s.current == "a3");
+        assert!(Settings::salvage("\0\0\0").is_none() && Settings::salvage("[]").is_none());
     }
 
     /// hotkeys end up in a script, so only plain names and combos get through

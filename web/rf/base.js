@@ -20,8 +20,14 @@
     const d = await r.json().catch(() => null);
     const m = typeof d?.detail === "string" ? d.detail : Array.isArray(d?.detail) ? d.detail.map(x => x?.msg).filter(Boolean).join(", ") : "";
     if (r.status === 429) return T("слишком часто, подожди немного", "too fast, wait a bit");
-    if (r.status === 401) return T("сначала войди", "log in first");
+    // a wrong password is a 401 too, and then the site's own words say more
+    if (r.status === 401 && (!m || /sign in/i.test(m))) { who = null; return T("сначала войди", "log in first"); }
     return m || T("сайт ответил ", "the site said ") + r.status;
+  };
+  // no internet, no answer, or a page from some proxy instead of one: say it like a person would
+  const ask = async (path, o) => {
+    try { return await fetch(API + path, { credentials: "same-origin", ...o }); }
+    catch (e) { throw new Fail(e.name === "TimeoutError" ? T("сайт долго не отвечает", "the site takes too long to answer") : T("не получилось достучаться до сайта", "couldn't reach the site"), 0); }
   };
   // a page you just saw opens at once when you go back to it. anything you change throws the memory away
   R.get = (path, age = 15000) => {
@@ -33,32 +39,92 @@
   const real = (path, age) => {
     const was = kept.get(path);
     if (was && Date.now() - was.at < age) return was.p;
-    const p = fetch(API + path, { credentials: "same-origin" }).then(async r => {
+    const p = ask(path, { signal: AbortSignal.timeout(30000) }).then(async r => {
       if (!r.ok) throw new Fail(await words(r), r.status);
-      return r.json();
+      return r.json().catch(() => { throw new Fail(T("сайт ответил что-то непонятное", "the site answered something odd"), r.status); });
     });
-    if (kept.size > 80) kept.clear();
+    // the oldest one makes room
+    kept.delete(path);
+    if (kept.size > 80) kept.delete(kept.keys().next().value);
     kept.set(path, { at: Date.now(), p });
     p.catch(() => { if (kept.get(path)?.p === p) kept.delete(path); });
     return p;
   };
   R.call = async (method, path, body) => {
-    const r = await fetch(API + path, {
-      method, credentials: "same-origin",
-      headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), "X-SpaceTen-Request": "1" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    kept.clear();
+    let r;
+    try {
+      r = await ask(path, {
+        method,
+        headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), "X-SpaceTen-Request": "1" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } finally {
+      // a lost answer doesn't mean it didn't happen. what you've read only changes the notifications, the rest stays remembered
+      if (path === "/notifications/ack") { for (const k of kept.keys()) if (k.startsWith("/notifications")) kept.delete(k); } else kept.clear();
+    }
     if (!r.ok) throw new Fail(await words(r), r.status);
     return r.status === 204 ? null : r.json().catch(() => null);
   };
-  let who = null;
+  let who = null, turn = 0;
   R.me = async () => {
-    try { who ??= (await R.get("/auth/me", 60000)) ?? null; } catch (e) { if (e.status !== 401) throw e; who = null; }
-    return who;
+    if (who) return who;
+    const mine = turn;
+    try {
+      const me = (await R.get("/auth/me", 60000)) ?? null;
+      // you could have switched accounts while we asked
+      if (mine === turn) who = me;
+      return me;
+    } catch (e) { if (e.status !== 401) throw e; return null; }
   };
-  R.forget = () => { who = null; kept.clear(); };
+  R.forget = () => { who = null; turn++; kept.clear(); };
 
+  // ---- motion. short, and only on the thing that changed. whoever asked windows for less of it gets none
+  const calm = matchMedia("(prefers-reduced-motion: reduce)"), EASE = "cubic-bezier(.2,.8,.2,1)";
+  const move = R.move = (n, frames, ms = 180, more = {}) => calm.matches || !n?.animate ? null : n.animate(frames, { duration: ms, easing: EASE, ...more });
+  // folded: no height of its own, no padding or border that would still stick out
+  const FLAT = { height: 0, opacity: 0, paddingBlock: 0, marginBlock: 0, borderBlockWidth: 0, minHeight: 0, overflow: "clip" };
+  const tall = n => ({ height: getComputedStyle(n).height, opacity: 1, overflow: "clip" });
+  // the gap next to it opens and closes along, or the rest would hop by it at the end
+  const gap = (n, open) => {
+    const next = n.nextElementSibling, k = next ?? n.previousElementSibling, g = n.parentElement && parseFloat(getComputedStyle(n.parentElement).rowGap);
+    if (!k || !g) return;
+    const side = next ? "marginTop" : "marginBottom", m = parseFloat(getComputedStyle(k)[side]) || 0, f = [{ [side]: m - g + "px" }, { [side]: m + "px" }];
+    move(k, open ? f : f.reverse(), 200);
+  };
+  // something opens up under your mouse, or folds away and is gone: the rest slides, nothing jumps
+  const unfold = list => {
+    if (calm.matches || !list.length) return;
+    // all the sizes first, then all the motion
+    const to = list.map(tall);
+    gap(list.at(-1), true);
+    list.forEach((n, i) => move(n, [FLAT, to[i]], 200));
+  };
+  R.grow = n => { unfold([n]); return n; };
+  R.gone = async n => {
+    // the last one of a list takes the list with it, then the list says it's empty
+    const home = n.parentElement, off = () => { n.remove(); if (home && !home.childElementCount) lists.get(home.nextElementSibling)?.empty?.(); };
+    if (calm.matches || !n.isConnected) return off();
+    n.style.pointerEvents = "none";
+    const beside = k => k && Math.abs(k.offsetTop - n.offsetTop) < 2 && k.offsetLeft !== n.offsetLeft, over = a => a?.finished.catch(() => {});
+    // a table row has no height of its own to fold
+    if (getComputedStyle(n).display.startsWith("table")) await over(move(n, [{ opacity: 1 }, { opacity: 0 }], 140, { fill: "forwards" }));
+    // one of several in a row: it fades, and the others glide over to fill the hole
+    else if (beside(n.nextElementSibling) || beside(n.previousElementSibling)) {
+      await over(move(n, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.96)" }], 130, { fill: "forwards" }));
+      const kin = [...n.parentElement?.children || []].filter(k => k !== n), was = kin.map(k => k.getBoundingClientRect());
+      n.remove();
+      const is = kin.map(k => k.getBoundingClientRect());
+      kin.forEach((k, i) => {
+        const x = was[i].left - is[i].left, y = was[i].top - is[i].top;
+        if (x || y) move(k, [{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }], 220);
+      });
+    } else {
+      const from = tall(n);
+      gap(n, false);
+      await over(move(n, [from, FLAT], 200, { fill: "forwards" }));
+    }
+    off();
+  };
   // ---- building
   const el = R.el = (tag, props = {}, ...kids) => {
     const { data, style, ...rest } = props, e = Object.assign(document.createElement(tag), rest);
@@ -84,45 +150,65 @@
     s.append(p);
     return s;
   };
+  // was the keyboard the last thing you touched
+  let keyed = false;
+  addEventListener("keydown", () => { keyed = true; }, true);
+  addEventListener("pointerdown", () => { keyed = false; }, true);
+  // off while it works. the browser takes the focus away from a switched off button, so whoever walks by keyboard gets it back
+  const held = async (b, f) => {
+    const back = keyed && b.getRootNode().activeElement === b;
+    b.disabled = true;
+    try { return await f(); } finally {
+      b.disabled = false;
+      const now = document.activeElement;
+      if (back && b.isConnected && (!now || now === document.body || now === root)) b.focus({ preventScroll: true });
+    }
+  };
   // a button does its thing once: it's off until the thing is done, and a failure says why
   const btn = R.btn = (what, f, cls = "", title = "") => {
     const b = el("button", { type: "button", className: "rf-btn " + cls, title, ariaLabel: title }, what);
     b.onclick = async e => {
       e.stopPropagation();
       if (b.disabled) return;
-      b.disabled = true;
-      try { await f(b, e); } catch (x) { R.toast(x.message, true); } finally { b.disabled = false; }
+      await held(b, () => f(b, e)).catch(x => R.toast(x.message, true));
     };
     return b;
   };
   // for things you can't take back: the first click asks, the second does it
   R.sure = (what, ask, f, cls = "") => {
-    let t = 0;
+    let t = 0, at = 0;
+    const back = () => { t = 0; b.replaceChildren(...[what].flat()); b.classList.remove("bad"); };
     const b = btn(what, async () => {
       if (!t) {
-        t = setTimeout(() => { t = 0; b.replaceChildren(...[what].flat()); b.classList.remove("bad"); }, 3500);
+        t = setTimeout(back, 3500);
+        at = Date.now();
         b.replaceChildren(ask);
         b.classList.add("bad");
         return;
       }
+      // the second half of a double click isn't a yes
+      if (Date.now() - at < 350) return;
       clearTimeout(t);
       t = 0;
-      await f(b);
+      try { await f(b); } catch (e) { back(); throw e; }
     }, cls);
     return b;
   };
   R.link = (path, props, ...kids) => el("a", { href: path, ...(typeof props === "string" ? { className: props } : props) }, ...kids);
   R.pic = id => id && ID.test(id) ? API + "/media/" + id : "";
   R.name = p => p?.display_name || p?.username || T("кто-то", "someone");
-  R.to = p => "/profile/" + encodeURIComponent(p?.username || p?.id || p?.author_id || "");
+  // the id of a post or a comment is its own, the person's is author_id there
+  R.to = p => "/profile/" + encodeURIComponent(p?.username || p?.author_id || p?.id || "");
   R.face = (p, size = 40, cls = "") => {
-    const src = R.pic(p?.avatar_id), s = `--s:${size}px`;
-    const box = el("span", { className: "rf-face " + cls, style: s });
-    if (src) box.append(el("img", { src, alt: "", loading: "lazy", decoding: "async" }));
-    else {
-      box.textContent = ([...R.name(p).trim()][0] || "?").toUpperCase();
-      box.classList.add("no");
-    }
+    const src = R.pic(p?.avatar_id), box = el("span", { className: "rf-face " + cls, style: `--s:${size}px` });
+    const letter = () => { box.prepend(([...R.name(p).trim()][0] || "?").toUpperCase()); box.classList.add("no"); };
+    if (src) {
+      const i = el("img", { alt: "", loading: "lazy", decoding: "async" });
+      // a picture that's gone leaves the letter, not a broken square
+      i.onerror = () => { i.remove(); letter(); };
+      i.src = src;
+      box.append(i);
+    } else letter();
     if (p?.online) box.append(el("i"));
     return box;
   };
@@ -152,22 +238,56 @@
 
   R.toast = (t, bad) => {
     root?.querySelector(".rf-toast")?.remove();
-    const b = div("rf-toast" + (bad ? " bad" : ""), t);
+    const b = el("div", { className: "rf-toast" + (bad ? " bad" : ""), role: bad ? "alert" : "status" }, t);
     root?.append(b);
-    setTimeout(() => b.remove(), bad ? 5000 : 2600);
+    move(b, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], 200);
+    setTimeout(async () => { await move(b, [{ opacity: 1 }, { opacity: 0, transform: "translateY(8px)" }], 160, { fill: "forwards" })?.finished; b.remove(); }, bad ? 5000 : 2600);
   };
   // a little menu under a button. closes on any click outside, esc, or scroll
   let shut = null;
   R.menu = (at, items) => {
-    if (shut) return shut();
-    const box = div("rf-menu", items.filter(Boolean));
+    if (shut) {
+      const same = shut.at === at;
+      shut();
+      if (same) return;
+    }
+    const box = div("rf-menu", items.filter(Boolean)), walk = keyed;
     root.append(box);
-    const r = at.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
-    box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
-    box.style.top = (r.bottom + h + 12 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
-    const out = e => { if (e.type !== "keydown" ? !box.contains(e.target) : e.key === "Escape") { e.type === "keydown" && e.stopPropagation(); shut?.(); } };
-    shut = () => { box.remove(); ["pointerdown", "keydown", "wheel"].forEach(t => removeEventListener(t, out, true)); shut = null; };
-    ["pointerdown", "keydown", "wheel"].forEach(t => addEventListener(t, out, true));
+    const r = at.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, up = r.bottom + h + 12 > innerHeight, left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w));
+    box.style.left = left + "px";
+    box.style.top = (up ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
+    // it comes out of the button you pressed
+    box.style.transformOrigin = Math.max(0, r.left + r.width / 2 - left) + "px " + (up ? "100%" : "0");
+    move(box, [{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], 140);
+    at.ariaExpanded = "true";
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    const out = e => {
+      const way = e.composedPath();
+      if (e.type !== "keydown") {
+        // the button itself closes it with its click, or it'd close here and open right again
+        if (!way.includes(box) && !(e.type === "pointerdown" && way.includes(at))) shut?.();
+        return;
+      }
+      if (e.key === "Escape") { e.stopPropagation(); return shut?.(); }
+      if (!step[e.key] || e.altKey || e.ctrlKey || way[0].matches?.("input,textarea,select")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const all = [...box.querySelectorAll("button:not(:disabled),a[href]")], i = all.indexOf(document.activeElement);
+      all.at(i < 0 ? (step[e.key] > 0 ? 0 : -1) : (i + step[e.key]) % all.length)?.focus();
+    };
+    const when = ["pointerdown", "keydown", "wheel", "resize"];
+    shut = () => {
+      shut = null;
+      when.forEach(t => removeEventListener(t, out, true));
+      at.ariaExpanded = null;
+      if (box.contains(document.activeElement)) at.focus({ preventScroll: true });
+      box.style.pointerEvents = "none";
+      const a = move(box, [{ opacity: 1 }, { opacity: 0, transform: "scale(.97)" }], 90, { fill: "forwards" }), off = () => box.remove();
+      a ? a.finished.then(off, off) : off();
+    };
+    shut.at = at;
+    when.forEach(t => addEventListener(t, out, true));
+    if (walk) box.querySelector("button,a[href]")?.focus({ preventScroll: true });
   };
   R.item = (icon, text, f, cls = "") => btn([R.icon(icon), text], async b => { if (!cls.includes("stay")) shut?.(); await f(b); }, "item " + cls);
   R.shut = () => shut?.();
@@ -177,7 +297,7 @@
   // ---- text from people
   // links get clickable, everything else stays plain text. nothing from the server ever goes in as html here
   R.text = s => {
-    const f = document.createDocumentFragment(), re = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])|(^|[\s(])@([\w.]{2,32})/g;
+    const f = document.createDocumentFragment(), re = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])|(^|[\s(])@([\w.]{1,31}\w)/g;
     let at = 0, m;
     s = String(s ?? "");
     while ((m = re.exec(s))) {
@@ -193,14 +313,17 @@
   R.away = (url, text) => {
     let u = null;
     try { u = new URL(url); } catch {}
-    const own = u?.origin === location.origin && !u.pathname.startsWith("/api/");
-    return el("a", own ? { href: u.pathname + u.search + u.hash } : { href: u ? u.href : "#", target: "_blank", rel: "noopener noreferrer" }, text);
+    // the address comes from people: anything that isn't a plain web or mail one stays text
+    if (!u || !/^(https?|mailto):$/.test(u.protocol)) return el("span", {}, text);
+    const own = u.origin === location.origin && !u.pathname.startsWith("/api/");
+    return el("a", own ? { href: u.pathname + u.search + u.hash } : { href: u.href, target: "_blank", rel: "noopener noreferrer" }, text);
   };
   R.pics = list => {
     const ids = (list || []).filter(x => ID.test(x));
     if (!ids.length) return null;
     return el("div", { className: "rf-pics", data: { n: Math.min(ids.length, 4) } }, ids.map(id => {
-      const i = el("img", { src: R.pic(id), alt: "", loading: "lazy", decoding: "async" });
+      const i = el("img", { src: R.pic(id), alt: "", loading: "lazy", decoding: "async", tabIndex: 0, role: "button", ariaLabel: T("открыть картинку", "open the picture") });
+      i.onkeydown = e => { if (e.key === "Enter" || e.key === " ") i.onclick(e); };
       i.onclick = e => { e.preventDefault(); e.stopPropagation(); st.view(R.pic(id)); };
       return i;
     }));
@@ -209,50 +332,114 @@
   // ---- parts of a page
   // tabs: [label, path, is it this one]. button: what you can make here
   R.head = (title, { sub, tabs, button, back } = {}) => div("rf-head",
-    div("rf-head-top", back && btn(R.icon("back"), () => history.length > 1 ? history.back() : R.go(back), "icon", T("назад", "back")), div("rf-head-name", el("h1", {}, title), sub && el("small", {}, sub)), button),
-    tabs && el("nav", { className: "rf-tabs" }, tabs.filter(Boolean).map(([t, p, on]) => R.link(p, on ? "on" : "", t))));
+    div("rf-head-top", back && btn(R.icon("back"), () => R.back(back), "icon", T("назад", "back")), div("rf-head-name", el("h1", {}, title), sub && el("small", {}, sub)), button),
+    tabs && el("nav", { className: "rf-tabs" }, tabs.filter(Boolean).map(([t, p, on]) => R.link(p, { className: on ? "on" : "", ariaCurrent: on ? "page" : null }, t))));
   R.make = (text, path) => R.link(path, "rf-btn go", R.icon("plus"), text);
+  // parts of a page that are still getting their first things: the page waits a moment for them (sync).
+  // kept by the element, so a page you've left already can't slip its lists into the one you're on
+  const lists = new WeakMap();
+  const note = (n, o) => { n.dataset.rfWait = ""; lists.set(n, o); };
+  const within = nodes => nodes.flatMap(n => [n, ...n.querySelectorAll("[data-rf-wait]")]).map(n => lists.get(n)).filter(Boolean);
   // a list that keeps going while you scroll. load(page) gives items, a short page means that's all of them
   R.feed = (load, draw, { size = 20, none, cls = "rf-list" } = {}) => {
-    const box = div(cls), foot = div("rf-foot");
-    let page = 0, busy = false, done = false;
-    const seen = new Set();
-    const more = async () => {
-      if (busy || done) return;
-      busy = true;
-      foot.replaceChildren(R.wait());
+    const box = div(cls), foot = div("rf-foot"), seen = new Set();
+    let page = 0, running = null, done = false, newest = 0;
+    const take = list => {
+      const got = list.filter(x => !seen.has(x.id) && seen.add(x.id));
+      newest = Math.max(newest, ...got.map(x => Date.parse(x.created_at) || 0));
+      return got.map(draw).filter(Boolean);
+    };
+    const next = async () => {
+      // a quick answer never shows the dots
+      const idle = setTimeout(() => foot.replaceChildren(R.wait()), page ? 120 : 450);
       try {
-        const got = await load(++page), list = Array.isArray(got) ? got : got.items;
-        const fresh = list.filter(x => !seen.has(x.id) && seen.add(x.id));
-        box.append(...fresh.map(draw).filter(Boolean));
+        const got = await load(page + 1), list = Array.isArray(got) ? got : got.items;
+        page++;
+        clearTimeout(idle);
+        box.append(...rise(take(list)));
         done = Array.isArray(got) ? list.length < size : !got.more;
         foot.replaceChildren();
-        if (done && !seen.size) foot.append(none || R.empty(T("тут пока пусто", "nothing here yet")));
-        busy = false;
-        // a tall window with a short first page: keep going till there's something to scroll
-        if (!done && foot.isConnected && foot.getBoundingClientRect().top < innerHeight + 600) more();
+        if (done) o.disconnect();
+        if (!seen.size) empty();
+        return true;
       } catch (e) {
-        page--;
-        busy = false;
+        clearTimeout(idle);
         foot.replaceChildren(div("rf-empty", el("b", { textContent: e.message }), btn(T("ещё раз", "try again"), more)));
+        return false;
       }
     };
+    const empty = () => { if (done && !box.childElementCount) foot.replaceChildren(none || R.empty(T("тут пока пусто", "nothing here yet"))); };
+    // the observer only speaks when the end comes near, not while it stays there. so keep going till it's far again
+    const near = () => foot.isConnected && foot.getBoundingClientRect().top < innerHeight + 800;
+    const all = async () => { let ok; do ok = await next(); while (ok && !done && near()); return ok; };
+    const more = () => done ? Promise.resolve(false) : running ??= all().finally(() => { running = null; });
     // something new came in: it goes on top, what you're reading stays where it is
-    if (load.fresh) alive = async () => {
-      const list = (await load.fresh()).filter(x => !seen.has(x.id) && seen.add(x.id));
-      if (box.isConnected && !busy) box.prepend(...list.map(draw).filter(Boolean));
-    };
-    const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) more(); }, { rootMargin: "800px 0px" });
+    const fresh = load.fresh && (async () => {
+      const got = await load.fresh();
+      if (!box.isConnected || running || !page) return;
+      // an older one that moved up because something got deleted isn't news
+      const news = take(got.filter(x => !(Date.parse(x.created_at) <= newest)));
+      if (!news.length) return;
+      if (done) foot.replaceChildren();
+      box.prepend(...news);
+      unfold(news);
+    });
+    // the page scrolls inside #rf: without it as the root the 800px don't count, and the next ones only start at the very end
+    const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) more(); }, { root, rootMargin: "800px 0px" });
     o.observe(foot);
-    return [box, foot];
+    // it starts right away, and the page waits a moment for it, so you see the list and not an empty place for one
+    const parts = [box, foot];
+    note(foot, { ready: parts.ready = more(), more, fresh, empty, get done() { return done; } });
+    return parts;
+  };
+  // each one comes in a little after the one above
+  const rise = list => {
+    if (!calm.matches) list.slice(0, 12).forEach((n, i) => { n.style.setProperty("--i", i); n.classList.add("rf-rise"); n.addEventListener("animationend", e => { if (e.target === n) rest(n); }); });
+    return list;
+  };
+  // as if it never moved: what was on screen already has no reason to come in again
+  const rest = n => {
+    if (!n.classList.contains("rf-rise")) return;
+    n.classList.remove("rf-rise");
+    n.style.removeProperty("--i");
+    if (!n.getAttribute("style")) n.removeAttribute("style");
+  };
+  const risen = n => [...n.querySelectorAll(".rf-rise"), ...(n.matches(".rf-rise") ? [n] : [])];
+  // new contents for a place that already has some: the old ones stay until the new ones are here
+  R.swap = (hold, parts) => {
+    const turn = hold.turn = {};
+    const ready = (async () => {
+      await Promise.race([parts.ready, new Promise(r => setTimeout(r, 400))]);
+      if (hold.turn !== turn) return;
+      const next = [parts].flat(4).filter(Boolean), was = [...hold.children].flatMap(n => [...n.children]);
+      was.forEach(rest);
+      // whoever was found before and is found again doesn't come in again, only the new ones do
+      if (was.length) for (const n of next.flatMap(risen)) {
+        const c = n.cloneNode(true);
+        rest(c);
+        if (was.some(o => o.isEqualNode(c))) rest(n);
+      }
+      hold.replaceChildren(...next);
+    })();
+    note(hold, { ready });
+    return ready;
   };
   R.field = (label, input, about) => el("label", { className: "rf-field" }, el("span", { textContent: label }), input, about && el("small", { textContent: about }));
   R.input = (value = "", props = {}) => el("input", { className: "rf-in", type: "text", spellcheck: true, value: value ?? "", ...props });
   R.area = (value = "", props = {}) => {
     const t = el("textarea", { className: "rf-in", spellcheck: true, value: value ?? "", ...props });
-    const grow = () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 620) + "px"; };
+    // it's as tall as what's in it. while we measure, the page gets shorter for a moment and could lose its place
+    const grow = () => {
+      if (!t.clientWidth) return;
+      const s = view && scroller(), y = s?.scrollTop;
+      t.style.height = "auto";
+      t.style.height = Math.min(t.scrollHeight + 2, 620) + "px";
+      if (s && s.scrollTop !== y) s.scrollTop = y;
+    };
     t.addEventListener("input", grow);
-    queueMicrotask(() => requestAnimationFrame(grow));
+    // it may show up later, sit in a closed <details>, or get narrower with the window
+    let wide = 0;
+    new ResizeObserver(() => { if (t.clientWidth !== wide) { wide = t.clientWidth; grow(); } }).observe(t);
     return t;
   };
   R.select = (value, options, f) => {
@@ -262,22 +449,29 @@
   };
   R.check = (on, f) => {
     const c = el("input", { type: "checkbox", className: "rf-check", checked: !!on });
-    if (f) c.onchange = async () => { try { await f(c.checked); } catch (e) { c.checked = !c.checked; R.toast(e.message, true); } };
+    if (f) c.onchange = () => held(c, () => f(c.checked)).catch(e => { c.checked = !c.checked; R.toast(e.message, true); });
     return c;
   };
   // the site's picture with letters. only a person reads it, we just show it and pass on what you typed
   R.captcha = () => {
     const img = el("img", { alt: T("капча", "captcha") }), input = R.input("", { placeholder: T("буквы с картинки", "letters from the picture"), autocomplete: "off", spellcheck: false });
-    let id = null;
+    let id = null, turn = 0;
     const renew = async () => {
+      const mine = ++turn;
       input.value = "";
-      const c = await fetch(API + "/auth/captcha", { credentials: "same-origin" }).then(r => r.json());
-      id = c.id;
-      const src = String(c.image ?? c.svg ?? c.url ?? "");
-      img.src = /^(data:image\/|\/api\/)/.test(src) ? src : src.startsWith("<svg") ? "data:image/svg+xml," + encodeURIComponent(src) : "data:image/png;base64," + src;
+      id = null;
+      try {
+        const r = await ask("/auth/captcha");
+        if (!r.ok) throw new Fail(await words(r), r.status);
+        const c = await r.json();
+        if (mine !== turn) return;
+        id = c.id;
+        const src = String(c.image ?? c.svg ?? c.url ?? "");
+        img.src = /^(data:image\/|\/api\/)/.test(src) ? src : src.startsWith("<svg") ? "data:image/svg+xml," + encodeURIComponent(src) : "data:image/png;base64," + src;
+      } catch (e) { if (mine === turn) R.toast(T("капча не загрузилась: ", "the captcha didn't load: ") + e.message, true); }
     };
-    renew().catch(() => {});
-    return { node: div("rf-captcha", img, btn("↻", renew, "icon", T("другая картинка", "another one")), input), renew, get value() { return { captcha_id: id, captcha: input.value.trim() }; }, ok: () => !!input.value.trim(), focus: () => input.focus() };
+    renew();
+    return { node: div("rf-captcha", img, btn("↻", renew, "icon", T("другая картинка", "another one")), input), renew, get value() { return { captcha_id: id, captcha: input.value.trim() }; }, ok: () => !!id && !!input.value.trim(), focus: () => input.focus() };
   };
   // up to `max` pictures: button, paste, drop. they go up only when you send
   R.attach = (box, text, max = 4) => {
@@ -292,7 +486,8 @@
       show();
     };
     pick.onchange = () => { add([...pick.files]); pick.value = ""; };
-    text?.addEventListener("paste", e => { const g = [...e.clipboardData?.files || []]; if (g.length) { e.preventDefault(); add(g); } });
+    // office copies text together with a picture of it, and it's the text you want
+    text?.addEventListener("paste", e => { const g = [...e.clipboardData?.files || []]; if (g.length && !e.clipboardData.getData("text/plain")) { e.preventDefault(); add(g); } });
     box?.addEventListener("dragover", e => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
     box?.addEventListener("drop", e => { const g = [...e.dataTransfer?.files || []]; if (g.length) { e.preventDefault(); add(g); } });
     return {
@@ -304,8 +499,13 @@
 
   // ---- the router
   const routes = [];
-  let alive = null;
-  R.fresh = () => { kept.clear(); return root?.isConnected && root.scrollTop < 300 ? alive?.()?.catch?.(() => {}) : null; };
+  // new posts, if you're near the top to see them come in
+  R.fresh = () => {
+    if (!root?.isConnected || root.scrollTop >= 300) return null;
+    const some = within([view]).filter(l => l.fresh);
+    if (some.length) kept.clear();
+    return Promise.all(some.map(l => l.fresh())).catch(() => {});
+  };
   R.route = (re, f, o = {}) => routes.push({ re, f, ...o });
   // the chat is ours too, but it lives in chat.js and draws itself
   const CHAT = /^\/messenger(\/[\w-]{8,64})?\/?$/;
@@ -318,20 +518,25 @@
   };
   // is this address ours? site.js asks, so it doesn't hold a picture of the old page over it
   R.takes = path => R.on() && (CHAT.test(path) && localStorage.getItem("spaceten-chat-site") !== "1" || !!find(path));
-  R.go = path => {
+  // instead: the page you're on isn't worth coming back to (a form you've sent, a thing you've deleted)
+  R.go = (path, instead) => {
     const u = new URL(path, location.origin);
     if (u.origin !== location.origin) return;
     const p = u.pathname + u.search + u.hash;
-    if (p === location.pathname + location.search + location.hash) return R.again();
+    if (p === location.pathname + location.search + location.hash) return jump(true) ? undefined : R.again();
     if (!R.takes(u.pathname)) return window.__go(p);
-    history.pushState(null, "", p);
+    history[instead === true ? "replaceState" : "pushState"](null, "", p);
+    if (instead === true) scrolls.delete(here());
     moved();
   };
+  // the first page the app opened has nothing of the site behind it, only the app's own waiting screen
+  R.back = (or = "/home") => (window.navigation ? navigation.canGoBack : history.length > 1) ? history.back() : R.go(or);
   // the same page as the site makes it, until you leave it
   R.original = () => { plain = location.pathname; sync(); wake(); };
   R.reforged = () => { plain = ""; sync(); };
 
-  let root = null, view = null, now = 0, at = null, scrolls = new Map(), key = "";
+  // shown: the address we're at or on the way to. mounted: the one that's on screen. said: was it english
+  let root = null, view = null, now = 0, at = null, shown = "", mounted = "", scrolls = new Map(), key = "", dirty = false, said = false, left = "";
   const here = () => window.navigation?.currentEntry?.key ?? location.href;
   // the site's own router only hears about a move when the page is the site's. ours don't concern it, so it doesn't load them twice
   const wake = R.wake = () => dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
@@ -364,31 +569,65 @@
 
   function build() {
     view = el("div", { className: "rf-view" });
-    root = R.root = el("div", { id: "rf" }, view);
+    // it can take the focus, so the arrows and page down scroll right after a new page came in
+    root = R.root = el("div", { id: "rf", tabIndex: -1, style: "outline:0" }, view);
+    root.addEventListener("input", () => { dirty = true; });
+    // a file that missed its box would open instead of the page
+    for (const t of ["dragover", "drop"]) root.addEventListener(t, e => { if (!e.defaultPrevented && e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "none"; } });
     root.addEventListener("scroll", () => { if (key) scrolls.set(key, root.scrollTop); }, { passive: true });
     root.addEventListener("click", e => {
-      const a = e.target.closest?.("a[href]") ?? e.composedPath().find(n => n instanceof HTMLAnchorElement);
+      const a = e.target.closest?.("a[href]") ?? e.composedPath().find(n => n instanceof HTMLAnchorElement && n.hasAttribute("href"));
       if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target === "_blank" || a.hasAttribute("download")) return;
       const u = new URL(a.href, location.href);
-      if (u.origin !== location.origin || u.pathname.startsWith("/api/")) return;
+      if (u.origin !== location.origin || /^\/(api|public|assets)\//.test(u.pathname)) return;
       e.preventDefault();
+      // the tab you pressed is the chosen one at once, the list catches up
+      const row = a.closest(".rf-tabs,.rf-chips"), was = row?.querySelector("a.on");
+      if (was && was !== a) {
+        slid = { ...spot(was), row: row.matches(".rf-tabs") ? ".rf-tabs" : ".rf-chips", at: performance.now() };
+        was.classList.remove("on");
+        a.classList.add("on");
+        slide(a, slid);
+      }
       R.go(u.pathname + u.search + u.hash);
     });
+    // pictures don't pop in. one you've seen already is there at once, so it doesn't blink on every page
+    const seen = new Set();
+    root.addEventListener("load", e => {
+      const i = e.target;
+      if (i.tagName !== "IMG" || /^(data|blob):/.test(i.src) || seen.has(i.src)) return;
+      if (seen.size > 2000) seen.clear();
+      seen.add(i.src);
+      move(i, [{ opacity: 0 }, { opacity: 1 }], 160);
+    }, true);
   }
+  // the mark behind the chosen tab travels from where it was. the page often comes faster than it gets there:
+  // then the new page's tab carries on from the same moment
+  let slid = null;
+  const spot = a => ({ x: a.offsetLeft - a.parentElement.offsetLeft, y: a.offsetTop - a.parentElement.offsetTop, w: a.offsetWidth });
+  const slide = (a, from) => {
+    const to = spot(a);
+    if (Math.abs(from.y - to.y) > 4 || !to.w || Math.abs(from.x - to.x) < 2) return;
+    const m = move(a, [{ transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})` }, { transform: "none" }], 220, { pseudoElement: "::before" });
+    if (m && from.at) m.currentTime = performance.now() - from.at;
+  };
   const DAY = { bg: "#f3f3f3", card: "#ffffff", raised: "#ebebeb", line: "#d9d9d9", text: "#151515", muted: "#666666", accent: "#1751d5", link: "#1751d5" };
   R.palette = () => st.palette?.() || DAY;
+  const painted = new WeakMap();
   function paint(root = R.root) {
-    const p = R.palette();
+    const p = R.palette(), sig = Object.keys(DAY).map(k => p[k]).join() + !!p.dark;
+    // it gets asked every second, and nearly always nothing changed
+    if (painted.get(root) === sig) return;
+    painted.set(root, sig);
     for (const k of Object.keys(DAY)) root.style.setProperty("--" + k, p[k]);
-    // text on the accent: whichever of black and white reads better
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(p.accent.slice(i, i + 2), 16));
+    // text on the accent: whichever of black and white reads better. a theme may say #abc too
+    const hex = p.accent.length < 7 ? p.accent.replace(/[\da-f]/gi, "$&$&") : p.accent, [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     root.style.setProperty("--on", r * .299 + g * .587 + b * .114 > 150 ? "#111" : "#fff");
     root.style.colorScheme = p.dark ? "dark" : "light";
   }
   const css = el("style");
   R.css = s => { css.textContent += s; };
 
-  let shown = "";
   function sync(again) {
     const r = find(location.pathname), path = location.pathname + location.search;
     const html = document.documentElement;
@@ -401,51 +640,139 @@
       if (!css.isConnected) document.head.append(css);
       paint(document.body.firstElementChild);
     } else line?.remove();
-    if (!r) { root?.remove(); shown = ""; at = null; key = ""; return; }
+    shut?.();
+    if (!r) {
+      // whatever was still loading has nowhere to come in anymore
+      now++;
+      root?.remove();
+      left = mounted || left;
+      shown = mounted = key = "";
+      at = null;
+      // on its own pages the site changes things without telling us: who you are, what you wrote
+      if (!html.classList.contains("rf-on")) { R.forget(); left = ""; }
+      return;
+    }
     if (!document.body) return;
     if (!root) build();
     if (!css.isConnected) document.head.append(css);
-    if (!root.isConnected) document.body.append(root);
+    if (!root.isConnected) {
+      // back from the chat to the page you left: it's still here while it loads again. any other page starts empty
+      if (left !== path) view.replaceChildren();
+      document.body.append(root);
+    }
     paint();
-    shut?.();
-    if (path === shown && !again) return jump();
-    alive = null;
+    if (path === shown && !again) {
+      // the same page, another place on it: a jump to something, or back from one
+      const k = here(), y = scrolls.get(k);
+      if (mounted !== path || k === key) return;
+      key = k;
+      y == null ? jump(true) : scroller().scrollTo({ top: y, behavior: "instant" });
+      return;
+    }
+    // asked to load again before it ever came: then it's still the first time
+    if (mounted !== path) again = false;
     const same = at === r.f && !again, back = scrolls.get(here());
     shown = path;
-    at = r.f;
+    said = window.__sttr === "en";
+    let titled = false;
     const mine = ++now;
     const q = new URLSearchParams(location.search);
-    const ctx = { alive: () => mine === now && root.isConnected, again: () => mine === now && sync(true), head: t => { document.title = t + " | spaceten"; } };
-    // an instant answer never flashes a spinner
-    const t = setTimeout(() => { if (mine === now && !again) { key = ""; view.replaceChildren(R.wait()); root.scrollTop = 0; } }, same ? 350 : 120);
-    (async () => r.f(r.m, q, ctx))().then(node => node, e => e.status === 404
-      ? R.empty(T("такого тут нет", "there's no such thing here"), T("может, удалили или адрес с ошибкой", "maybe it was deleted, or the address is wrong"))
-      : div("rf-empty", el("b", { textContent: e.message }), div("rf-row", btn(T("ещё раз", "try again"), () => sync(true), "go"), e.status === 401 && R.link("/login", "rf-btn", T("войти", "log in")), btn(T("открыть как на сайте", "open the site's page"), () => R.original())))).then(node => {
+    const ctx = { alive: () => mine === now && root.isConnected, again: () => mine === now && sync(true), head: t => { if (mine === now) { titled = true; document.title = t + " | spaceten"; } } };
+    // the old page stays till the new one is ready. it dims if that takes a while, and only a really slow one gets the dots
+    const before = view.firstElementChild, still = again || left === path && !!before;
+    const t = again ? 0 : setTimeout(() => { if (mine === now) view.classList.add("busy"); }, 160), t2 = again ? 0 : setTimeout(() => { if (mine === now) { key = ""; view.classList.remove("busy"); view.replaceChildren(...(same && view.firstElementChild?.matches(".rf-head") ? [view.firstElementChild] : []), R.wait()); } }, before ? 900 : 250);
+    (async () => r.f(r.m, q, ctx))().then(async node => {
+      const got = [node].flat(4).filter(Boolean);
+      await Promise.race([Promise.all(within(got).map(l => l.ready)), new Promise(r => setTimeout(r, 600))]);
+      return got;
+    }).catch(e => {
+      if (!titled && mine === now) document.title = "spaceten";
+      return [e.status === 404
+        ? R.empty(T("такого тут нет", "there's no such thing here"), T("может, удалили или адрес с ошибкой", "maybe it was deleted, or the address is wrong"))
+        : div("rf-empty", el("b", { textContent: e.message }), div("rf-row", btn(T("ещё раз", "try again"), () => sync(true), "go"), e.status === 401 && R.link("/login", "rf-btn", T("войти", "log in")), btn(T("открыть как на сайте", "open the site's page"), () => R.original())))];
+    }).then(fresh => {
       clearTimeout(t);
+      clearTimeout(t2);
       if (mine !== now) return;
-      key = "";
       // a fresh load is hidden until the page is there (site.js). ours is
       html.removeAttribute("data-spaceten-load");
-      const top = scroller().scrollTop;
-      const fonts = [...document.querySelectorAll("style.rf-fonts")];
-      view.replaceChildren(...[node].flat(4).filter(Boolean));
-      if (!view.querySelector(".rf-stage,.rf-themed")) fonts.forEach(f => f.remove()); else fonts.slice(0, -6).forEach(f => f.remove());
+      const parts = l => l.flatMap(n => n.matches(".rf-cols") ? [...n.children] : [n]), top = scroller().scrollTop, fonts = [...document.querySelectorAll("style.rf-fonts")];
+      const had = parts([...view.children]), on = same && view.querySelector(".rf-tabs a.on"), tab = on && { ...spot(on), row: ".rf-tabs" };
+      const focus = document.activeElement, free = !focus || focus === document.body || root.contains(focus);
+      key = "";
+      dirty = false;
+      at = r.f;
+      mounted = path;
+      view.classList.remove("busy");
       view.dataset.wide = r.wide ? "1" : "";
       view.dataset.full = r.full ? "1" : "";
-      if (scroller() !== root) scroller().addEventListener("scroll", e => { if (key) scrolls.set(key, e.target.scrollTop); }, { passive: true });
-      if (!again) { view.classList.remove("in"); void view.offsetWidth; view.classList.add("in"); }
-      scroller().scrollTop = again ? top : back ?? 0;
-      key = here();
+      // the same page once more: nothing comes in anew
+      left = "";
+      if (still) fresh.flatMap(risen).forEach(rest);
+      view.replaceChildren(...fresh);
+      const from = slid && performance.now() - slid.at < 220 ? slid : tab, to = from && !still && view.querySelector(from.row + " a.on");
+      if (to) slide(to, from);
+      slid = null;
+      // the head just changes its words, and what was here already just stays. only what you asked for comes in, and lists do it themselves
+      if (!still) for (const n of parts(fresh)) {
+        const stage = n.matches(".rf-stage");
+        if (n.matches(".rf-head,.rf-pbar,.rf-foot,.rf-chips") || n.querySelector(".rf-rise") || !stage && (!n.childElementCount || had.some(o => o.isEqualNode(n)))) continue;
+        move(n, [{ opacity: 0, transform: stage ? "none" : "translateY(8px)" }, { opacity: 1, transform: "none" }], 200);
+      }
+      if (!view.querySelector(".rf-stage,.rf-themed")) fonts.forEach(f => f.remove()); else fonts.slice(0, -6).forEach(f => f.remove());
+      const s = scroller();
+      if (s !== root) {
+        s.addEventListener("scroll", () => { if (key && s.isConnected) scrolls.set(key, s.scrollTop); }, { passive: true });
+        s.tabIndex = -1;
+        s.style.outline = "0";
+      }
+      if (free) s.focus({ preventScroll: true });
+      reach(again ? top : back ?? 0, mine);
       if (back == null && !again) jump();
     });
   }
+  // back to where you were. a long list or the comments may still be on their way, so it waits for them a moment, unless you move yourself
+  async function reach(y, mine) {
+    const s = scroller(), end = Date.now() + 2500, moves = ["wheel", "pointerdown", "keydown"];
+    const go = () => { s.scrollTo({ top: y, behavior: "instant" }); return Math.abs(s.scrollTop - y) < 2; };
+    if (go()) { key = here(); return; }
+    const stop = () => {
+      moves.forEach(t => removeEventListener(t, stop, true));
+      if (mine === now && !key) scrolls.set(key = here(), s.scrollTop);
+    };
+    moves.forEach(t => addEventListener(t, stop, { capture: true, passive: true }));
+    while (!key && mine === now && Date.now() < end) {
+      const l = within([view]).find(l => l.more && !l.done);
+      if (!l) await new Promise(r => setTimeout(r, 60));
+      // it failed and says so itself, no point in asking again and again
+      else if (!await l.more()) break;
+      if (key || mine !== now) break;
+      risen(view).forEach(rest);
+      if (go()) break;
+    }
+    stop();
+  }
   // a profile scrolls inside its own box
   const scroller = () => view.querySelector(":scope>.rf-stage")?.shadowRoot.querySelector("[data-profile-layout-root]") ?? root;
-  const jump = () => { const id = decodeURIComponent(location.hash.slice(1)); if (id) view.querySelector("#" + CSS.escape(id))?.scrollIntoView({ block: "center" }); };
+  const jump = soft => {
+    let id = location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch {}
+    if (!id || !view) return false;
+    const q = "#" + CSS.escape(id), own = view.querySelector(q), n = own ?? view.querySelector(":scope>.rf-stage")?.shadowRoot.querySelector(q);
+    n?.scrollIntoView({ block: own ? "center" : "start", behavior: soft && !calm.matches ? "smooth" : "instant" });
+    return !!n;
+  };
   R.again = () => sync(true);
   R.sync = sync;
   // the theme or the switch in settings changed while you look
-  R.look = () => { if (root?.isConnected) paint(); };
+  R.look = () => {
+    const line = document.querySelector("body>.rf-line-back");
+    if (line) paint(line);
+    if (!root?.isConnected) return;
+    paint();
+    // another language: the words on the page follow, unless you're in the middle of typing or designing
+    if (said !== (window.__sttr === "en") && !dirty && mounted === shown && !st.draft?.()) sync(true);
+  };
   // the app flips this when you change the view in settings. it also says which one it is before every page, in the same
   // script with the theme and the volume: there's no document yet, so just remember it and touch nothing
   let started = false;

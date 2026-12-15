@@ -15,9 +15,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
-use std::io::{Cursor, Read, Write};
+use std::io::{Cursor, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tiny_http::{Header, Method, Request, Response, Server};
 
@@ -39,6 +39,10 @@ const BYTES_PER_HOUR: u64 = 80 << 20;
 const PIECE: usize = 6 << 20;
 /// past this the server takes no new packs, the old ones keep working. the cheap plan has 5 gb
 const DISK: u64 = 4_500 << 20;
+/// requests answered at once. they mostly wait for somebody's slow line, not for the cpu
+const WORKERS: usize = 16;
+/// uploads taken at once, the rest wait their turn. fewer than WORKERS, so they never stop the small questions
+const UPLOADS: usize = 4;
 
 /// ids we hand out and accept: short, url-safe, nothing to escape
 fn is_id(s: &str) -> bool {
@@ -107,8 +111,36 @@ impl Limits {
         if e.0.elapsed() > Duration::from_secs(3600) {
             *e = (Instant::now(), 0);
         }
-        e.1 += n;
+        // whoever asks says how big the upload is, a made up number must not wrap around to zero
+        e.1 = e.1.saturating_add(n);
         e.1 <= per_hour
+    }
+}
+
+/// lets only so many in at once
+struct Gate {
+    free: Mutex<usize>,
+    freed: Condvar,
+}
+
+/// a place behind the gate, given back when dropped
+struct Pass<'a>(&'a Gate);
+
+impl Gate {
+    fn enter(&self) -> Pass<'_> {
+        let mut n = self.free.lock().unwrap_or_else(|e| e.into_inner());
+        while *n == 0 {
+            n = self.freed.wait(n).unwrap_or_else(|e| e.into_inner());
+        }
+        *n -= 1;
+        Pass(self)
+    }
+}
+
+impl Drop for Pass<'_> {
+    fn drop(&mut self) {
+        *self.0.free.lock().unwrap_or_else(|e| e.into_inner()) += 1;
+        self.0.freed.notify_one();
     }
 }
 
@@ -129,6 +161,10 @@ struct State {
 struct Store {
     root: PathBuf,
     state: Mutex<State>,
+    /// one change to the files of a ready pack at a time. taken before `state`, never after,
+    /// so nobody who only asks something waits for the disk
+    files: Mutex<()>,
+    uploads: Gate,
     /// whoever may take any pack down, for complaints. off without STICKERS_ADMIN
     admin: Option<String>,
 }
@@ -143,16 +179,21 @@ impl State {
         self.index.insert(pack.into(), i);
         i
     }
-    /// the first word on a picture stays
+    /// the first word on a picture stays, for as long as its pack is there.
+    /// the app sends the same picture again after a pack was taken down and shared anew, then the new pack counts
     fn remember(&mut self, m: u128, pack: &str, n: usize) {
-        if self.seen.len() >= MAX_SEEN || self.seen.contains_key(&m) {
-            return;
+        match self.seen.get(&m) {
+            Some(at) if self.packs.contains_key(&self.names[at.0 as usize]) => return,
+            None if self.seen.len() >= MAX_SEEN => return,
+            _ => {}
         }
         let i = self.name(pack);
         self.seen.insert(m, (i, n as u8));
         let line = format!("{m:032x} {pack} {n}\n");
         self.used += line.len() as u64;
-        let _ = self.log.write_all(line.as_bytes());
+        if let Err(e) = self.log.write_all(line.as_bytes()) {
+            eprintln!("couldn't write down a sent sticker: {e}");
+        }
     }
     /// a pack that was taken down doesn't count anymore
     fn sticker(&self, at: (u32, u8)) -> Option<Value> {
@@ -166,19 +207,38 @@ impl Store {
         std::fs::create_dir_all(root.join("packs"))?;
         let mut packs = HashMap::new();
         for e in std::fs::read_dir(root.join("packs"))?.flatten() {
-            let meta = std::fs::read(e.path().join("meta.json")).ok().and_then(|b| serde_json::from_slice::<Meta>(&b).ok());
+            let meta = match std::fs::read(e.path().join("meta.json")) {
+                Ok(b) => serde_json::from_slice::<Meta>(&b).ok(),
+                // an upload that never finished
+                Err(why) if why.kind() == ErrorKind::NotFound => {
+                    let _ = std::fs::remove_dir_all(e.path());
+                    continue;
+                }
+                Err(_) => None,
+            };
             match meta {
                 Some(m) if is_id(&m.id) => drop(packs.insert(m.id.clone(), m)),
-                // an upload that never finished
-                _ => drop(std::fs::remove_dir_all(e.path())),
+                // a bad disk or a damaged file is no reason to throw somebody's pack away
+                _ => eprintln!("can't read {}, left it as it is", e.path().display()),
             }
         }
         let path = root.join("seen.log");
-        let text = std::fs::read_to_string(&path).unwrap_or_default();
-        let log = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
+        // a few damaged bytes must not cost all the other lines
+        let text = match std::fs::read(&path) {
+            Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+            Err(e) => return Err(e),
+        };
+        let mut log = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
+        // a crash can cut the last line short. "12" may have become "1", so it doesn't count,
+        // and it gets a mark and an end, or the next line would stick to it
+        let whole = text.rfind('\n').map_or(0, |i| i + 1);
+        if whole < text.len() {
+            let _ = log.write_all(b"?\n");
+        }
         let mut st = State { packs, seen: BTreeMap::new(), names: vec![], index: HashMap::new(), log, used: 0, limits: Limits::default() };
         let (mut lines, mut kept) = (0usize, 0usize);
-        for l in text.lines() {
+        for l in text[..whole].lines() {
             lines += 1;
             let mut p = l.split(' ');
             let (Some(m), Some(pack), Some(n)) = (p.next().and_then(|h| hex(h, 32)), p.next(), p.next().and_then(|n| n.parse::<u8>().ok())) else { continue };
@@ -209,11 +269,14 @@ impl Store {
             std::fs::remove_dir_all(&old)?;
         }
         st.used = size_of(&root);
-        Ok(Store { root, state: Mutex::new(st), admin })
+        Ok(Store { root, state: Mutex::new(st), files: Mutex::new(()), uploads: Gate { free: Mutex::new(UPLOADS), freed: Condvar::new() }, admin })
     }
     /// a request that panicked while holding it must not stop all the others
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    fn files(&self) -> MutexGuard<'_, ()> {
+        self.files.lock().unwrap_or_else(|e| e.into_inner())
     }
     fn meta(&self, id: &str) -> Option<Meta> {
         self.state().packs.get(id).cloned()
@@ -221,10 +284,13 @@ impl Store {
     fn pack_dir(&self, id: &str) -> PathBuf {
         self.root.join("packs").join(id)
     }
-    /// write aside and rename in, so a crash never leaves half a file
+    /// write aside, wait for the disk and rename in, so a crash never leaves half a file
     fn write(path: &Path, data: &[u8]) -> std::io::Result<()> {
         let tmp = path.with_extension("tmp");
-        std::fs::write(&tmp, data)?;
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(data)?;
+        f.sync_all()?;
+        drop(f);
         std::fs::rename(&tmp, path)
     }
     /// is this the uploader of the pack, or the one who runs the server
@@ -297,7 +363,7 @@ fn fail(r: Request, code: u16, why: &str) {
     reply(r, code, json!({ "error": why }));
 }
 
-fn body(r: &mut Request, limit: usize) -> Result<Value, &'static str> {
+fn raw(r: &mut Request, limit: usize) -> Result<Vec<u8>, &'static str> {
     if r.body_length().is_some_and(|n| n > limit) {
         return Err("too big");
     }
@@ -306,7 +372,11 @@ fn body(r: &mut Request, limit: usize) -> Result<Value, &'static str> {
     if b.len() > limit {
         return Err("too big");
     }
-    serde_json::from_slice(&b).map_err(|_| "bad json")
+    Ok(b)
+}
+
+fn body(r: &mut Request, limit: usize) -> Result<Value, &'static str> {
+    serde_json::from_slice(&raw(r, limit)?).map_err(|_| "bad json")
 }
 
 fn header(r: &Request, name: &'static str) -> Option<String> {
@@ -326,17 +396,28 @@ fn who(r: &Request) -> String {
 
 /// the stickers of an upload, checked and cleaned. `have` is how many the pack already holds
 fn pictures(r: &mut Request, store: &Store, ip: &str, have: usize) -> Result<(Value, Vec<Vec<u8>>), (u16, String)> {
-    let size = r.body_length().unwrap_or(0) as u64;
+    let size = r.body_length();
+    if size.is_some_and(|n| n > MAX_BODY) {
+        return Err((400, "too big".into()));
+    }
+    let slow = || (429, "too much at once, try in an hour".to_string());
     {
         let mut st = store.state();
         if st.used > DISK {
             return Err((507, "the server is full, new packs are off for now".into()));
         }
-        if !st.limits.take(ip, "bytes", size, BYTES_PER_HOUR) {
-            return Err((429, "too much at once, try in an hour".into()));
+        if !st.limits.take(ip, "bytes", size.unwrap_or(0) as u64, BYTES_PER_HOUR) {
+            return Err(slow());
         }
     }
-    let v = body(r, MAX_BODY).map_err(|e| (400, e.to_string()))?;
+    let _pass = store.uploads.enter();
+    let b = raw(r, MAX_BODY).map_err(|e| (400, e.to_string()))?;
+    // sent in chunks, so the size is only known now
+    if size.is_none() && !store.state().limits.take(ip, "bytes", b.len() as u64, BYTES_PER_HOUR) {
+        return Err(slow());
+    }
+    let v: Value = serde_json::from_slice(&b).map_err(|_| (400, "bad json".to_string()))?;
+    drop(b);
     let list = v["stickers"].as_array().map(Vec::as_slice).unwrap_or_default();
     if list.is_empty() || have + list.len() > MAX_STICKERS {
         return Err((400, "a pack holds 1 to 120 stickers".into()));
@@ -375,7 +456,8 @@ fn handle(mut r: Request, store: &Store) {
             let saved = (|| -> std::io::Result<()> {
                 std::fs::create_dir_all(&dir)?;
                 for (n, p) in pics.iter().enumerate() {
-                    Store::write(&dir.join(format!("{n}.webp")), p)?;
+                    // nobody looks in here until meta.json is there, so no need to write these aside
+                    std::fs::write(dir.join(format!("{n}.webp")), p)?;
                 }
                 Store::write(&dir.join("meta.json"), &serde_json::to_vec(&meta).unwrap())
             })();
@@ -406,24 +488,30 @@ fn handle(mut r: Request, store: &Store) {
                 Err((code, why)) => return fail(r, code, &why),
             };
             // two parts of one pack landing at once would number their stickers the same, so this bit is one at a time
-            let mut st = store.state();
-            let Some(mut m) = st.packs.get(*id).cloned() else { return fail(r, 404, "no such pack") };
-            if m.count + pics.len() > MAX_STICKERS {
+            let turn = store.files();
+            let Some(mut m) = store.meta(id) else { return fail(r, 404, "no such pack") };
+            let first = m.count;
+            if first + pics.len() > MAX_STICKERS {
                 return fail(r, 400, "a pack holds 1 to 120 stickers");
             }
-            let dir = store.pack_dir(id);
-            for (i, p) in pics.iter().enumerate() {
-                if Store::write(&dir.join(format!("{}.webp", m.count + i)), p).is_err() {
-                    return fail(r, 500, "couldn't save the stickers");
-                }
-            }
             m.count += pics.len();
-            if Store::write(&dir.join("meta.json"), &serde_json::to_vec(&m).unwrap()).is_err() {
-                return fail(r, 500, "couldn't save the pack");
+            let dir = store.pack_dir(id);
+            // the new numbers aren't given out until the count goes up
+            let saved = pics.iter().enumerate()
+                .try_for_each(|(i, p)| std::fs::write(dir.join(format!("{}.webp", first + i)), p))
+                .and_then(|_| Store::write(&dir.join("meta.json"), &serde_json::to_vec(&m).unwrap()));
+            if saved.is_err() {
+                for n in first..m.count {
+                    let _ = std::fs::remove_file(dir.join(format!("{n}.webp")));
+                }
+                return fail(r, 500, "couldn't save the stickers");
             }
-            st.used += pics.iter().map(|p| p.len() as u64).sum::<u64>();
-            st.packs.insert(m.id.clone(), m.clone());
-            drop(st);
+            {
+                let mut st = store.state();
+                st.used += pics.iter().map(|p| p.len() as u64).sum::<u64>();
+                st.packs.insert(m.id.clone(), m.clone());
+            }
+            drop(turn);
             reply(r, 200, json!({ "id": m.id, "count": m.count }))
         }
         // what's in a pack
@@ -475,13 +563,24 @@ fn handle(mut r: Request, store: &Store) {
             let key = header(&r, "X-Key").unwrap_or_default();
             match store.meta(id) {
                 Some(m) if store.may(&m, &key) => {
-                    let freed = size_of(&store.pack_dir(id));
-                    let mut st = store.state();
-                    st.packs.remove(*id);
-                    st.used = st.used.saturating_sub(freed);
-                    drop(st);
-                    let _ = std::fs::remove_dir_all(store.pack_dir(id));
-                    println!("pack {id} deleted");
+                    let turn = store.files();
+                    let dir = store.pack_dir(id);
+                    // meta.json goes first: without it the pack is gone for good, even if some pictures get stuck until a restart.
+                    // and if it won't go, say so, or the pack would be back after one
+                    if std::fs::remove_file(dir.join("meta.json")).is_err_and(|e| e.kind() != ErrorKind::NotFound) {
+                        return fail(r, 500, "couldn't delete the pack");
+                    }
+                    let gone = store.state().packs.remove(*id);
+                    // the same request twice at once frees the space only once
+                    if gone.is_some() {
+                        let freed = size_of(&dir);
+                        if std::fs::remove_dir_all(&dir).is_ok() {
+                            let mut st = store.state();
+                            st.used = st.used.saturating_sub(freed);
+                        }
+                        println!("pack {id} deleted");
+                    }
+                    drop(turn);
                     reply(r, 200, json!({ "ok": true }))
                 }
                 Some(_) => fail(r, 403, "wrong key"),
@@ -600,14 +699,20 @@ fn main() {
         println!("{} packs, {} sent stickers, {} mb", st.packs.len(), st.seen.len(), st.used >> 20);
     }
     println!("stickers on http://{addr}");
-    // a few workers, uploads take a moment to redraw
-    let workers: Vec<_> = (0..4)
+    let workers: Vec<_> = (0..WORKERS)
         .map(|_| {
             let (server, store) = (server.clone(), store.clone());
             std::thread::spawn(move || {
-                for r in server.incoming_requests() {
-                    // one bad request must not take the worker down with it
-                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(r, &store)));
+                loop {
+                    match server.recv() {
+                        // one bad request must not take the worker down with it
+                        Ok(r) => drop(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(r, &store)))),
+                        // the listener is gone and won't come back, the other workers would wait forever. let the host start us again
+                        Err(e) => {
+                            eprintln!("can't take connections anymore: {e}");
+                            std::process::exit(1);
+                        }
+                    }
                 }
             })
         })
@@ -645,6 +750,13 @@ mod tests {
     }
 
     #[test]
+    fn limits() {
+        let mut l = Limits::default();
+        assert!(l.take("a", "bytes", 10, 100) && !l.take("a", "bytes", u64::MAX, 100) && !l.take("a", "bytes", 1, 100));
+        assert!(l.take("b", "bytes", 10, 100));
+    }
+
+    #[test]
     fn remembers() {
         let dir = std::env::temp_dir().join(format!("stickers-test-{}", random(8)));
         let pack = |id: &str| {
@@ -668,14 +780,29 @@ mod tests {
             assert_eq!(st.sticker(st.seen[&mark(a)]).unwrap()["n"], 2);
             st.packs.remove("gonegone");
             assert!(st.sticker(st.seen[&mark(b)]).is_none());
+            // its pack is gone, so the picture may get a new one
+            st.remember(mark(b), "abcdefgh", 1);
+            assert_eq!(st.sticker(st.seen[&mark(b)]).unwrap()["n"], 1);
         }
         let m = s.meta("abcdefgh").unwrap();
         assert!(s.may(&m, "k") && s.may(&m, "0123456789abcdef") && !s.may(&m, "") && !s.may(&m, "x"));
         drop(s);
         // and it's all there after a restart
         std::fs::remove_dir_all(dir.join("packs/gonegone")).unwrap();
+        // a line cut short doesn't count and doesn't spoil the next one, a damaged pack isn't thrown away
+        let log = dir.join("seen.log");
+        let mut f = std::fs::OpenOptions::new().append(true).open(&log).unwrap();
+        f.write_all(format!("{:032x} abcdefgh 1", mark("cut")).as_bytes()).unwrap();
+        drop(f);
+        std::fs::create_dir_all(dir.join("packs/damaged1")).unwrap();
+        std::fs::write(dir.join("packs/damaged1/meta.json"), "{").unwrap();
         let s = Store::open(dir.clone(), None).unwrap();
-        assert_eq!(s.state().seen.len(), 1);
+        assert_eq!(s.state().seen.len(), 2);
+        s.state().remember(mark("next"), "abcdefgh", 0);
+        drop(s);
+        let s = Store::open(dir.clone(), None).unwrap();
+        assert_eq!(s.state().seen.len(), 3);
+        assert!(!s.state().seen.contains_key(&mark("cut")) && dir.join("packs/damaged1").exists());
         drop(s);
         std::fs::remove_dir_all(dir).unwrap();
     }

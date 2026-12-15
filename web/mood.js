@@ -51,13 +51,14 @@
     } else {
       // the song moved to another field? the old one gets its text back first
       for (const f of FIELDS) if (f !== field) await put(me, f, null);
-      await put(me, field, text);
+      await put(me, field, text, stale);
+      if (stale()) return null;
     }
     st.hello().catch(() => {});
     return true;
   }
 
-  async function put(me, field, text) {
+  async function put(me, field, text, stale) {
     const key = "spaceten-desktop-" + field + ":" + me, note = read(key);
     if (text === null && !note) return;
     const now = (await within(st.get("/people/" + me), 10000))[field] ?? "";
@@ -69,6 +70,8 @@
       if (mine && now !== note.was) await write(field, note.was);
       localStorage.removeItem(key);
     } else if (now !== text && !(mine && now === note.set && note.text === text)) {
+      // you paused or skipped while we were asking. don't write a song that has to go right away, quitting waits for this
+      if (stale()) return;
       // write it down first. if we die in the middle, the old mood isn't lost
       const was = mine ? note.was : now;
       localStorage.setItem(key, JSON.stringify({ was, set: text, prev: now }));
@@ -77,7 +80,7 @@
     }
   }
 
-  // one at a time, in order. a call that got overtaken while waiting stays quiet, the newer one answers
+  // one at a time, in order. a song that got overtaken stays quiet, the newer one answers
   let queue = Promise.resolve(), ticket = 0;
   st.mood = (text, field) => {
     field = FIELDS.includes(field) ? field : "status";
@@ -85,7 +88,7 @@
     wake?.();
     queue = queue.then(() => stale() && text !== null ? null : set(text, field, stale)).then(null, e => {
       console.warn("mood", e);
-      return false;
+      return text !== null && stale() ? null : false;
     }).then(ok => { if (ok !== null) st.say({ t: "mood", ok, text, field }); });
     return queue;
   };

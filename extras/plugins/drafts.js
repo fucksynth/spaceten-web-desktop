@@ -7,7 +7,7 @@
 // @tags ru: чат, удобство
 // @tags en: chat, handy
 // @author: fucksynth
-// @version: 1.2
+// @version: 1.3
 const key = () => /^\/messenger\/([\w-]+)\/?$/.exec(location.pathname)?.[1];
 const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
 // [chat, text] pairs, newest last. 1.0 kept a plain object, read that too.
@@ -41,6 +41,7 @@ const unfill = (t, b) => {
   t.placeholder = b.ph;
   b.wait = null;
 };
+// our own chat and the phone's keep drafts themselves, this is for the site's chat
 spaceten.each(".legacy-messenger .new-message textarea[name=body]", t => {
   const id = key();
   if (!id || id === "new") return;
@@ -50,6 +51,8 @@ spaceten.each(".legacy-messenger .new-message textarea[name=body]", t => {
     b.wait = old;
     t.placeholder = old;
   }
+  // boxes of chats you left don't pile up
+  boxes.forEach((o, x) => { if (!x.isConnected) { check(x, o); boxes.delete(x); } });
   boxes.set(t, b);
 });
 // real typing, paste, drop: drop the draft in first, the edit lands after it
@@ -57,11 +60,36 @@ spaceten.on(document, "beforeinput", e => {
   const b = boxes.get(e.target);
   if (e.isTrusted && b?.wait != null) fill(e.target, b);
 }, true);
+// the box empties (sent) or changes (an edit got cancelled) without an event, some time after a key or a click.
+// so only then we look at it for a while, and stop once it's empty
+let until = 0, timer = 0;
+const look = () => {
+  timer = 0;
+  let more = false;
+  boxes.forEach((b, t) => {
+    // the url already moved on but the old chat isn't gone yet? skip it, it gets checked when it is
+    if (!t.isConnected || key() === b.id) check(t, b);
+    // left with its chat, whatever it had last is still its own
+    if (!t.isConnected) boxes.delete(t);
+    else if (t.value) more = true;
+  });
+  if (more && Date.now() < until) timer = setTimeout(look, 300);
+};
+const watch = () => {
+  if (![...boxes.keys()].some(t => t.value)) return;
+  until = Date.now() + 20000;
+  timer ||= setTimeout(look, 300);
+};
+spaceten.on(document, "click", e => { if (e.target.closest?.(".legacy-messenger")) watch(); }, true);
 // keys that don't make a beforeinput here: enter (the site sends on it) and deleting from an empty box.
 // they just bring the draft back and do nothing else, so enter won't fire it off unseen
 spaceten.on(document, "keydown", e => {
   const b = boxes.get(e.target);
-  if (!e.isTrusted || b?.wait == null || e.isComposing) return;
+  if (!b || !e.isTrusted || e.isComposing) return;
+  if (b.wait == null) {
+    if (e.key === "Enter" || e.key === "Escape") watch();
+    return;
+  }
   if (e.key !== "Enter" && e.key !== "Backspace" && e.key !== "Delete") return;
   e.preventDefault();
   e.stopPropagation();
@@ -69,20 +97,17 @@ spaceten.on(document, "keydown", e => {
 }, true);
 // typing saves right away, so a quick jump to another chat loses nothing
 spaceten.on(document, "input", e => {
-  const b = boxes.get(e.target);
-  if (b && key() === b.id) check(e.target, b);
+  const t = e.target, b = boxes.get(t);
+  if (!b || key() !== b.id) return;
+  // another plugin put something in (a quick phrase) while the draft was still waiting: keep both
+  if (b.wait != null && t.value) {
+    set.call(t, b.wait.replace(/\s*$/, " ") + t.value);
+    unfill(t, b);
+  }
+  check(t, b);
 }, true);
-// the rest, like the box emptying after send, gets caught here
-const tick = setInterval(() => boxes.forEach((b, t) => {
-  if (!t.isConnected) {
-    // left with its chat, whatever it had last is still its own
-    check(t, b);
-    boxes.delete(t);
-  } else if (key() === b.id) check(t, b);
-  // url already moved on but the old chat isn't gone yet. it will be on the next tick, checked then
-}), 400);
 spaceten.undo(() => {
-  clearInterval(tick);
+  clearTimeout(timer);
   boxes.forEach((b, t) => unfill(t, b));
   boxes.clear();
 });

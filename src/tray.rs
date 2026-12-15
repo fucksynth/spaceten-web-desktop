@@ -2,11 +2,11 @@
 
 use crate::settings::Settings;
 use crate::{icon, tell, toast, win, Msg, NAME};
-use std::sync::atomic::{AtomicIsize, AtomicU32, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst};
 use std::sync::Mutex;
 use windows::core::{w, HSTRING, PCWSTR};
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject};
+use windows::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject, PtInRect};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::*;
@@ -25,9 +25,15 @@ pub const SETTINGS: u32 = 9;
 const CLICK: u32 = WM_APP + 1;
 /// picking the icon with the keyboard
 const KEY: u32 = NIN_SELECT | 1;
+/// timer that tries to put the icon up again
+const RETRY: usize = 1;
 static HWND_: AtomicIsize = AtomicIsize::new(0);
 /// explorer restarted and forgot our icon, gotta put it back
 static REBORN: AtomicU32 = AtomicU32::new(0);
+/// how many times in a row the taskbar didn't take our icon
+static MISSED: AtomicU32 = AtomicU32::new(0);
+/// the right button was just used on the icon, so the menu that follows belongs at the cursor
+static MOUSE: AtomicBool = AtomicBool::new(false);
 static NOW: Mutex<Option<(u64, u64, Settings)>> = Mutex::new(None);
 /// what the icon shows right now (tip, dot), so a count refresh with nothing new skips the gdi + shell work
 static SHOWN: Mutex<Option<(String, bool)>> = Mutex::new(None);
@@ -63,6 +69,10 @@ fn hicon(dot: bool) -> HICON {
 fn put(kind: NOTIFY_ICON_MESSAGE) {
     let now = now().clone();
     let Some((messages, other, _)) = now else { return };
+    // no window (start wrote why to the log), so nothing to hang the icon or the timer on
+    if hwnd().is_invalid() {
+        return;
+    }
     let mut tip = NAME.to_string();
     for (n, what) in [(messages, tr!("сообщения", "messages")), (other, tr!("активность", "activity"))] {
         if n > 0 {
@@ -88,26 +98,41 @@ fn put(kind: NOTIFY_ICON_MESSAGE) {
     tip.encode_utf16().take(127).enumerate().for_each(|(i, c)| d.szTip[i] = c);
     unsafe {
         // modify on a lost icon -> add it back; add on an icon that's still there -> just refresh it
-        let (ok, added) = if Shell_NotifyIconW(kind, &d).as_bool() {
-            (true, kind == NIM_ADD)
-        } else if kind == NIM_MODIFY {
-            let a = Shell_NotifyIconW(NIM_ADD, &d).as_bool();
-            (a, a)
-        } else {
-            (Shell_NotifyIconW(NIM_MODIFY, &d).as_bool(), false)
-        };
-        // only remember what really landed, so a failed call gets retried on the next update
+        let ok = Shell_NotifyIconW(kind, &d).as_bool() || Shell_NotifyIconW(if kind == NIM_MODIFY { NIM_ADD } else { NIM_MODIFY }, &d).as_bool();
+        // only remember what really landed, so a failed call gets retried
         *SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = if ok { Some((tip, dot)) } else { None };
-        // a freshly added icon starts at version 0, so set it every time, not only on start
-        if added {
+        if ok {
+            MISSED.store(0, SeqCst);
+            // a new icon starts at version 0, where clicks come in differently and we'd miss them. an add can time out
+            // and still land, so we can't tell if it's new. just say it every time
             d.Anonymous.uVersion = NOTIFYICON_VERSION;
             let _ = Shell_NotifyIconW(NIM_SETVERSION, &d);
+        } else if MISSED.fetch_add(1, SeqCst) < 20 {
+            // explorer is busy right after you log in and says no. without another try a hidden start leaves no icon at all
+            SetTimer(hwnd(), RETRY, 3000, None);
         }
         let _ = DestroyIcon(i);
     }
 }
 
-fn menu() {
+/// where the menu goes: at the cursor, or at the icon if it was opened with the keyboard and the cursor is somewhere else
+fn spot(mouse: bool) -> POINT {
+    let mut p = POINT::default();
+    unsafe {
+        let _ = GetCursorPos(&mut p);
+        if !mouse {
+            let id = NOTIFYICONIDENTIFIER { cbSize: std::mem::size_of::<NOTIFYICONIDENTIFIER>() as u32, hWnd: hwnd(), uID: 1, ..Default::default() };
+            if let Ok(r) = Shell_NotifyIconGetRect(&id) {
+                if !PtInRect(&r, p).as_bool() {
+                    p = POINT { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+                }
+            }
+        }
+    }
+    p
+}
+
+fn menu(mouse: bool) {
     let Some((messages, other, set)) = now().clone() else { return };
     let with = |s: &str, n: u64| if n > 0 { format!("{s} ({n})") } else { s.to_string() };
     let mark = |on: bool| if on { MF_CHECKED } else { MENU_ITEM_FLAGS(0) };
@@ -135,8 +160,7 @@ fn menu() {
             let _ = AppendMenuW(m, flags, id as usize, &HSTRING::from(text));
         }
         let _ = SetMenuDefaultItem(m, OPEN, 0);
-        let mut p = POINT::default();
-        let _ = GetCursorPos(&mut p);
+        let p = spot(mouse);
         // without this the menu won't close when you click away. classic windows
         let _ = SetForegroundWindow(hwnd());
         let id = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, p.x, p.y, 0, hwnd(), None);
@@ -144,6 +168,10 @@ fn menu() {
         let _ = DestroyMenu(m);
         if id.0 > 0 {
             tell(Msg::Menu(id.0 as u32));
+        } else if !mouse && GetForegroundWindow() == hwnd() {
+            // came with the keyboard and changed your mind: back to the tray, not into our invisible window
+            let d = NOTIFYICONDATAW { cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32, hWnd: hwnd(), uID: 1, ..Default::default() };
+            let _ = Shell_NotifyIconW(NIM_SETFOCUS, &d);
         }
     }
 }
@@ -152,7 +180,8 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
     match msg {
         CLICK => match lp.0 as u32 & 0xffff {
             NIN_SELECT | KEY => tell(Msg::Open(None)),
-            WM_CONTEXTMENU => menu(),
+            WM_RBUTTONUP => MOUSE.store(true, SeqCst),
+            WM_CONTEXTMENU => menu(MOUSE.swap(false, SeqCst)),
             _ => {}
         },
         WM_COPYDATA => {
@@ -165,7 +194,14 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             tell(Msg::Open(to));
             return LRESULT(1);
         }
-        m if m != 0 && m == REBORN.load(SeqCst) => put(NIM_ADD),
+        WM_TIMER if wp.0 == RETRY => {
+            let _ = KillTimer(h, RETRY);
+            put(NIM_ADD);
+        }
+        m if m != 0 && m == REBORN.load(SeqCst) => {
+            MISSED.store(0, SeqCst);
+            put(NIM_ADD);
+        }
         _ => return DefWindowProcW(h, msg, wp, lp),
     }
     LRESULT(0)

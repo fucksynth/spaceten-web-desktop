@@ -4,130 +4,311 @@
   if (!R) return;
   const { T, el, div, btn, icon, link, route, KIND } = R;
   const EMO = ["❤️", "👍", "😂", "😮", "😢", "🔥", "👎", "💯"];
+  const copy = async (text, said) => { await navigator.clipboard.writeText(text); R.toast(said); };
+  // comments you began and didn't send. they wait here till the app closes
+  const drafts = new Map();
 
-  // ---- comments. `home` is "/people/id" or "/entries/id"
-  R.comments = (home, { can = true, why = "", owner = false, captcha = false, pin = false, count = 0 } = {}) => {
-    const title = el("h2", { id: "comments" }), list = div("rf-threads"), foot = div("rf-foot"), box = div("rf-comments");
-    let total = count || 0, page = 0, meId = null;
-    const show = () => { title.textContent = T("комментарии", "comments") + (total ? " · " + total : ""); };
+  // ---- comments. `home` is "/people/id" or "/entries/id". to: "comments" or "write" when the address asks for that place
+  R.comments = (home, { can = true, why = "", owner = false, captcha = false, pin = false, count = 0, classic = false, to = "" } = {}) => {
+    // classic: the same rows, in the table the site's themes expect
+    const rows = classic ? el("tbody") : null, title = classic ? el("p", { className: "st-profile-comment-nav" }) : el("h2", { id: "comments" }), list = rows ? el("table", { className: "comments-table" }, rows) : div("rf-threads"), into = rows ?? list, foot = div("rf-foot"), box = div("rf-comments");
+    // seen: threads that are here or were here. slip: a thread got deleted, so the next page starts one earlier than it did
+    const seen = new Set(), threads = new Map();
+    let total = count || 0, page = 0, turn = 0, slip = 0, rest = false, meId = null, self = null, free = true;
+    const show = () => {
+      if (!classic) return title.textContent = T("комментарии", "comments") + (total ? " · " + total : "");
+      title.replaceChildren(T("Показано ", "Displaying "), el("span", { className: "count", textContent: Math.min(into.childElementCount, total) }), T(" из ", " of "), el("span", { className: "count", textContent: total }), T(" комментариев", " comments"));
+    };
+    // only what's new comes in. a table row can't move, it just fades
+    const come = news => news.slice(0, 12).forEach(n => R.move(n, n.tagName === "TR" ? [{ opacity: 0 }, {}] : [{ opacity: 0, transform: "translateY(6px)" }, {}], 180));
 
-    const one = (c, root) => {
-      const mine = c.author_id === meId, open = Date.now() < Date.parse(c.editable_until || 0);
-      const body = div("rf-ctext", c.reply_to_name && el("span", { className: "rf-re" }, "↪ " + c.reply_to_name + " "), R.text(c.body)), rx = div("rf-rx"), slot = div("");
-      const react = async emo => {
-        const r = await R.call("PATCH", `/comments/${c.id}/reaction`, { reaction: c.my_reaction === emo ? null : emo });
-        if (r) { c.reactions = r.reactions; c.my_reaction = r.my_reaction; }
-        faces();
+    // s is its thread: how many answers it has in all, and the last page of them we've seen
+    const one = (c, root, s) => {
+      let node = null, form = null, last = 0;
+      const mine = c.author_id === meId;
+      const body = div(classic ? "st-body" : "rf-ctext"), rx = div(classic ? "st-comment-reaction-counts" : "rf-rx"), slot = div(""), pills = new Map();
+      const said = document.createTextNode("");
+      const draw = () => {
+        body.replaceChildren(...[c.reply_to_name && el("span", { className: "rf-re" }, "↪ " + c.reply_to_name + " "), R.text(c.body)].filter(Boolean));
+        said.data = !c.edited_at ? "" : classic ? T("изменён", "edited") : T(" · изменён", " · edited");
       };
-      const faces = () => rx.replaceChildren(...Object.entries(c.reactions || {}).filter(x => x[1] > 0).map(([e, n]) => btn([e, el("small", { textContent: n })], () => react(e), c.my_reaction === e ? "on" : "")));
+      draw();
+      // the ones that stay are the same buttons, so only what changed moves
+      const faces = live => {
+        const all = Object.entries(c.reactions || {}).filter(x => x[1] > 0), has = new Set(all.map(x => x[0]));
+        for (const [e, b] of pills) if (!has.has(e)) { pills.delete(e); R.gone(b); }
+        for (const [e, n] of all) {
+          let b = pills.get(e);
+          if (!b) {
+            b = btn([e, el(classic ? "span" : "small")], () => react(e));
+            if (classic) b.className = "st-comment-reaction-pill";
+            pills.set(e, b);
+            rx.append(b);
+            if (live) R.move(b, [{ opacity: 0, transform: "scale(.7)" }, {}], 160);
+          }
+          b.lastChild.textContent = n;
+          if (!classic) b.classList.toggle("on", c.my_reaction === e);
+          b.ariaPressed = String(c.my_reaction === e);
+        }
+      };
+      // shows at once, and goes back if the site says no. of two quick ones the last one counts
+      const react = async emo => {
+        if (!meId) throw Error(T("сначала войди", "log in first"));
+        const was = { reactions: c.reactions, my_reaction: c.my_reaction }, now = { ...c.reactions }, my = c.my_reaction === emo ? null : emo, mine = ++last;
+        if (c.my_reaction) now[c.my_reaction] = (now[c.my_reaction] || 1) - 1;
+        if (my) now[my] = (now[my] || 0) + 1;
+        const set = x => { c.reactions = x.reactions || {}; c.my_reaction = x.my_reaction ?? null; faces(true); };
+        set({ reactions: now, my_reaction: my });
+        try {
+          const r = await R.call("PATCH", `/comments/${c.id}/reaction`, { reaction: my });
+          if (r && mine === last) set(r);
+        } catch (e) { if (mine === last) set(was); throw e; }
+      };
       faces();
       const edit = () => {
-        const t = R.area(c.body, { maxLength: 10000 });
-        const f = div("rf-edit", t, div("rf-row",
-          btn(T("сохранить", "save"), async () => {
-            await R.call("PATCH", "/comments/" + c.id, { body: t.value.trim() });
-            c.body = t.value.trim();
-            body.replaceChildren(R.text(c.body));
-            f.replaceWith(body);
-          }, "go"),
-          btn(T("отмена", "cancel"), () => f.replaceWith(body))));
-        body.replaceWith(f);
+        if (form) return form.querySelector("textarea").focus();
+        const t = R.area(c.body, { maxLength: 10000, ariaLabel: T("текст комментария", "the comment's text") });
+        const close = () => { if (!form) return; form.replaceWith(body); form = null; R.move(body, [{ opacity: 0 }, {}], 140); };
+        const save = btn(T("сохранить", "save"), async () => {
+          const v = t.value.trim();
+          if (v !== (c.body || "").trim()) {
+            if (!v && !c.media?.length) { t.focus(); throw Error(T("пустой не сохранить, его можно удалить", "an empty one can't be saved, but you can delete it")); }
+            await R.call("PATCH", "/comments/" + c.id, { body: v });
+            c.body = v;
+            c.edited_at = new Date().toISOString();
+            draw();
+          }
+          close();
+        }, "go", T("сохранить (ctrl+enter)", "save (ctrl+enter)"));
+        form = div("rf-edit", t, div("rf-row", save, btn(T("отмена", "cancel"), close)));
+        form.addEventListener("keydown", e => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save.click(); }
+          // esc doesn't throw away what you changed
+          if (e.key === "Escape" && t.value === (c.body ?? "")) { e.stopPropagation(); close(); }
+        });
+        body.replaceWith(form);
+        R.move(form, [{ opacity: 0 }, {}], 140);
         t.focus();
       };
       const gone = async () => {
         await R.call("DELETE", "/comments/" + c.id);
         R.shut();
-        node.classList.add("out");
-        setTimeout(() => node.remove(), 220);
-        total = Math.max(0, total - 1);
+        // its answers go with it
+        const top = !c.parent_id;
+        total = Math.max(0, total - 1 - (top ? s.n : 0));
+        if (top) slip = 1; else { s.n = Math.max(0, s.n - 1); s.page = Math.max(0, s.page - 1); }
         show();
+        await R.gone(top && node.parentElement?.matches(".rf-thread") ? node.parentElement : node);
+        show();
+        if (!into.childElementCount) ends();
       };
       const menu = btn(icon("more"), b => R.menu(b, [
-        R.item("copy", T("скопировать текст", "copy the text"), () => navigator.clipboard.writeText(c.body || "")),
-        pin && !c.parent_id && R.item("pin", c.pinned ? T("открепить", "unpin") : T("закрепить", "pin"), async () => { await R.call(c.pinned ? "DELETE" : "PUT", `${home}/comments/${c.id}/pin`); again(); }),
-        mine && open && R.item("edit", T("изменить", "edit"), edit),
+        c.body && R.item("copy", T("скопировать текст", "copy the text"), () => copy(c.body, T("текст скопирован", "the text is copied"))),
+        pin && !c.parent_id && R.item("pin", c.pinned ? T("открепить", "unpin") : T("закрепить", "pin"), async () => {
+          await R.call(c.pinned ? "DELETE" : "PUT", `${home}/comments/${c.id}/pin`);
+          R.toast(c.pinned ? T("больше не закреплён", "not pinned anymore") : T("закреплён, теперь он сверху", "pinned, it's on top now"));
+          await load(true);
+        }),
+        // the time to edit runs out while you look at it
+        mine && Date.now() < Date.parse(c.editable_until || 0) && R.item("edit", T("изменить", "edit"), edit),
         !mine && meId && R.item("flag", T("пожаловаться", "report"), () => R.go("/report/comment/" + c.id)),
         (mine || owner) && R.sure([icon("trash"), T("удалить", "delete")], T("точно удалить?", "really delete?"), gone, "item red"),
       ]), "icon soft", T("ещё", "more"));
-      const answer = () => {
-        if (slot.firstChild) return slot.replaceChildren();
-        const w = writer({ to: R.name(c), parent: c.id, done: n => { slot.replaceChildren(); root.append(one({ ...n, reply_to_name: n.reply_to_name ?? R.name(c) }, root)); } });
+      const answer = b => {
+        if (slot.firstChild) return R.gone(slot.firstChild);
+        const w = writer({ to: R.name(c), parent: c.id, done: n => {
+          s.n++;
+          const x = one({ ...n, reply_to_name: n.reply_to_name ?? R.name(c) }, root, s);
+          root.append(x);
+          R.grow(x);
+          R.gone(w.node);
+          b.focus({ preventScroll: true });
+        } });
+        w.node.addEventListener("keydown", e => { if (e.key === "Escape" && w.blank()) { e.stopPropagation(); R.gone(w.node); b.focus({ preventScroll: true }); } });
         slot.append(w.node);
+        R.grow(w.node);
         w.focus();
       };
-      const node = el("div", { className: "rf-c", id: "comment-" + c.id, data: { c: c.id } },
+      const deeds = [meId && btn(icon("smile"), b => R.menu(b, [div("rf-emo", EMO.map(e => {
+        const x = btn(e, () => { R.shut(); return react(e); });
+        // the one you've chosen: another click takes it back
+        if (c.my_reaction === e) { x.style.background = "var(--raised)"; x.ariaPressed = "true"; }
+        return x;
+      }))]), "icon soft", T("реакция", "react")),
+        meId && can && btn([icon("reply"), T("ответить", "reply")], answer, "soft"), menu];
+      if (classic) {
+        const when = el("p", { className: "st-byline" }, R.when(c.created_at), said, c.pinned && el("b", {}, T("закреплён", "pinned")));
+        const foot = div("st-comment-footer", div("st-comment-interactions", rx, div("st-actions st-comment-actions", deeds)));
+        node = c.parent_id
+          ? el("article", { className: "st-comment-reply" }, R.classicPhoto(c, 28, "st-reply-avatar"), div("st-comment-main", el("p", { className: "st-byline" }, el("b", {}, R.user(c)), [...when.childNodes]), body, R.pics(c.media), foot, slot))
+          : el("tr", {}, el("td", {}, el("p", {}, link(R.to(c), {}, R.name(c)), R.badge(c)), link(R.to(c), {}, R.classicPhoto(c, 100, "pfp-fallback"))), el("td", {}, div("st-comment-main", when, body, R.pics(c.media), foot, slot), root.parentElement ?? root));
+        node.id = "comment-" + c.id;
+        node.dataset.c = c.id;
+        return node;
+      }
+      return node = el("div", { className: "rf-c", id: "comment-" + c.id, data: { c: c.id } },
         link(R.to(c), {}, R.face(c, c.parent_id ? 30 : 38)),
         div("rf-cmain",
-          div("rf-cby", R.user(c), el("small", {}, R.when(c.created_at), c.edited_at && T(" · изменён", " · edited")), c.pinned && el("span", { className: "rf-tag hot" }, icon("pin"), T("закреплён", "pinned"))),
+          div("rf-cby", R.user(c), el("small", {}, R.when(c.created_at), said), c.pinned && el("span", { className: "rf-tag hot" }, icon("pin"), T("закреплён", "pinned"))),
           body, R.pics(c.media),
-          div("rf-cacts", rx,
-            meId && btn(icon("smile"), b => R.menu(b, [div("rf-emo", EMO.map(e => btn(e, () => { R.shut(); return react(e); })))]), "icon soft", T("реакция", "react")),
-            meId && can && btn([icon("reply"), T("ответить", "reply")], answer, "soft"), menu),
+          div("rf-cacts", rx, deeds),
           slot));
-      return node;
     };
     const thread = t => {
-      const kids = div("rf-replies"), node = div("rf-thread", one(t.root, kids), kids), left = t.reply_count - (t.replies?.length || 0);
-      kids.append(...(t.replies || []).map(c => one(c, kids)));
-      let p = 0;
-      if (left > 0) node.append(btn(T("показать ответы: ", "show replies: ") + left, async b => {
-        const d = await R.get(`${home}/comments?threaded=true&thread_id=${t.root.id}&page=${++p}`), got = d.threads?.[0]?.replies || [];
-        if (p === 1) kids.replaceChildren();
-        const have = new Set([...kids.children].map(x => x.dataset.c));
-        kids.append(...got.filter(c => !have.has(c.id)).map(c => one(c, kids)));
-        if (kids.childElementCount >= t.reply_count || !got.length) b.remove();
-      }, "soft"));
+      const s = { n: t.reply_count || 0, page: 0 }, placed = new Set();
+      const kids = div(classic ? "st-reply-list" : "rf-replies"), branch = classic ? div("st-reply-branch", kids) : null, first = one(t.root, kids, s), node = classic ? first : div("rf-thread", first, kids);
+      seen.add(t.root.id);
+      threads.set(t.root.id, s);
+      kids.append(...(t.replies || []).map(c => one(c, kids, s)));
+      const left = () => s.n - kids.childElementCount, label = () => T("показать ответы: ", "show replies: ") + left();
+      // the next page of answers. the ones that are here already only take their place, yours and the preview's go after
+      s.more = async () => {
+        const d = await R.get(`${home}/comments?threaded=true&thread_id=${t.root.id}&page=${s.page + 1}`), got = d.threads?.[0]?.replies || [];
+        s.page++;
+        const have = new Map([...kids.children].map(x => [x.dataset.c, x])), news = [];
+        const next = got.filter(c => !placed.has(c.id)).map(c => {
+          placed.add(c.id);
+          if (have.has(c.id)) return have.get(c.id);
+          const n = one(c, kids, s);
+          news.push(n);
+          return n;
+        });
+        kids.append(...next, ...[...have].filter(x => !placed.has(x[0])).map(x => x[1]));
+        come(news);
+        if (left() <= 0 || !got.length) b.remove(); else b.textContent = label();
+        return got.length > 0;
+      };
+      const b = btn(label(), s.more, "soft");
+      if (left() > 0) (branch ?? node).append(b);
       return node;
     };
     const writer = ({ to, parent = null, done }) => {
-      const t = R.area("", { maxLength: 10000, rows: 1, placeholder: to ? T("ответ для ", "reply to ") + to : T("написать комментарий", "write a comment") });
-      const node = div("rf-writer"), pics = R.attach(node, t), cap = captcha ? R.captcha() : null;
+      const key = [meId, home, parent].join(), hint = to ? T("ответ для ", "reply to ") + to : T("написать комментарий", "write a comment");
+      const t = R.area(drafts.get(key) ?? "", { maxLength: 10000, rows: 1, placeholder: hint, ariaLabel: hint });
+      const node = div("rf-writer"), pics = R.attach(node, t);
+      // the captcha only comes once you're about to write
+      let cap = null;
+      const ask = still => {
+        if (!captcha || cap) return;
+        cap = R.captcha();
+        pics.pick.before(cap.node);
+        if (!still) R.grow(cap.node);
+      };
+      t.addEventListener("input", () => { t.value.trim() ? drafts.set(key, t.value) : drafts.delete(key); });
       const go = btn(icon("send"), async () => {
         const body = t.value.trim();
         if (!body && !pics.files.length) return t.focus();
+        ask();
         if (cap && !cap.ok()) { cap.focus(); throw Error(T("сначала капча", "the captcha first")); }
+        const media = await pics.upload();
+        // /auth/me has no picture of you. it's asked for along the way, so your comment shows up right after it's sent
+        const me = self ??= R.get("/people/" + meId, 600000).catch(() => { self = null; return R.me().catch(() => null); });
         let c;
-        try { c = await R.call("POST", home + "/comments", { body, media: await pics.upload(), parent_id: parent, ...(cap?.value ?? {}) }); }
-        // a captcha works once, right or wrong
-        finally { cap?.renew(); }
-        t.value = "";
-        t.style.height = "";
+        // a captcha works once, right or wrong. an answer goes away with its captcha, it needs no new one
+        try { c = await R.call("POST", home + "/comments", { body, media, parent_id: parent, ...(cap?.value ?? {}) }); }
+        catch (e) { cap?.renew(); throw e; }
+        if (!parent) cap?.renew();
+        // you may have typed on while it was going
+        if (t.value.trim() === body) { t.value = ""; t.dispatchEvent(new Event("input")); }
         pics.clear();
         total++;
-        show();
         dispatchEvent(new Event("spaceten:comment-posted"));
-        const me = await R.get("/people/" + meId);
-        done({ created_at: new Date().toISOString(), editable_until: new Date(Date.now() + 18e5).toISOString(), reactions: {}, body, parent_id: parent, author_id: meId, username: me.username, display_name: me.display_name, avatar_id: me.avatar_id, verified: me.verified, ...c });
+        const p = await me;
+        done({ created_at: new Date().toISOString(), editable_until: new Date(Date.now() + 18e5).toISOString(), reactions: {}, body, media, parent_id: parent, author_id: meId, username: p?.username, display_name: p?.display_name, avatar_id: p?.avatar_id, verified: p?.verified, ...c });
+        show();
       }, "send", T("отправить (ctrl+enter)", "send (ctrl+enter)"));
       t.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go.click(); } });
-      node.append(div("rf-wbox", pics.button, t, go), pics.row, cap?.node ?? "", pics.pick);
-      return { node, focus: () => t.focus() };
+      node.append(div("rf-wbox", pics.button, t, go), pics.row, pics.pick);
+      if (parent) ask(true); else node.addEventListener("focusin", () => ask());
+      return { node, focus: () => t.focus(), blank: () => !t.value.trim() && !pics.files.length };
     };
-    const load = async () => {
-      foot.replaceChildren(R.wait());
+    // what stands under the last one. the button is always the same, so the keyboard doesn't lose it
+    const next = btn("", () => load(), "wide");
+    const ends = () => {
+      next.textContent = T("ещё комментарии", "more comments");
+      if (rest) { if (foot.firstChild !== next) foot.replaceChildren(next); }
+      else foot.replaceChildren(...(into.childElementCount ? [] : [R.empty(T("комментариев пока нет", "no comments yet"), can && meId ? T("напиши первый", "write the first one") : "")]));
+    };
+    // fresh: from the first page again. the old ones stay till the new ones are here
+    const load = async fresh => {
+      const mine = ++turn, back = slip, first = !into.childElementCount;
+      let n = fresh ? 0 : Math.max(0, page - back), added = 0, tries = 0, d;
+      slip = 0;
+      if (!page) foot.replaceChildren(R.wait());
       try {
-        const d = await R.get(`${home}/comments?threaded=true&page=${++page}`, page === 1 ? 0 : 15000);
+        // a page can turn out to hold only what's here already: new comments push the old ones down
+        do {
+          d = await R.get(`${home}/comments?threaded=true&page=${n + 1}`, n ? 15000 : 0);
+          if (mine !== turn) return;
+          if (fresh && !n) { seen.clear(); threads.clear(); into.replaceChildren(); }
+          page = ++n;
+          // you scrolled already, or came back to where you were: then nobody takes you away from there
+          const s = R.root;
+          if (first && n === 1 && s && !box.closest("[data-profile-layout-root]")) free = !s.scrollTop || s.scrollTop + s.clientHeight >= s.scrollHeight - 2;
+          const news = (d.threads || []).filter(t => !seen.has(t.root.id)).map(thread);
+          into.append(...news);
+          if (!fresh) come(news);
+          added += news.length;
+        } while (d.has_more && added < 5 && ++tries < 3);
         total = d.total ?? total;
+        rest = !!d.has_more;
         show();
-        list.append(...d.threads.map(thread));
-        foot.replaceChildren(...(d.has_more ? [btn(T("ещё комментарии", "more comments"), load, "wide")] : list.childElementCount ? [] : [R.empty(T("комментариев пока нет", "no comments yet"), can && meId ? T("напиши первый", "write the first one") : "")]));
+        ends();
       } catch (e) {
-        page--;
-        foot.replaceChildren(btn(e.message + " · " + T("ещё раз", "try again"), load, "wide"));
+        if (mine !== turn) return;
+        slip = slip || back;
+        if (fresh && page) return R.toast(e.message, true);
+        next.textContent = e.message + " · " + T("ещё раз", "try again");
+        foot.replaceChildren(next);
       }
     };
-    const again = () => { page = 0; list.replaceChildren(); return load(); };
+    // a notification can lead to a comment that's far down or folded away: its thread comes on top, opened up to it
+    const find = id => box.querySelector("#" + CSS.escape(id));
+    const bring = async id => {
+      let c = await R.get("/comments/" + id);
+      if (![c.entry_id, c.profile_id].includes(home.split("/")[2])) return;
+      for (let i = 0; c.parent_id && i < 8; i++) c = await R.get("/comments/" + c.parent_id);
+      if (c.parent_id) return;
+      if (!threads.has(c.id)) {
+        const t = (await R.get(`${home}/comments?threaded=true&thread_id=${c.id}&page=1`)).threads?.[0];
+        // it could have come in the usual way while we asked
+        if (!threads.has(c.id)) into.prepend(thread({ root: t?.root ?? c, replies: [], reply_count: t?.reply_count }));
+        show();
+      }
+      for (let i = 0; i < 30 && !find("comment-" + id) && await threads.get(c.id).more(); i++);
+    };
     (async () => {
       meId = (await R.me().catch(() => null))?.id ?? null;
-      const first = meId && can ? writer({ done: c => { foot.querySelector(".rf-empty")?.remove(); list.prepend(thread({ root: c, replies: [], reply_count: 0 })); } }).node
-        : div("rf-note", meId ? why || T("тут писать нельзя", "you can't write here") : link("/login", {}, T("войди, чтобы писать", "log in to write")));
-      box.append(title, first, list, foot);
+      const w = meId && can ? writer({ done: c => {
+        const x = thread({ root: c, replies: [], reply_count: 0 });
+        into.prepend(x);
+        if (!rest) ends();
+        classic ? come([x]) : R.grow(x);
+      } }) : null;
+      box.append(title, w?.node ?? div("rf-note", meId ? why || T("тут писать нельзя", "you can't write here") : link("/login", {}, T("войди, чтобы писать", "log in to write"))), list, foot);
       show();
+      const hash = location.hash.slice(1), id = /^comment/.test(hash) ? hash : to ? "comments" : "";
       await load();
-      const id = location.hash.slice(1);
-      if (/^comment/.test(id)) (box.querySelector("#" + CSS.escape(id)) ?? title).scrollIntoView({ block: "center" });
+      if (!id || !free || !box.isConnected) return;
+      const far = id.startsWith("comment-") && R.ID.test(id.slice(8));
+      if (far && meId && !find(id)) await bring(id.slice(8)).catch(() => {});
+      const n = far ? find(id) : null;
+      (n ?? title).scrollIntoView({ block: "center" });
+      // which one of them it was
+      if (n) R.move(n, [{ outline: "2px solid var(--accent)", outlineOffset: "4px" }, { outline: "2px solid var(--accent)", outlineOffset: "4px", offset: .6 }, { outline: "2px solid transparent", outlineOffset: "4px" }], 1600);
+      else if (to === "write") w?.focus();
     })();
     return box;
+  };
+
+  // the look of a blog post lives in its own box, so it can't repaint anything else
+  const dressed = (text, theme, cls = "") => {
+    // the text first: a player the css hides is music, and css_of looks for those among what was just made
+    const host = div(cls), sh = host.attachShadow({ mode: "open" }), inner = div("blog-content blog-entry st-blog-theme", R.body(text, "st-body")), { css, fonts } = R.css_of(theme);
+    sh.append(
+      el("style", { textContent: ":host{display:block;contain:content;border-radius:14px;overflow:hidden}.st-body{padding:16px 18px;overflow-wrap:anywhere}.lines{white-space:pre-wrap}img{max-width:100%;height:auto;border-radius:10px}a{color:inherit}" }),
+      el("style", { textContent: css }), inner);
+    return { host, fonts };
   };
 
   // ---- one post
@@ -135,38 +316,44 @@
     const kind = m[1] === "layouts" ? "layout" : m[1].startsWith("forum") ? "forum" : m[1], k = KIND[kind];
     const [e, me] = await Promise.all([R.get(`/entries/${m[2]}?kind=${kind}`), R.me()]), mine = me?.id === e.author_id;
     ctx.head(e.title || k.name());
-    const can = mine && (!e.editable_until || Date.now() < Date.parse(e.editable_until));
     const menu = btn(icon("more"), b => R.menu(b, [
-      R.item("link", T("скопировать ссылку", "copy the link"), () => navigator.clipboard.writeText(location.origin + k.path + e.id)),
-      can && R.item("edit", T("изменить", "edit"), () => R.go(k.edit + e.id)),
+      R.item("link", T("скопировать ссылку", "copy the link"), () => copy(location.origin + k.path + e.id, T("ссылка скопирована", "the link is copied"))),
+      mine && (!e.editable_until || Date.now() < Date.parse(e.editable_until)) && R.item("edit", T("изменить", "edit"), () => R.go(k.edit + e.id)),
       R.item("eye", T("как на сайте", "as on the site"), () => R.original()),
       !mine && me && R.item("flag", T("пожаловаться", "report"), () => R.go(`/report/${kind}/${e.id}`)),
-      mine && R.sure([icon("trash"), T("удалить", "delete")], T("точно удалить?", "really delete?"), async () => { await R.call("DELETE", "/entries/" + e.id); R.shut(); R.go(k.list); }, "item red"),
+      mine && R.sure([icon("trash"), T("удалить", "delete")], T("точно удалить?", "really delete?"), async () => {
+        await R.call("DELETE", "/entries/" + e.id);
+        // you may be somewhere else by now. and "back" shouldn't lead to what's gone
+        if (ctx.alive()) { R.shut(); R.go(k.list, true); } else R.toast(T("удалено", "deleted"));
+      }, "item red"),
     ]), "icon", T("ещё", "more"));
     const fav = () => {
+      const is = () => !!e.my_marks?.includes("favorite"), show = () => { b.classList.toggle("on", is()); b.ariaPressed = String(is()); };
+      const flip = on => { e.my_marks = on ? [...(e.my_marks || []), "favorite"] : (e.my_marks || []).filter(x => x !== "favorite"); show(); };
       const b = btn([icon("star"), T("в избранное", "favorite")], async () => {
-        const on = !e.my_marks?.includes("favorite");
-        await R.call(on ? "PUT" : "DELETE", `/entries/${e.id}/marks/favorite`);
-        e.my_marks = on ? [...(e.my_marks || []), "favorite"] : e.my_marks.filter(x => x !== "favorite");
-        b.classList.toggle("on", on);
-      }, "soft" + (e.my_marks?.includes("favorite") ? " on" : ""));
+        const on = !is();
+        // shows at once, and goes back if the site says no
+        flip(on);
+        if (on) R.move(b.querySelector("svg"), [{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }], 240);
+        try { await R.call(on ? "PUT" : "DELETE", `/entries/${e.id}/marks/favorite`); } catch (x) { flip(!on); throw x; }
+      }, "soft");
+      show();
       return b;
     };
-    let body;
+    let body = null;
     if (kind === "layout") body = div("rf-code",
       div("rf-row",
         me && btn([icon("brush"), T("примерить на свой профиль", "try on my profile")], () => R.go("/edit_profile?layout=" + e.id), "go"),
-        btn([icon("copy"), T("скопировать код", "copy the code")], async () => { await navigator.clipboard.writeText(e.body); R.toast(T("код скопирован", "code copied")); })),
+        btn([icon("copy"), T("скопировать код", "copy the code")], () => copy(e.body || "", T("код скопирован", "code copied")))),
       el("details", {}, el("summary", { textContent: T("показать код", "show the code") }), el("pre", { textContent: e.body })));
-    else if (e.theme_css) {
-      // the look of a blog post lives in its own box, so it can't repaint anything else
-      const host = div("rf-themed"), sh = host.attachShadow({ mode: "open" }), { css, fonts } = R.css_of(e.theme_css);
-      sh.append(
-        el("style", { textContent: ":host{display:block;contain:content;border-radius:14px;overflow:hidden}.st-body{padding:16px 18px;overflow-wrap:anywhere}.lines{white-space:pre-wrap}img{max-width:100%;height:auto;border-radius:10px}a{color:inherit}" }),
-        el("style", { textContent: css }), div("blog-content blog-entry st-blog-theme", R.body(e.body, "st-body")));
-      R.fonts(fonts);
-      body = host;
-    } else body = R.body(e.body);
+    // a post can be just pictures
+    else if (e.body?.trim()) {
+      if (e.theme_css) {
+        const { host, fonts } = dressed(e.body, e.theme_css, "rf-themed");
+        R.fonts(fonts);
+        body = host;
+      } else body = R.body(e.body);
+    }
     // a picture that's already in the text doesn't need to show twice
     const rest = (e.media || []).filter(id => kind === "layout" || !e.body?.includes(id));
     return [
@@ -179,7 +366,7 @@
         div("rf-acts", R.like(e), kind === "layout" && me ? fav() : null, kind === "blog" && !mine && me ? R.follow(e.author_id) : null)),
       R.comments("/entries/" + e.id, {
         can: e.allow_comments !== false && !e.closed, why: e.closed ? T("тема закрыта", "this topic is closed") : T("комментарии выключены", "comments are off"),
-        owner: mine, pin: mine && kind !== "forum", captcha: kind === "forum", count: e.comment_count,
+        owner: mine, pin: mine && kind !== "forum", captcha: kind === "forum", count: e.comment_count, to: m[1] === "forum/reply" ? "write" : m[3] ? "comments" : "",
       }),
     ];
   });
@@ -191,38 +378,54 @@
     if (!me) return R.empty(T("сначала войди", "log in first"));
     ctx.head(id ? T("правка", "editing") : T("новая запись", "new post"));
     const e = id ? await R.get(`/entries/${id}?kind=${kind}`, 0) : { visibility: "public", allow_comments: true, media: [], tags: [] };
+    if (id && e.author_id !== me.id) return R.empty(T("это не твоя запись", "this one isn't yours"), T("менять её может только автор", "only its author can change it"));
     const cats = !code ? await R.get("/categories/" + kind, 600000).catch(() => []) : [];
     const draftKey = `spaceten-rf-draft:${me.id}:${kind}`;
-    let draft = null;
-    if (!id) try { draft = JSON.parse(localStorage.getItem(draftKey)); } catch {}
+    if (!id) try { Object.assign(e, JSON.parse(localStorage.getItem(draftKey))); } catch {}
+    // a section that's closed for new posts isn't in the list, but the post is still in it
+    const sections = id && e.category_id && cats.length && !cats.some(c => c.id === e.category_id) ? [{ id: e.category_id, name: e.category_name || T("как сейчас", "the current one") }, ...cats] : cats;
 
     const form = div("rf-card rf-form");
-    const title = R.input(draft?.title ?? e.title, { maxLength: LIMIT[kind][0], placeholder: T("о чём это", "what's it about") });
-    const text = R.area(draft?.body ?? e.body, { maxLength: LIMIT[kind][1], rows: code ? 14 : 8, spellcheck: !code, className: "rf-in" + (code ? " code" : ""), placeholder: code ? "<style>\n…\n</style>" : T("текст", "text") });
+    const title = R.input(e.title, { maxLength: LIMIT[kind][0], placeholder: T("о чём это", "what's it about") });
+    const text = R.area(e.body, { maxLength: LIMIT[kind][1], rows: code ? 14 : 8, spellcheck: !code, className: "rf-in" + (code ? " code" : ""), placeholder: code ? "<style>\n…\n</style>" : T("текст", "text") });
     const vis = R.select(e.visibility, [["public", T("всем", "everyone")], ["friends", T("друзьям", "friends")], ...(blog ? [["favorites", T("избранным", "favorites")], ["link_only", T("по ссылке", "link only")]] : []), ["private", T("только мне", "only me")]]);
-    const cat = R.select(e.category_id ?? q.get("category") ?? "", [["", T("без раздела", "no section")], ...cats.map(c => [c.id, c.name])]);
-    const life = R.select(10, [[1, T("1 день", "1 day")], [5, T("5 дней", "5 days")], [10, T("10 дней", "10 days")]]);
+    const cat = R.select((id ? null : q.get("category")) ?? e.category_id ?? "", [["", forum ? T("выбери раздел", "pick a section") : T("без раздела", "no section")], ...sections.map(c => [c.id, c.name])]);
+    const life = R.select(e.lifespan ?? 10, [[1, T("1 день", "1 day")], [5, T("5 дней", "5 days")], [10, T("10 дней", "10 days")]]);
     const talk = R.check(e.allow_comments !== false), css = R.area(e.theme_css, { maxLength: 16000, className: "rf-in code", spellcheck: false, rows: 4, placeholder: ".st-body { … }" });
-    const words = R.input("", { placeholder: "dark, aero, gif" }), left = el("small", { className: "rf-right" }), look = div("rf-preview");
-    const pics = forum ? null : R.attach(form, text), cap = !id && !code ? R.captcha() : null;
+    const words = R.input(e.words, { placeholder: "dark, aero, gif" }), left = el("small", { className: "rf-right" }), look = div("rf-preview");
+    // the site doesn't change a layout's pictures and tags after it's out
+    const pics = forum || code && id ? null : R.attach(form, text), cap = !id && !code ? R.captcha() : null;
 
-    let kept = [...(e.media || [])], changed = false;
-    const old = div("rf-thumbs");
-    const drawOld = () => old.replaceChildren(...kept.map(x => div("", el("img", { src: R.pic(x), alt: "" }), btn("×", () => { kept = kept.filter(y => y !== x); changed = true; drawOld(); }, "", T("убрать", "remove")))));
-    drawOld();
-    let soon = 0;
+    let kept = (Array.isArray(e.media) ? e.media : []).filter(x => R.ID.test(x)), changed = false, soon = 0, sent = false, loading = 0, drawn = "";
+    const thumb = x => {
+      const n = div("", el("img", { src: R.pic(x), alt: "" }), pics && btn("×", () => { kept = kept.filter(y => y !== x); changed = true; typed(); return R.gone(n); }, "", T("убрать", "remove")));
+      return n;
+    };
+    const old = div("rf-thumbs", kept.map(thumb));
+    // only when something in it changed: players would start over
+    const draw = () => {
+      const sig = !code && text.value.trim() && (css.value.trim() || /<[a-z]/i.test(text.value)) ? css.value + "\0" + text.value : "", first = !drawn;
+      if (sig === drawn) return;
+      drawn = sig;
+      look.replaceChildren(...(sig ? [el("small", { textContent: T("как это будет выглядеть", "how it will look") }), css.value.trim() ? dressed(text.value, css.value).host : R.body(text.value)] : []));
+      if (first && look.isConnected) R.grow(look);
+    };
+    const tell = () => { left.textContent = text.value.length + " / " + LIMIT[kind][1]; };
     const typed = () => {
-      left.textContent = text.value.length + " / " + LIMIT[kind][1];
+      tell();
       clearTimeout(soon);
       soon = setTimeout(() => {
         // what you wrote survives a closed page, until it's published
-        if (!id) title.value || text.value ? localStorage.setItem(draftKey, JSON.stringify({ title: title.value, body: text.value })) : localStorage.removeItem(draftKey);
-        if (!code) look.replaceChildren(...(/<[a-z]/i.test(text.value) ? [el("small", { textContent: T("как это будет выглядеть", "how it will look") }), R.body(text.value)] : []));
+        if (!id && !sent) try {
+          if (title.value || text.value || css.value || kept.length) localStorage.setItem(draftKey, JSON.stringify({ title: title.value, body: text.value, media: kept, visibility: vis.value, category_id: cat.value, lifespan: +life.value, allow_comments: talk.checked, theme_css: css.value, words: words.value }));
+          else localStorage.removeItem(draftKey);
+        } catch {}
+        draw();
       }, 400);
     };
-    title.addEventListener("input", typed);
-    text.addEventListener("input", typed);
-    typed();
+    form.addEventListener("input", typed);
+    tell();
+    draw();
     // a picture right in the text, where the cursor is
     const inline = () => {
       const f = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp,image/gif", hidden: true });
@@ -230,21 +433,29 @@
         const file = f.files[0];
         f.value = "";
         if (!file) return;
+        if (kept.length + pics.files.length + loading >= 4) return R.toast(T("картинок можно до 4", "4 pictures at most"), true);
         R.toast(T("загружаю…", "uploading…"));
+        loading++;
         try {
-          const x = await st.upload(file);
+          const x = await st.upload(file), n = thumb(x);
           kept.push(x);
           changed = true;
-          drawOld();
+          old.append(n);
+          R.move(n, [{ opacity: 0, transform: "scale(.9)" }, {}], 160);
           text.setRangeText(`<img src="/api/v1/media/${x}" alt="">\n`, text.selectionStart, text.selectionEnd, "end");
+          // the box grows to fit it
           text.dispatchEvent(new Event("input"));
-        } catch (x) { R.toast(x.message, true); }
+          typed();
+        } catch (x) { R.toast(x.message, true); } finally { loading--; }
       };
       return [btn([icon("clip"), T("картинка в текст", "picture into the text")], () => f.click(), "soft"), f];
     };
     const go = btn(id ? T("сохранить", "save") : T("опубликовать", "publish"), async () => {
       if (!title.value.trim()) { title.focus(); throw Error(T("нужно название", "it needs a title")); }
-      if (!text.value.trim()) { text.focus(); throw Error(T("нужен текст", "it needs some text")); }
+      if (loading) throw Error(T("картинка ещё загружается", "a picture is still uploading"));
+      // with a picture the words aren't a must
+      if (!text.value.trim() && (code || !pics || !kept.length && !pics.files.length)) { text.focus(); throw Error(T("нужен текст", "it needs some text")); }
+      if (forum && !id && cats.length && !cat.value) { cat.focus(); throw Error(T("выбери раздел", "pick a section")); }
       if (cap && !cap.ok()) { cap.focus(); throw Error(T("осталась капча", "the captcha is left")); }
       if (pics && kept.length + pics.files.length > 4) throw Error(T("картинок можно до 4", "4 pictures at most"));
       const up = pics ? await pics.upload() : [];
@@ -253,15 +464,17 @@
       if (cats.length) d.category_id = cat.value || null;
       if (blog) d.theme_css = css.value;
       if (!id && kind === "bulletin") d.lifespan = +life.value;
-      // the site doesn't change a layout's pictures and tags after it's out
-      if (!forum && (id ? !code && (changed || up.length) : true)) d.media = [...kept, ...up];
+      if (pics && (!id || changed || up.length)) d.media = [...kept, ...up];
       if (!id && code) d.tags = [...new Set(words.value.toLowerCase().split(",").map(x => x.trim()).filter(Boolean))].slice(0, 12);
       let r;
       try { r = await R.call(id ? "PATCH" : "POST", "/entries" + (id ? "/" + id : ""), id ? d : { kind, ...d, ...(cap?.value ?? {}) }); }
       catch (x) { cap?.renew(); throw x; }
+      sent = true;
       clearTimeout(soon);
-      localStorage.removeItem(draftKey);
-      R.go(k.path + (id || r.id));
+      if (!id) localStorage.removeItem(draftKey);
+      // you may have left while the pictures were going up: then it only says so. and "back" doesn't lead to a sent form
+      const at = id || r?.id;
+      if (ctx.alive()) R.go(at ? k.path + at : k.list, true); else R.toast(id ? T("сохранено", "saved") : T("опубликовано", "published"));
     }, "go");
     form.append(
       R.field(T("название", "title"), title), R.field(code ? T("код", "code") : T("текст", "text"), text),
@@ -271,10 +484,12 @@
         !id && kind === "bulletin" && R.field(T("сколько живёт", "how long it lives"), life), !id && code && R.field(T("теги через запятую", "tags, comma between"), words)),
       ...[!forum && el("label", { className: "rf-line" }, talk, T("можно комментировать", "people can comment")),
         blog && el("details", { open: !!e.theme_css }, el("summary", { textContent: T("своё оформление записи (css)", "your own look for this post (css)") }), css),
-        cap && R.field(T("сайт просит капчу", "the site wants a captcha"), cap.node)].filter(Boolean),
-      div("rf-row", go, btn(T("отмена", "cancel"), () => history.length > 1 ? history.back() : R.go(k.list))));
+        // not a label: a click on the words would press "another picture" and wipe what you typed
+        cap && div("rf-field", el("span", { textContent: T("сайт просит капчу", "the site wants a captcha") }), cap.node)].filter(Boolean),
+      div("rf-row", go, btn(T("отмена", "cancel"), () => R.back(k.list))));
     const names = { blog: T("запись в блог", "blog post"), bulletin: T("новый бюллетень", "new bulletin"), forum: T("новая тема", "new topic"), layout: T("поделиться лейаутом", "share a layout") };
-    const until = id && e.editable_until ? T("править можно до ", "editable until ") + new Date(e.editable_until).toLocaleTimeString(T("ru-RU", "en-GB"), { hour: "2-digit", minute: "2-digit" }) : "";
+    const until = !id || !e.editable_until ? "" : Date.parse(e.editable_until) < Date.now() ? T("время на правку вышло, сайт её не примет", "the time to edit is over, the site won't take it")
+      : T("править можно до ", "editable until ") + new Date(e.editable_until).toLocaleTimeString(T("ru-RU", "en-GB"), { hour: "2-digit", minute: "2-digit" });
     return [R.head(id ? T("правка", "editing") : names[kind], { back: k.list, sub: until }), form];
   }
   for (const [re, kind] of [

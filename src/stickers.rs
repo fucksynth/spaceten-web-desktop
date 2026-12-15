@@ -5,7 +5,7 @@ use crate::{dir, SITE};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::borrow::Cow;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use wry::http::Response;
 
 /// where the page fetches the pictures from
@@ -17,9 +17,14 @@ pub const SERVER: &str = match option_env!("SPACETEN_STICKERS") {
 };
 /// one change to packs.json at a time: the window and the sharing threads both write it
 static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+/// one long job at a time: sharing the same pack twice at once would put it on the server twice, and only one key survives.
+/// taken before LOCK, never after, and never on the window thread
+static JOB: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// a pack can't grow forever, and neither can the list of packs
 const PACKS: usize = 60;
 const ITEMS: usize = 200;
+/// the shared server takes this many per pack
+const SHARED: usize = 120;
 /// one picture. the page shrinks them to 256 pixels before saving, so this is a lot
 const BIG: usize = 2 << 20;
 /// one upload request to the shared server, in base64
@@ -52,7 +57,12 @@ static PACKS_NOW: std::sync::Mutex<Option<Vec<Pack>>> = std::sync::Mutex::new(No
 fn load() -> Vec<Pack> {
     let mut now = PACKS_NOW.lock().unwrap_or_else(|e| e.into_inner());
     now.get_or_insert_with(|| {
-        let mut v: Vec<Pack> = std::fs::read(root().join("packs.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let file = root().join("packs.json");
+        let mut v: Vec<Pack> = std::fs::read(&file).map_or_else(|_| vec![], |b| serde_json::from_slice(&b).unwrap_or_else(|_| {
+            // can't read it, and the next change writes over it. the pictures are still there, so keep what was in it
+            let _ = std::fs::copy(&file, root().join("packs.json.bad"));
+            vec![]
+        }));
         v.retain(|p| clean(&p.id));
         for p in &mut v {
             p.items.retain(|f| clean(f));
@@ -61,14 +71,26 @@ fn load() -> Vec<Pack> {
     }).clone()
 }
 
-fn save(v: &[Pack]) {
-    let r = root();
-    let _ = std::fs::create_dir_all(&r);
-    let tmp = r.join("packs.json.tmp");
-    if std::fs::write(&tmp, serde_json::to_vec_pretty(v).unwrap_or_default()).is_ok() {
-        let _ = std::fs::rename(&tmp, r.join("packs.json"));
-    }
+/// memory always gets the change. an error means the disk didn't, and it would be gone after a restart
+fn save(v: &[Pack]) -> Result<(), String> {
+    use std::io::Write;
     *PACKS_NOW.lock().unwrap_or_else(|e| e.into_inner()) = Some(v.to_vec());
+    let put = || -> std::io::Result<()> {
+        let (tmp, file) = (root().join("packs.json.tmp"), root().join("packs.json"));
+        std::fs::create_dir_all(root())?;
+        {
+            let mut f = std::fs::File::create(&tmp)?;
+            f.write_all(&serde_json::to_vec_pretty(v)?)?;
+            // really on the disk before it takes the old one's place, or a power cut leaves an empty list
+            f.sync_all()?;
+        }
+        // an antivirus may be holding the old one for a moment
+        std::fs::rename(&tmp, &file).or_else(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            std::fs::rename(&tmp, &file)
+        })
+    };
+    put().map_err(|e| format!("{}{e}", tr!("не записалось на диск: ", "couldn't write to the disk: ")))
 }
 
 /// one pack by a rule, without copying the whole list around
@@ -83,6 +105,48 @@ fn lock() -> std::sync::MutexGuard<'static, ()> {
 
 fn webp(b: &[u8]) -> bool {
     b.len() > 12 && &b[..4] == b"RIFF" && &b[8..12] == b"WEBP"
+}
+
+/// a webp with nothing cut off at the end. it says its own length
+fn full(b: &[u8]) -> bool {
+    webp(b) && b.len() - 8 >= u32::from_le_bytes([b[4], b[5], b[6], b[7]]) as usize
+}
+
+/// what a picture really is, as a file ending
+fn kind(b: &[u8]) -> Option<&'static str> {
+    if b.starts_with(b"\x89PNG") {
+        Some("png")
+    } else if webp(b) {
+        Some("webp")
+    } else if b.starts_with(&[0xff, 0xd8]) {
+        Some("jpg")
+    } else {
+        None
+    }
+}
+
+/// a picture of somebody's pack you only looked at
+fn cached(sid: &str, n: usize) -> PathBuf {
+    root().join("_cache").join(format!("{sid}-{n}.webp"))
+}
+
+/// the page may ask for a picture any moment and then remembers it for a year, so it never gets to see half of one
+fn put(path: &Path, b: &[u8]) -> Result<(), String> {
+    let tmp = path.with_extension(format!("{}.tmp", fresh("")));
+    std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, path)).or_else(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        // somebody else was faster, it's the same picture
+        if path.exists() { Ok(()) } else { Err(e.to_string()) }
+    })
+}
+
+/// what the server knows about a pack, and how many stickers are in it
+fn info(sid: &str) -> Result<(Value, usize), String> {
+    let b = crate::net::send("GET", &format!("{SERVER}/v1/packs/{sid}"), None, None, 64 * 1024)
+        .map_err(|e| if e.contains("no such pack") { tr!("такого набора нет, может ссылку закрыли", "no such pack, maybe the link was closed").to_string() } else { e })?;
+    let m: Value = serde_json::from_slice(&b).map_err(|e| e.to_string())?;
+    let count = m["count"].as_u64().unwrap_or(0).min(SHARED as u64) as usize;
+    Ok((m, count))
 }
 
 /// the hash the server knows a picture by. it never gets the id itself
@@ -111,9 +175,10 @@ fn whole(sid: &str, count: usize) -> Result<Vec<Vec<u8>>, String> {
     Ok(out)
 }
 
-/// names that are safe to use as a folder or a file: letters, digits, dash, dot, and no ".." tricks
+/// names that are safe to use as a folder or a file: letters, digits, dash, dot, and no ".." tricks.
+/// windows drops a dot at the end, so "p1." would be the folder of "p1"
 fn clean(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && !s.starts_with('.') && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+    !s.is_empty() && s.len() <= 64 && !s.starts_with('.') && !s.ends_with('.') && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
 }
 
 fn name(v: &Value) -> String {
@@ -132,8 +197,8 @@ fn fresh(prefix: &str) -> String {
 pub fn list() -> Value {
     json!(load().iter().map(|p| json!({
         "id": p.id, "name": p.name, "shared": p.shared, "mine": p.key.is_some(),
-        // added since the pack went up, so the link doesn't have them yet
-        "fresh": if p.key.is_some() { p.items.iter().filter(|f| !p.numbered.contains(f)).count() } else { 0 },
+        // added since the pack went up, so the link doesn't have them yet. only as many as still fit there
+        "fresh": if p.key.is_some() { p.items.iter().filter(|f| !p.numbered.contains(f)).count().min(SHARED.saturating_sub(p.numbered.len())) } else { 0 },
         "link": p.shared.as_ref().map(|s| format!("{SERVER}/p/{s}")),
         "items": p.items.iter().map(|f| json!({"file": f, "url": format!("{HOME}{}/{f}", p.id)})).collect::<Vec<_>>(),
     })).collect::<Vec<_>>())
@@ -164,9 +229,10 @@ fn later(v: &Value) -> Result<Value, String> {
     match v["do"].as_str() {
         // put a pack on the server and remember its id and key
         Some("share") => {
+            let _job = JOB.lock().unwrap_or_else(|e| e.into_inner());
             let id = v["pack"].as_str().unwrap_or("");
             let p = one(|p| p.id == id).ok_or("no pack")?;
-            let fresh: Vec<&String> = p.items.iter().filter(|f| !p.numbered.contains(f)).take(120 - p.numbered.len().min(120)).collect();
+            let fresh: Vec<&String> = p.items.iter().filter(|f| !p.numbered.contains(f)).take(SHARED.saturating_sub(p.numbered.len())).collect();
             if fresh.is_empty() || p.shared.is_some() && p.key.is_none() {
                 return if p.items.is_empty() { Err(tr!("пак пустой", "the pack is empty").into()) } else { Ok(list()) };
             }
@@ -174,6 +240,9 @@ fn later(v: &Value) -> Result<Value, String> {
             let (mut files, pics): (Vec<String>, Vec<String>) = fresh.into_iter()
                 .filter_map(|f| std::fs::read(root().join(&p.id).join(f)).ok().map(|b| (f.clone(), b64(&b))))
                 .unzip();
+            if files.is_empty() {
+                return Err(tr!("картинки стикеров пропали с диска", "the sticker pictures are gone from the disk").into());
+            }
             // the host in front of the server cuts off requests past ~10 mb, so a big pack goes up in parts of ~3 mb
             let mut parts: Vec<Vec<String>> = vec![vec![]];
             let mut size = 0;
@@ -189,14 +258,21 @@ fn later(v: &Value) -> Result<Value, String> {
             if let (Some(sid), Some(key)) = (&p.shared, &p.key) {
                 for part in parts {
                     let body = json!({ "stickers": part }).to_string();
-                    crate::net::send("POST", &format!("{SERVER}/v1/packs/{sid}/add"), Some(&body), Some(key), 64 * 1024)?;
+                    let r = crate::net::send("POST", &format!("{SERVER}/v1/packs/{sid}/add"), Some(&body), Some(key), 64 * 1024)?;
+                    let count = serde_json::from_slice::<Value>(&r).ok().and_then(|r| r["count"].as_u64()).unwrap_or(0).min(SHARED as u64) as usize;
                     let done: Vec<String> = files.drain(..part.len()).collect();
                     let _g = lock();
                     let mut packs = load();
                     if let Some(x) = packs.iter_mut().find(|x| x.id == p.id) {
+                        // an earlier part may have landed without us hearing back. leave its numbers empty,
+                        // or every sticker after it would show up as a different one
+                        let start = count.saturating_sub(done.len());
+                        if x.numbered.len() < start {
+                            x.numbered.resize(start, "-".into());
+                        }
                         x.numbered.extend(done);
+                        save(&packs)?;
                     }
-                    save(&packs);
                 }
                 return Ok(list());
             }
@@ -211,16 +287,22 @@ fn later(v: &Value) -> Result<Value, String> {
                     return Err(if e.contains("nothing here") { tr!("сервер стикеров старый, большие наборы он не берёт", "the sticker server is old and can't take big packs").into() } else { e });
                 }
             }
-            let _g = lock();
-            let mut packs = load();
-            if let Some(x) = packs.iter_mut().find(|x| x.id == p.id) {
-                (x.shared, x.key, x.numbered) = (Some(sid.into()), Some(key.into()), files);
+            {
+                let _g = lock();
+                let mut packs = load();
+                if let Some(x) = packs.iter_mut().find(|x| x.id == p.id) {
+                    (x.shared, x.key, x.numbered) = (Some(sid.into()), Some(key.into()), files);
+                    save(&packs)?;
+                    return Ok(list());
+                }
             }
-            save(&packs);
-            Ok(list())
+            // you deleted the pack while it was going up. nobody would have the key, so take it down now
+            let _ = crate::net::send("DELETE", &format!("{SERVER}/v1/packs/{sid}"), None, Some(key), 4096);
+            Err("no pack".into())
         }
         // take your shared pack down. the stickers stay on your computer
         Some("unshare") => {
+            let _job = JOB.lock().unwrap_or_else(|e| e.into_inner());
             let id = v["pack"].as_str().unwrap_or("");
             let p = one(|p| p.id == id).ok_or("no pack")?;
             if let (Some(sid), Some(key)) = (&p.shared, &p.key) {
@@ -236,44 +318,52 @@ fn later(v: &Value) -> Result<Value, String> {
             if let Some(x) = packs.iter_mut().find(|x| x.id == p.id) {
                 (x.shared, x.key, x.numbered) = (None, None, vec![]);
             }
-            save(&packs);
+            save(&packs)?;
             Ok(list())
         }
         // somebody's shared pack becomes yours: every picture is downloaded once
         Some("import") => {
             let sid = code(v["code"].as_str().unwrap_or("")).ok_or(tr!("это не похоже на ссылку на набор", "that doesn't look like a pack link"))?;
-            if let Some(p) = one(|p| p.shared.as_deref() == Some(&sid)) {
-                return Ok(json!({ "list": list(), "pack": p.id }));
+            let full_up = || tr!("слишком много паков", "too many packs").to_string();
+            // is it here already, and is there room. asked again at the end, a download takes a while
+            let here = |packs: &[Pack]| packs.iter().find(|p| p.shared.as_deref() == Some(sid.as_str())).map(|p| p.id.clone());
+            let packs = { let _g = lock(); load() };
+            if let Some(id) = here(&packs) {
+                return Ok(json!({ "list": list(), "pack": id }));
             }
-            let m: Value = serde_json::from_slice(&crate::net::get(&format!("{SERVER}/v1/packs/{sid}"), false, 64 * 1024)?).map_err(|e| e.to_string())?;
-            let count = m["count"].as_u64().unwrap_or(0).min(120) as usize;
+            if packs.len() >= PACKS {
+                return Err(full_up());
+            }
+            let (m, count) = info(&sid)?;
             if count == 0 {
                 return Err(tr!("набор пустой", "the pack is empty").into());
             }
+            // you usually look at a pack before taking it, then all of it is in the cache
+            let seen: Option<Vec<Vec<u8>>> = (0..count).map(|n| std::fs::read(cached(&sid, n)).ok().filter(|b| full(b))).collect();
+            let pics = match seen {
+                Some(pics) => pics,
+                None => whole(&sid, count)?,
+            };
             let local = fresh("p");
             let folder = root().join(&local);
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-            let mut files = vec![];
-            let got = whole(&sid, count).and_then(|pics| {
-                for (n, b) in pics.iter().enumerate() {
-                    let f = format!("{n}.webp");
-                    std::fs::write(folder.join(&f), b).map_err(|e| e.to_string())?;
-                    files.push(f);
-                }
-                Ok(())
-            });
-            if let Err(e) = got {
+            let files: Vec<String> = (0..count).map(|n| format!("{n}.webp")).collect();
+            let wrote = std::fs::create_dir_all(&folder).and_then(|_| files.iter().zip(&pics).try_for_each(|(f, b)| std::fs::write(folder.join(f), b)));
+            if let Err(e) = wrote {
                 let _ = std::fs::remove_dir_all(&folder);
-                return Err(e);
+                return Err(e.to_string());
             }
             let _g = lock();
             let mut packs = load();
+            if let Some(id) = here(&packs) {
+                let _ = std::fs::remove_dir_all(&folder);
+                return Ok(json!({ "list": list(), "pack": id }));
+            }
             if packs.len() >= PACKS {
                 let _ = std::fs::remove_dir_all(&folder);
-                return Err(tr!("слишком много паков", "too many packs").into());
+                return Err(full_up());
             }
-            packs.push(Pack { id: local.clone(), name: name(&m["name"]), items: files.clone(), shared: Some(sid), key: None, numbered: files });
-            save(&packs);
+            packs.push(Pack { id: local.clone(), name: name(&m["name"]), items: files.clone(), shared: Some(sid.clone()), key: None, numbered: files });
+            save(&packs)?;
             Ok(json!({ "list": list(), "pack": local }))
         }
         // a sticker went out: tell the server which spaceten picture it became
@@ -304,31 +394,39 @@ fn later(v: &Value) -> Result<Value, String> {
         // `few` is for the small card under a link: only the first pictures
         Some("view") => {
             let sid = code(v["id"].as_str().unwrap_or("")).ok_or("bad id")?;
-            let m: Value = serde_json::from_slice(&crate::net::get(&format!("{SERVER}/v1/packs/{sid}"), false, 64 * 1024)?).map_err(|e| e.to_string())?;
+            let (m, count) = info(&sid)?;
             let have = one(|p| p.shared.as_deref() == Some(&sid)).map(|p| p.id);
-            let count = m["count"].as_u64().unwrap_or(0).min(120) as usize;
             let show = v["few"].as_u64().map_or(count, |f| (f as usize).min(count));
             let cache = root().join("_cache");
             let _ = std::fs::create_dir_all(&cache);
-            // a cache, not an archive: past 50 mb it starts over
-            if std::fs::read_dir(&cache).map_or(0, |d| d.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum::<u64>()) > 50 << 20 {
-                let _ = std::fs::remove_dir_all(&cache);
-                let _ = std::fs::create_dir_all(&cache);
+            // a cache, not an archive: past 50 mb the old ones go. what came in the last hour may still be on the screen
+            let kept: Vec<_> = std::fs::read_dir(&cache).into_iter().flatten().flatten().filter_map(|e| Some((e.path(), e.metadata().ok()?))).collect();
+            if kept.iter().map(|(_, m)| m.len()).sum::<u64>() > 50 << 20 {
+                for (path, m) in &kept {
+                    if m.modified().ok().and_then(|t| t.elapsed().ok()).map_or(true, |age| age.as_secs() > 3600) {
+                        let _ = std::fs::remove_file(path);
+                    }
+                }
             }
-            let path = |n: usize| cache.join(format!("{sid}-{n}.webp"));
-            let missing: Vec<usize> = (0..show).filter(|n| !path(*n).exists()).collect();
+            let missing: Vec<usize> = (0..show).filter(|n| !std::fs::read(cached(&sid, *n)).is_ok_and(|b| full(&b))).collect();
             if missing.len() > 6 {
                 for (n, b) in whole(&sid, show)?.iter().enumerate() {
-                    let _ = std::fs::write(path(n), b);
+                    put(&cached(&sid, n), b)?;
                 }
             } else {
-                for n in missing {
+                // a few small ones, all at once: the card under a link shouldn't wait for them one by one
+                let sid = sid.as_str();
+                let one = move |n: usize| -> Result<(), String> {
                     let b = crate::net::get(&format!("{SERVER}/v1/packs/{sid}/{n}.webp"), false, BIG)?;
                     if !webp(&b) {
                         return Err("the server sent something odd".into());
                     }
-                    let _ = std::fs::write(path(n), b);
-                }
+                    put(&cached(sid, n), &b)
+                };
+                std::thread::scope(|s| {
+                    let jobs: Vec<_> = missing.into_iter().map(|n| s.spawn(move || one(n))).collect();
+                    jobs.into_iter().map(|j| j.join().unwrap_or_else(|_| Err("?".into()))).collect::<Result<Vec<()>, String>>()
+                })?;
             }
             let urls: Vec<String> = (0..show).map(|n| format!("{HOME}_cache/{sid}-{n}.webp")).collect();
             Ok(json!({ "id": sid, "name": m["name"], "count": count, "have": have, "link": format!("{SERVER}/p/{sid}"), "urls": urls }))
@@ -343,38 +441,36 @@ fn later(v: &Value) -> Result<Value, String> {
         }
         // and back. a pack that's here already stays as it is, so loading the same file twice changes nothing
         Some("unpack") => {
+            let _job = JOB.lock().unwrap_or_else(|e| e.into_inner());
             for x in v["packs"].as_array().into_iter().flatten() {
                 let Some(id) = x["id"].as_str().filter(|s| clean(s) && s.starts_with('p')) else { continue };
                 let shared = x["shared"].as_str().and_then(code);
-                let _g = lock();
-                let mut packs = load();
+                let packs = { let _g = lock(); load() };
+                // windows doesn't tell big letters from small ones in names
+                if packs.iter().any(|p| p.id.eq_ignore_ascii_case(id) || shared.is_some() && p.shared == shared) {
+                    continue;
+                }
                 if packs.len() >= PACKS {
                     return Err(tr!("слишком много паков", "too many packs").into());
                 }
-                if packs.iter().any(|p| p.id == id || shared.is_some() && p.shared == shared) {
-                    continue;
-                }
+                // the pictures go in without the lock, or the window would freeze until they're all written
                 let folder = root().join(id);
                 std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-                let mut items = vec![];
+                let mut items: Vec<String> = vec![];
                 for f in x["items"].as_array().into_iter().flatten().take(ITEMS) {
-                    let Some(file) = f[0].as_str().filter(|f| clean(f) && !items.iter().any(|i| i == f)) else { continue };
+                    let Some(file) = f[0].as_str().filter(|f| clean(f) && !items.iter().any(|i| i.eq_ignore_ascii_case(f))) else { continue };
                     let Some(b) = f[1].as_str().filter(|s| s.len() < BIG * 4 / 3 + 8).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()) else { continue };
                     // the name says what it is, and it has to be true
-                    let fits = match file.rsplit('.').next() {
-                        Some("webp") => webp(&b),
-                        Some("png") => b.starts_with(b"\x89PNG"),
-                        Some("jpg") => b.starts_with(&[0xff, 0xd8]),
-                        _ => false,
-                    };
-                    if fits && std::fs::write(folder.join(file), b).is_ok() {
+                    if kind(&b).is_some_and(|k| file.rsplit('.').next() == Some(k)) && std::fs::write(folder.join(file), b).is_ok() {
                         items.push(file.to_string());
                     }
                 }
                 let key = x["key"].as_str().filter(|k| k.len() <= 64 && k.bytes().all(|c| c.is_ascii_alphanumeric())).map(String::from);
-                let numbered = x["numbered"].as_array().into_iter().flatten().filter_map(|f| f.as_str().filter(|f| clean(f)).map(String::from)).take(120).collect();
+                let numbered = x["numbered"].as_array().into_iter().flatten().filter_map(|f| f.as_str().filter(|f| clean(f)).map(String::from)).take(SHARED).collect();
+                let _g = lock();
+                let mut packs = load();
                 packs.push(Pack { id: id.into(), name: name(&x["name"]), items, key: key.filter(|_| shared.is_some()), shared, numbered });
-                save(&packs);
+                save(&packs)?;
             }
             Ok(list())
         }
@@ -391,11 +487,12 @@ pub fn slow(what: &str) -> bool {
 pub fn act(v: &Value) -> Result<Value, String> {
     let _g = lock();
     let mut packs = load();
-    // files nobody points at once the list is saved
+    // files and folders nobody points at once the list is saved
     let mut gone: Vec<PathBuf> = vec![];
     let find = |packs: &[Pack], id: &Value| packs.iter().position(|p| Some(p.id.as_str()) == id.as_str());
     match v["do"].as_str() {
-        Some("list") => {}
+        // every page asks for it when it opens the panel, there's nothing to write down
+        Some("list") => return Ok(list()),
         Some("new") => {
             if packs.len() >= PACKS {
                 return Err(tr!("слишком много паков", "too many packs").into());
@@ -409,7 +506,7 @@ pub fn act(v: &Value) -> Result<Value, String> {
         Some("drop") => {
             let i = find(&packs, &v["pack"]).ok_or("no pack")?;
             let p = packs.remove(i);
-            let _ = std::fs::remove_dir_all(root().join(&p.id));
+            gone.push(root().join(&p.id));
         }
         Some("move") => {
             // a pack one step left or right
@@ -423,7 +520,7 @@ pub fn act(v: &Value) -> Result<Value, String> {
             let i = find(&packs, &v["pack"]).ok_or("no pack")?;
             let f = v["file"].as_str().filter(|f| clean(f)).ok_or("bad file")?;
             packs[i].items.retain(|x| x != f);
-            let _ = std::fs::remove_file(root().join(&packs[i].id).join(f));
+            gone.push(root().join(&packs[i].id).join(f));
         }
         // the page squeezed some of our old pngs into webp: {swap: [[file, base64], ...]}. same sticker, same place, new file
         Some("swap") => {
@@ -444,7 +541,16 @@ pub fn act(v: &Value) -> Result<Value, String> {
         }
         Some("add") => {
             // pictures come as base64, already made small by the page
+            use base64::Engine;
+            let pics: Vec<(&str, Vec<u8>)> = v["files"].as_array().into_iter().flatten()
+                .filter_map(|f| f.as_str().filter(|s| s.len() < BIG * 4 / 3 + 8).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()))
+                .filter_map(|b| Some((kind(&b)?, b)))
+                .collect();
+            if pics.is_empty() {
+                return Err(tr!("тут нет картинок", "no pictures here").into());
+            }
             let i = match find(&packs, &v["pack"]) {
+                Some(i) if packs[i].items.len() >= ITEMS => return Err(tr!("пак полный, больше 200 не влезет", "the pack is full, 200 is the most it can hold").into()),
                 Some(i) => i,
                 None if packs.len() < PACKS => {
                     packs.push(Pack { id: fresh("p"), name: name(&v["name"]), ..Default::default() });
@@ -454,32 +560,19 @@ pub fn act(v: &Value) -> Result<Value, String> {
             };
             let folder = root().join(&packs[i].id);
             std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-            use base64::Engine;
-            for (n, f) in v["files"].as_array().into_iter().flatten().enumerate() {
-                if packs[i].items.len() >= ITEMS {
-                    break;
-                }
-                let Some(b) = f.as_str().filter(|s| s.len() < BIG * 4 / 3 + 8).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()) else { continue };
-                let ext = if b.starts_with(b"\x89PNG") {
-                    "png"
-                } else if b.len() > 12 && &b[..4] == b"RIFF" && &b[8..12] == b"WEBP" {
-                    "webp"
-                } else if b.starts_with(&[0xff, 0xd8]) {
-                    "jpg"
-                } else {
-                    continue;
-                };
+            let room = ITEMS - packs[i].items.len();
+            for (n, (ext, b)) in pics.iter().take(room).enumerate() {
                 let file = format!("{}.{ext}", fresh(&format!("s{n}-")));
-                if std::fs::write(folder.join(&file), &b).is_ok() {
-                    packs[i].items.push(file);
-                }
+                // no room on the disk? say so instead of a pack with nothing new in it
+                std::fs::write(folder.join(&file), b).map_err(|e| e.to_string())?;
+                packs[i].items.push(file);
             }
         }
         _ => return Err("?".into()),
     }
-    save(&packs);
+    save(&packs)?;
     for f in gone {
-        let _ = std::fs::remove_file(f);
+        let _ = if f.is_dir() { std::fs::remove_dir_all(f) } else { std::fs::remove_file(f) };
     }
     Ok(list())
 }
@@ -529,9 +622,16 @@ mod tests {
     }
 
     #[test]
+    fn kinds() {
+        assert!(full(b"RIFF\x06\0\0\0WEBPxx") && !full(b"RIFF\x07\0\0\0WEBPxx") && !full(b"RIFF"));
+        assert_eq!(kind(b"RIFF\x06\0\0\0WEBPxx"), Some("webp"));
+        assert_eq!((kind(b"\x89PNG\r\n"), kind(&[0xff, 0xd8, 0xff]), kind(b"GIF89a")), (Some("png"), Some("jpg"), None));
+    }
+
+    #[test]
     fn names() {
         assert!(clean("p18c3.png") && clean("s0-1a.webp"));
-        assert!(!clean("../x") && !clean("a/b") && !clean("") && !clean(".hidden") && !clean("a\\b"));
+        assert!(!clean("../x") && !clean("a/b") && !clean("") && !clean(".hidden") && !clean("a\\b") && !clean("p1."));
         assert_eq!(serve("/stickers/../packs.json").status(), 404);
         assert_eq!(serve("/stickers/p1/x.exe").status(), 404);
     }

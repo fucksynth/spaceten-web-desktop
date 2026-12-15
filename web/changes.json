@@ -2,11 +2,21 @@
  "1.1.1": {
   "ru": [
    "исправлено: в 1.1.0 тема программы и громкость слетали после загрузки страницы",
-   "«домой» без входа больше не показывает полупустую страницу"
+   "профили с темами стоят ровно так, как на сайте: блоки, заголовки и таблицы больше не съезжают",
+   "движется только то, что поменялось. вкладки, меню, комментарии и панель слева стали плавными, страница целиком больше не мигает",
+   "чат: по имени или аватарке открывается профиль, недописанное и неотправленное ждёт в своей беседе, а картинка не уйдёт в другую, если ты её переключил",
+   "плагины работают и на новых страницах, и в новом чате",
+   "безопаснее: чужая тема не может отправить программу по лишним адресам",
+   "и ещё больше двухсот мелких исправлений по всей программе"
   ],
   "en": [
    "fixed: in 1.1.0 the app's theme and the volume were lost after a page load",
-   "\"home\" without a login doesn't show a half-empty page anymore"
+   "themed profiles sit exactly the way they do on the site: blocks, headings and tables don't slide around anymore",
+   "only what changed moves. tabs, menus, comments and the left panel got smooth, and the whole page doesn't blink anymore",
+   "chat: a name or a face opens the profile, half typed and unsent messages wait in their own chat, and a picture can't end up in another one if you switch",
+   "plugins work on the new pages and in the new chat too",
+   "safer: someone's theme can't send the app to addresses it has no business with",
+   "and over two hundred small fixes all over the app"
   ]
  },
  "1.1.0": {

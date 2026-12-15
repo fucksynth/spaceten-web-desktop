@@ -7,7 +7,7 @@
 // @tags ru: удобство, чтение
 // @tags en: handy, reading
 // @author: fucksynth
-// @version: 1.3
+// @version: 1.4
 // custom profiles scroll inside their own frame in a shadow root, everything else scrolls the page
 const pane = () => {
   const r = document.querySelector(".st-layout-boundary")?.shadowRoot;
@@ -15,12 +15,18 @@ const pane = () => {
   return h && h.scrollHeight > h.clientHeight + 4 && getComputedStyle(h).overflowY !== "visible" ? h : null;
 };
 const scroller = () => pane() ?? document.scrollingElement ?? document.documentElement;
-const at = () => location.pathname + location.search;
+// asked every time: a plugin can start before there's a document
+const root = () => document.documentElement;
+// the phone app opens its own pages over the same address, so those get a spot of their own
+const at = () => location.pathname + location.search + "#" + (root()?.getAttribute("data-stm-page") ?? "");
+// reforged pages remember their place themselves, and a chat opens on what's new
+const ours = () => !!root()?.matches(".rf-on, .stx-on");
 // address -> how far down. newest last, the oldest go once there's too many
 const spots = new Map();
 let job = null;
 
 const note = () => {
+  if (ours()) return;
   const k = at();
   // our own scrolling while we put a page back doesn't count
   if (job && job.k === k) return;
@@ -52,25 +58,42 @@ const step = () => {
 };
 
 spaceten.on(window, "scroll", note, { passive: true });
-// the inner frame's scrolling doesn't reach window, so look now and then too
-const look = setInterval(() => { if (!job) note(); }, 400);
-spaceten.undo(() => clearInterval(look));
+// the inner frame's scrolling doesn't reach window, so listen right in there too
+const roots = new Set(), inner = { capture: true, passive: true };
+let off = false;
+const drop = r => { r.removeEventListener("scroll", note, inner); roots.delete(r); };
+const hook = (el, n = 0) => {
+  if (off || !el.isConnected) return;
+  for (const r of roots) if (!r.host.isConnected) drop(r);
+  const r = el.shadowRoot;
+  // the box can be there a moment before what's inside it
+  if (!r) return void (n < 10 && setTimeout(hook, 100, el, n + 1));
+  if (roots.has(r)) return;
+  r.addEventListener("scroll", note, inner);
+  roots.add(r);
+};
+spaceten.each(".st-layout-boundary", el => hook(el));
+spaceten.undo(() => { off = true; roots.forEach(drop); });
+// a page you open anew starts at the top, whatever it was the last time
+if (window.navigation) spaceten.on(navigation, "currententrychange", e => { if (e.navigationType === "push") spots.delete(at()); });
 spaceten.on(window, "popstate", e => {
   // the app opens pages with a made up popstate, those are new pages and start at the top.
   // a real one is back or forward
   if (!e.isTrusted) return stop();
   stop();
+  if (ours()) return;
   // back or forward between anchors on the same page: the browser's jump to the anchor is the point, leave it be
   let id = location.hash.slice(1);
   try { id = decodeURIComponent(id); } catch {}
   if (id && document.getElementById(id)) return;
   const k = at(), y = spots.get(k);
-  if (!y) return;
+  // a page you left at the very top goes back to the top too, the one before it could've been way down
+  if (y === undefined) return;
   job = { k, y, t0: performance.now(), ok: 0, t: setInterval(step, 50) };
   step();
 });
-// any move of yours wins. a click or a key may be about to leave the page too, and the inner frame
-// is only looked at now and then, so grab where it is right now
+// any move of yours wins. a click or a key may be about to leave the page too, and one you never
+// scrolled has no spot yet, so grab where it is right now
 for (const t of ["wheel", "touchstart", "keydown", "pointerdown"]) spaceten.on(window, t, e => {
   if (!e.isTrusted) return;
   if (job) stop();

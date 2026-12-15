@@ -11,9 +11,10 @@ devices = re.compile(r"con|prn|aux|nul|com[0-9]|lpt[0-9]", re.I)
 
 
 def named(v):
-    # a plain string or {"ru": .., "en": ..} with strings inside, and not empty
+    # a plain string or {"ru": .., "en": ..} with strings inside, and not empty. en is the fallback, without it
+    # the theme has no name at all in english
     if isinstance(v, dict):
-        return bool(v) and all(isinstance(x, str) and x.strip() for x in v.values())
+        return "en" in v and all(isinstance(x, str) and x.strip() for x in v.values())
     return isinstance(v, str) and bool(v.strip())
 
 
@@ -27,7 +28,7 @@ for p in root.glob("themes/*.json"):
     if not good_id.fullmatch(p.stem) or p.stem == "day" or p.stem.startswith("my-"):
         sys.exit(f"{p.name}: a theme name can only have letters, digits and dashes, and not be day or my-*")
     if any(not isinstance(t.get(c), str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", t[c]) for c in colors) or not named(t.get("name")):
-        sys.exit(f"{p.name} needs a name and all of {', '.join(colors)} as #rrggbb")
+        sys.exit(f"{p.name} needs a name (one text, or ru and en) and all of {', '.join(colors)} as #rrggbb")
     if not isinstance(t.get("dark", False), bool) or not isinstance(t.get("author", ""), str):
         sys.exit(f"{p.name}: dark is true or false, author is plain text")
     order = t.pop("order", 99)
@@ -50,6 +51,8 @@ for p in root.glob("plugins/*.js"):
     tags = {}
     for k, lang, v in re.findall(r"^// @(name|about|more|tags) (ru|en): (.+)$", text, re.M):
         v = v.strip()
+        if not v and k != "more":
+            sys.exit(f"{p.name}: @{k} {lang} is empty")
         if k == "more":
             # a long description can take several lines, they just add up
             tags.setdefault(k, {})[lang] = (tags.get(k, {}).get(lang, "") + " " + v).strip()
@@ -76,5 +79,8 @@ rev = rev if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 0 els
 if old != new:
     # only ever up, even with the clock behind the last run. the app takes a list only if its rev is bigger
     rev = max(int(time.time()), rev + 1)
-out.write_text(json.dumps({"rev": rev, **new}, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
+body = (json.dumps({"rev": rev, **new}, ensure_ascii=False, indent=1) + "\n").encode()
+# a fresh date on the same file would make cargo rebuild the whole app for nothing
+if not out.exists() or out.read_bytes() != body:
+    out.write_bytes(body)
 print(len(themes), "themes,", len(plugins), "plugins, rev", rev)

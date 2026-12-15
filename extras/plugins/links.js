@@ -7,8 +7,10 @@
 // @tags ru: приватность
 // @tags en: privacy
 // @author: fucksynth
-// @version: 1.1
-const junk = /^(utm_\w+|fbclid|gclid|gbraid|wbraid|dclid|msclkid|yclid|ysclid|igsh|igshid|mc_[ce]id|_openstat|twclid|ttclid|_hsenc|_hsmi|mkt_tok)$/i;
+// @version: 1.2
+const junk = /^(utm_\w+|fbclid|gclid|gbraid|wbraid|dclid|msclkid|yclid|ysclid|igsh|igshid|mc_[ce]id|_openstat|twclid|ttclid|_hsenc|_hsmi|mkt_tok|mibextid|srsltid|li_fat_id|_gl)$/i;
+// "si" in a share link says who shared it. elsewhere it can mean anything
+const SI = /(^|\.)(youtube\.com|youtu\.be|spotify\.com)$/i;
 // param name out of a raw "k=v" piece, without throwing on broken escapes
 const name = p => {
   const k = p.split("=", 1)[0].replace(/\+/g, " ");
@@ -21,12 +23,19 @@ const clean = e => {
   if (!a || !/^https?:$/.test(a.protocol) || a.origin === location.origin || !a.search) return;
   const u = new URL(a.href);
   // filter the raw query by hand: going through searchParams re-encodes every other param and can break the link
-  const all = u.search.slice(1).split("&"), keep = all.filter(p => !junk.test(name(p)));
+  const all = u.search.slice(1).split("&"), si = SI.test(u.hostname);
+  const keep = all.filter(p => { const k = name(p); return !junk.test(k) && !(si && k === "si"); });
   if (keep.length === all.length) return;
   u.search = keep.join("&");
-  if (!was.has(a)) { was.set(a, { orig: a.getAttribute("href") }); touched.add(new WeakRef(a)); }
+  if (!was.has(a)) {
+    // forget links that are gone, or the list only grows
+    for (const r of touched) if (!r.deref()) touched.delete(r);
+    touched.add(new WeakRef(a));
+  }
+  // there was junk in it, so the page put this address here itself, maybe a new one into an old link
+  const orig = a.getAttribute("href");
   a.href = u.href;
-  was.get(a).now = a.href;
+  was.set(a, { orig, now: a.href });
 };
 // right before you click or copy it
 for (const t of ["pointerdown", "contextmenu", "focusin"]) spaceten.on(document, t, clean, true);

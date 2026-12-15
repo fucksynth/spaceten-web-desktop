@@ -7,126 +7,145 @@
 // @tags ru: скорость, чтение
 // @tags en: speed, reading
 // @author: Dekavan
-// @version: 1.1
+// @version: 1.2
 let live = true;
 
-// what's far off screen loads later, what's close loads right away
-const seen = new Set();
-// chats (the site's and the app's own) and open dialogs keep their own loading
-const OFF = ".legacy-messenger, #stx, dialog, [role=dialog], form";
-const lazy = el => {
-  if (!live) return;
-  if (el.localName === "img") {
-    el.loading = "lazy";
-    el.decoding = "async";
-    el.setAttribute("fetchpriority", "low");
-  } else if (el.localName === "iframe") {
-    el.loading = "lazy";
-  }
-};
-const near = el => {
-  if (el.localName === "img") {
-    el.loading = "eager";
-    el.removeAttribute("fetchpriority");
-  } else if (el.localName === "iframe") {
-    el.loading = "eager";
-  }
-};
+// chats (the site's, the app's own, the phone's) and open dialogs keep their own loading
+const OFF = ".legacy-messenger, #stx, #stm-chat, dialog, [role=dialog], form";
+
+// the browser waits with lazy ones by itself, but the mark comes too late for something that already started.
+// so what turns out to be far below starts over: the request is dropped and goes out again when you get close
+const held = new Set();
+let fresh = false;
 const media = new IntersectionObserver(list => {
-  for (const e of list) e.isIntersecting ? near(e.target) : lazy(e.target);
-}, { rootMargin: "800px 0px" });
+  for (const { target: el, isIntersecting, boundingClientRect: r } of list) {
+    // one look is enough, from here on the browser knows what to do
+    media.unobserve(el);
+    // no box at all means hidden, and a hidden lazy one would never load
+    if (isIntersecting || !el.isConnected || !el.getClientRects().length) continue;
+    if (el.localName === "img") {
+      if (el.complete) continue;
+      el.loading = "lazy";
+      el.decoding = "async";
+      const src = el.getAttribute("src");
+      if (src) el.setAttribute("src", src);
+      if (held.size > 200) held.forEach(x => (!x.isConnected || x.complete) && held.delete(x));
+      held.add(el);
+    } else if (r.width > 2) {
+      // a frame only listens to the mark when it's put in, so put it back where it was. 1x1 is background music, it stays
+      el.loading = "lazy";
+      el.parentNode.insertBefore(el, el.nextSibling);
+    }
+  }
+}, { rootMargin: "800px 0px", scrollMargin: "800px 0px" });
 spaceten.each("img, iframe", el => {
-  if (el.closest(OFF)) return;
-  seen.add(el);
+  if (el.loading === "lazy" || el.closest(OFF)) return;
+  // a player that was here before the plugin may be playing already, don't restart it
+  if (el.localName === "iframe" && !fresh) return;
   media.observe(el);
 });
+fresh = true;
 
 // posts and comments still far down aren't laid out until you get close.
-// content-visibility does the skipping, contain-intrinsic-size keeps the scrollbar from jumping
-spaceten.css(`.stp-lite-far { content-visibility: auto; contain-intrinsic-size: auto 300px; }`);
+// content-visibility does the skipping. the size is always on, so the browser remembers how tall a block was and nothing jumps
+spaceten.css(`.stp-lite { contain-intrinsic-size: auto 300px; } .stp-lite-far { content-visibility: auto; }`);
 const heavy = new Set();
+let most = 300;
+// scrollMargin: our pages scroll in a box of their own, the plain margin doesn't reach into it
 const blocks = new IntersectionObserver(list => {
-  for (const e of list) e.target.classList.toggle("stp-lite-far", !e.isIntersecting);
-}, { rootMargin: "1200px 0px" });
-spaceten.each(".st-comment-main, .blog-entry-text, .st-entry", el => {
+  for (const e of list) {
+    e.target.classList.add("stp-lite");
+    e.target.classList.toggle("stp-lite-far", !e.isIntersecting);
+  }
+}, { rootMargin: "1200px 0px", scrollMargin: "1200px 0px" });
+spaceten.each(".st-comment-main, .blog-entry-text, .st-entry, .rf-post, .rf-topic, .rf-thread", el => {
   // the chat has its own scrolling and jumping heights, leave it be
   if (el.closest(OFF)) return;
+  // pages come and go, let go of the blocks that left with them
+  if (heavy.size > most) {
+    heavy.forEach(x => x.isConnected || (blocks.unobserve(x), heavy.delete(x)));
+    most = Math.max(300, heavy.size * 2);
+  }
   heavy.add(el);
+  el.classList.add("stp-lite");
   blocks.observe(el);
 });
 
-// the site reuses and drops elements as you move around, so let go of the gone ones now and then
-const sweep = setInterval(() => {
-  seen.forEach(el => el.isConnected || (media.unobserve(el), seen.delete(el)));
-  heavy.forEach(el => el.isConnected || (blocks.unobserve(el), heavy.delete(el)));
-}, 15000);
-
-// the feed keeps going: near the bottom, click the site's own "next" for you
-const NEXT = /^(show more|показать ещё|показать еще|load more|загрузить ещё|загрузить еще)$/i;
+// the feed keeps going: near the bottom, click "show more" for you. our own feeds do it by themselves, their comments don't
+const NEXT = /^(show more|показать ещё|показать еще|load more|загрузить ещё|загрузить еще|more comments|ещё комментарии)$/i;
 // a link only counts when it stays on this page: no address, or just a #
 const stays = el => el.localName !== "a" || !el.getAttribute("href") || el.getAttribute("href").startsWith("#");
-const scroller = () => document.scrollingElement || document.documentElement;
-const bottom = () => scroller().scrollHeight - scroller().scrollTop - innerHeight < 700;
+const bottom = s => s.scrollHeight - s.scrollTop - s.clientHeight < 700;
 // the site is busy building the next page, a click now would be lost
 const busy = () => !!document.querySelector(".st-route-pending, main[aria-busy='true']");
-const more = () => {
-  // the site's own label. only things you can actually see, never inside a form, a dialog or a chat
-  for (const el of document.querySelectorAll("a, button")) {
-    if (el.disabled || el.getAttribute("aria-disabled") === "true") continue;
-    if (el.closest(OFF) || !stays(el)) continue;
+// s is what scrolls: the document, our page's box, or a profile inside its own root
+const more = s => {
+  const rooms = s === document.scrollingElement ? [document, ...[...document.querySelectorAll(".st-layout-boundary")].map(h => h.shadowRoot).filter(Boolean)] : [s];
+  for (const room of rooms) for (const el of room.querySelectorAll("a, button")) {
+    // the label first, it's the cheap one. then only things you can actually see, never inside a form, a dialog or a chat
+    if (!NEXT.test((el.textContent || "").trim()) && !NEXT.test((el.getAttribute("aria-label") || "").trim())) continue;
+    if (el.disabled || el.getAttribute("aria-disabled") === "true" || el.closest(OFF) || !stays(el)) continue;
     if (!el.offsetParent && getComputedStyle(el).position !== "fixed") continue;
-    const t = (el.textContent || "").trim(), l = (el.getAttribute("aria-label") || "").trim();
-    if (NEXT.test(t) || NEXT.test(l)) return el;
+    return el;
   }
   return null;
 };
-let running = false, stalled = false, checked = 0;
-function tick() {
-  if (!live || running || stalled || !bottom() || busy()) return;
-  // scrolling fires a lot, no point in hunting for the button on every event
-  const now = performance.now();
-  if (now - checked < 500) return;
-  checked = now;
-  const b = more();
+let stop = null, timer = 0, at = null, dead = null;
+function tick(s) {
+  if (!live || stop || !s.isConnected || !bottom(s) || busy()) return;
+  const height = s.scrollHeight;
+  // the last click here brought nothing and the page is still the same: not a feed, or its end
+  if (dead && dead.at === location.href && Math.abs(dead.height - height) < 60) return;
+  const b = more(s);
   if (!b) return;
-  running = true;
-  let t0 = now, changed = false, done = false;
+  let frame = 0;
+  // a spinner is small, new posts are not
+  const grew = () => s.scrollHeight > height + 60;
   const fin = () => {
-    if (done) return;
-    done = true;
-    mo.disconnect();
-    clearTimeout(to);
-    running = false;
-    // nothing moved at all: not a feed, or the very last page. stop trying until the page changes
-    if (!changed) stalled = true;
+    stop();
+    dead = grew() ? null : { at: location.href, height: s.scrollHeight };
+    // a short batch can leave you at the bottom, with nothing left to scroll
+    if (!dead) poke(s);
   };
   const mo = new MutationObserver(() => {
-    if (performance.now() - t0 < 300) return;
-    changed = true;
-    if (!busy()) fin();
+    frame ||= requestAnimationFrame(() => { frame = 0; if (grew() && !busy()) fin(); });
   });
-  mo.observe(document.documentElement, { childList: true, subtree: true });
   const to = setTimeout(fin, 6000);
+  stop = () => { mo.disconnect(); cancelAnimationFrame(frame); clearTimeout(to); stop = null; };
+  mo.observe(s, { childList: true, subtree: true });
   b.click();
 }
-spaceten.on(window, "scroll", () => { if (bottom()) tick(); }, { passive: true });
-// a real page change means a fresh feed to follow
-spaceten.on(window, "popstate", () => { stalled = false; });
-let where = location.pathname;
-const watch = setInterval(() => {
-  if (location.pathname === where) return;
-  where = location.pathname;
-  stalled = false;
-}, 1000);
+// scrolling fires a lot, look a few times a second at most, and once more after it stops
+function poke(s) {
+  at = s;
+  timer ||= setTimeout(() => { timer = 0; tick(at); }, 200);
+}
+// a scroll inside a box doesn't bubble, so catch it on the way down. chats, menus and code boxes scroll too, they don't count
+const scrolled = e => {
+  const t = e.target, s = t === document ? document.scrollingElement : t.id === "rf" || t.matches?.("[data-profile-layout-root]") ? t : null;
+  if (s) poke(s);
+};
+const LISTEN = { capture: true, passive: true };
+spaceten.on(window, "scroll", scrolled, LISTEN);
+// a profile on our pages scrolls inside its shadow root, and that never gets out
+const stages = new Set();
+spaceten.each(".rf-view > .rf-stage", host => {
+  stages.forEach(r => r.host.isConnected || stages.delete(r));
+  if (!host.shadowRoot) return;
+  stages.add(host.shadowRoot);
+  host.shadowRoot.addEventListener("scroll", scrolled, LISTEN);
+});
 
 spaceten.undo(() => {
   live = false;
-  clearInterval(sweep);
-  clearInterval(watch);
+  stop?.();
+  clearTimeout(timer);
   media.disconnect();
   blocks.disconnect();
-  seen.forEach(el => { if (el.isConnected) near(el); });
-  heavy.forEach(el => el.classList.remove("stp-lite-far"));
-  seen.clear();
+  stages.forEach(r => r.removeEventListener("scroll", scrolled, LISTEN));
+  held.forEach(el => { if (el.isConnected) el.loading = "eager"; });
+  heavy.forEach(el => el.classList.remove("stp-lite", "stp-lite-far"));
+  stages.clear();
+  held.clear();
   heavy.clear();
 });

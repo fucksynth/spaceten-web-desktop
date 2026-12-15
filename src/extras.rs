@@ -3,6 +3,7 @@
 use crate::{dir, net, toast::clean};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::{io::Write, sync::Mutex, time::Duration};
 
 /// the only place plugins are allowed to come from. a plugin sees your account, so no third party lists, ever
 const REPO: &str = match option_env!("SPACETEN_EXTRAS") {
@@ -21,7 +22,8 @@ fn color(v: &Value) -> bool {
 /// a theme you made or got from a friend. takes the colors and the name, nothing else gets in
 pub fn own(v: &Value) -> Option<Value> {
     let id = v["id"].as_str().filter(|s| s.starts_with("my-") && clean(s))?;
-    let name: String = v["name"].as_str()?.trim().chars().filter(|c| !c.is_control()).take(40).collect();
+    let name: String = v["name"].as_str()?.chars().filter(|c| !c.is_control()).skip_while(|c| c.is_whitespace()).take(40).collect();
+    let name = name.trim_end();
     if name.is_empty() || !COLORS.iter().all(|c| color(&v[c])) {
         return None;
     }
@@ -97,11 +99,34 @@ fn get(path: &str) -> Result<Vec<u8>, String> {
 
 /// write next to it first, then swap, so a crash never leaves half a file behind
 fn save(name: &str, body: &[u8]) -> std::io::Result<()> {
+    // "check" clicked twice means two threads with the same .part, and one could swap in what the other just emptied
+    static LOCK: Mutex<()> = Mutex::new(());
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let d = dir().join("extras");
+    let to = d.join(name);
+    // the list is mostly the same one as half an hour ago
+    if std::fs::read(&to).is_ok_and(|old| old == body) {
+        return Ok(());
+    }
     std::fs::create_dir_all(&d)?;
     let tmp = d.join(format!("{name}.part"));
-    std::fs::write(&tmp, body)?;
-    std::fs::rename(&tmp, d.join(name)).inspect_err(|_| {
+    let put = || -> std::io::Result<()> {
+        {
+            let mut f = std::fs::File::create(&tmp)?;
+            f.write_all(body)?;
+            // really on the disk before it takes the old one's place, or a power cut leaves an empty plugin
+            f.sync_all()?;
+        }
+        // an antivirus may be holding a fresh .js for a moment
+        for _ in 0..3 {
+            if std::fs::rename(&tmp, &to).is_ok() {
+                return Ok(());
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        std::fs::rename(&tmp, &to)
+    };
+    put().inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
     })
 }
@@ -110,7 +135,10 @@ fn save(name: &str, body: &[u8]) -> std::io::Result<()> {
 pub fn fetch() -> Option<Value> {
     let body = get("index.json").ok()?;
     let v = serde_json::from_slice(&body).ok().filter(good)?;
-    let _ = save("index.json", &body);
+    // the app reads the list back from the disk, so without this you'd sit on an old one and never know why
+    if let Err(e) = save("index.json", &body) {
+        crate::win::log(&format!("plugin list: can't save it: {e}"));
+    }
     Some(v)
 }
 
@@ -128,8 +156,9 @@ pub fn code(id: &str, sha: &str) -> Option<String> {
     if !file_ok(id) {
         return None;
     }
-    let inside = INSIDE.iter().find(|p| p.0 == id).map(|p| p.1.to_string());
-    inside.filter(|c| hash(c.as_bytes()) == sha).or_else(|| std::fs::read_to_string(dir().join("extras").join(format!("{id}.js"))).ok().filter(|c| hash(c.as_bytes()) == sha))
+    let same = |c: &str| hash(c.as_bytes()) == sha;
+    let inside = INSIDE.iter().find(|p| p.0 == id && same(p.1)).map(|p| p.1.to_string());
+    inside.or_else(|| std::fs::read_to_string(dir().join("extras").join(format!("{id}.js"))).ok().filter(|c| same(c)))
 }
 
 /// gets the code from github. what we run has to match the list, byte for byte
@@ -166,6 +195,9 @@ mod tests {
         (t["id"], t["name"], t["css"]) = (json!("my-1"), json!(" mine "), json!("body{}"));
         let o = own(&t).unwrap();
         assert!(o["name"] == "mine" && o["css"].is_null() && o["dark"].is_boolean());
+        t["name"] = json!("\u{1} \u{2}");
+        assert!(own(&t).is_none(), "a blank name is no name");
+        t["name"] = json!("mine");
         t["link"] = json!("red;}");
         assert!(own(&t).is_none());
         assert!(!good(&json!({"format": 1, "themes": [{"id": "x", "bg": "red;}"}], "plugins": []})));

@@ -7,11 +7,12 @@
 // @tags ru: вид, глаза
 // @tags en: look, eyes
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.2
 // a layer on top that only blends. a filter on html would break everything fixed on the page
 spaceten.css(`
 .stp-warm { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; background: rgb(240, 160, 80); mix-blend-mode: multiply; opacity: 0; transition: opacity 2s ease; }
-.stp-warm.on { opacity: .22; }`);
+.stp-warm.on { opacity: .22; }
+@media (prefers-reduced-motion: reduce) { .stp-warm { transition: none; } }`);
 const layer = document.createElement("div");
 layer.className = "stp-warm";
 layer.setAttribute("aria-hidden", "true");

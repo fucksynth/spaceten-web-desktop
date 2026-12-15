@@ -6,7 +6,7 @@
 
   const NAMES = { white: "#fff", black: "#000", red: "#f00", blue: "#00f", green: "#008000", gray: "#808080", grey: "#808080", silver: "#c0c0c0", orange: "#ffa500", yellow: "#ff0", navy: "#000080", purple: "#800080", pink: "#ffc0cb", darkred: "#8b0000", lightgray: "#d3d3d3", lightgrey: "#d3d3d3", whitesmoke: "#f5f5f5" };
   // names only as whole words, not inside var(--red) or blue-500
-  const COLOR = new RegExp("rgba?\\([^)]*\\)|#[0-9a-f]{3,8}\\b|(?<![\\w-])(?:" + Object.keys(NAMES).join("|") + ")\\b(?!-)", "gi");
+  const COLOR = new RegExp("rgba?\\([^()]*\\)|#[0-9a-f]{3,8}\\b|(?<![\\w-])(?:" + Object.keys(NAMES).join("|") + ")\\b(?!-)", "gi");
   // the 8 colors go straight into css text, so only plain hex gets in
   const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
   const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
@@ -103,42 +103,71 @@
   }
 
   function role(p) {
-    if (/^(color|fill|stroke|caret-color|text-decoration-color|-webkit-text-fill-color)$/.test(p)) return "ink";
-    if (/^(border|outline|column-rule)/.test(p)) return "line";
-    if (/shadow$/.test(p)) return "shade";
-    if (/^background/.test(p)) return "fill";
     if (p.startsWith("--")) return /surface|background|pressed|bg/.test(p) ? "fill" : /divider|border|line/.test(p) ? "line" : "ink";
+    if (/^(color|fill|stroke|caret-color|text-decoration-color|-webkit-text-fill-color)$/.test(p)) return "ink";
+    if (/^(border|outline|column-rule)-(.*-)?(color|source)$/.test(p)) return "line";
+    if (/shadow$/.test(p)) return "shade";
+    if (/^background-(color|image)$/.test(p)) return "fill";
   }
 
-  function repaint(rules, paint) {
-    let out = "";
-    for (const r of rules) {
-      if (r.selectorText !== undefined) {
-        let body = "";
-        for (const p of r.style) {
-          const how = role(p), v = how && r.style.getPropertyValue(p);
-          if (!v) continue;
-          // pictures in url() are not colors, leave them alone
-          const n = v.split(/(url\((?:"[^"]*"|'[^']*'|[^)]*)\))/).map((x, i) => i % 2 ? x : x.replace(COLOR, c => {
-            const k = parse(c);
-            return k && k[3] ? text(paint[how](k)) : c;
-          })).join("");
-          if (n !== v) body += `${p}:${n}${r.style.getPropertyPriority(p) && "!important"};`;
-        }
-        if (body) out += `${r.selectorText}{${body}}`;
-        const inner = r.cssRules?.length ? repaint(r.cssRules, paint) : "";
-        if (inner) out += `${r.selectorText}{${inner}}`;
-      } else if (r.cssRules && r.type !== CSSRule.KEYFRAMES_RULE) {
-        const inner = repaint(r.cssRules, paint);
-        if (inner) out += r.cssText.slice(0, r.cssText.indexOf("{")) + `{${inner}}`;
+  // border: 1px solid var(--x) leaves its longhands empty, the text is only on the shorthand
+  function whole(style, p) {
+    const up = p.startsWith("border-") ? ["border-color"] : [];
+    for (let q = p; q.includes("-");) up.push(q = q.slice(0, q.lastIndexOf("-")));
+    return up.find(q => style.getPropertyValue(q));
+  }
+
+  // a value cut into plain text and [role, color]. strings and pictures in url() are not colors, leave them alone
+  function cut(v, how, base, out) {
+    v.split(/(url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"[^"]*"|'[^']*')/).forEach((x, i) => {
+      if (i % 2) {
+        // our copy lives in the page, so a path relative to the css file has to be spelled out
+        const u = x.startsWith("url(") ? x.slice(4, -1).trim().replace(/^["']|["']$/g, "") : "";
+        return out.push(!u || /^([a-z][a-z\d+.-]*:|[/#])/i.test(u) || !URL.canParse(u, base) ? x : `url("${new URL(u, base).href}")`);
       }
+      let at = 0;
+      for (const m of x.matchAll(COLOR)) {
+        const k = parse(m[0]);
+        if (!k || !k[3]) continue;
+        out.push(x.slice(at, m.index), [how, k]);
+        at = m.index + m[0].length;
+      }
+      out.push(x.slice(at));
+    });
+  }
+
+  // everything in a sheet that has to do with color, in the same order. "transparent", "none" and var() go in too:
+  // our copy comes after the original, and without them a repainted color would win over a later rule that takes it away
+  function read(rules, base, out = []) {
+    for (const r of rules) {
+      const own = r.selectorText !== undefined;
+      if (!own && (!r.cssRules || r.type === CSSRule.KEYFRAMES_RULE)) continue;
+      const from = out.length;
+      out.push(own ? r.selectorText + "{" : r.cssText.slice(0, r.cssText.indexOf("{") + 1));
+      if (own) {
+        const seen = new Set();
+        for (let p of r.style) {
+          const how = role(p), flag = how && r.style.getPropertyPriority(p) ? "!important;" : ";";
+          if (!how) continue;
+          let v = r.style.getPropertyValue(p);
+          if (!v && !p.startsWith("--") && (p = whole(r.style, p))) v = r.style.getPropertyValue(p);
+          if (!v || seen.has(p)) continue;
+          seen.add(p);
+          out.push(p + ":");
+          cut(v, how, base, out);
+          out.push(flag);
+        }
+      }
+      if (r.cssRules?.length) read(r.cssRules, base, out);
+      out.length === from + 1 ? out.pop() : out.push("}");
     }
     return out;
   }
+  const repaint = (parts, paint) => parts.map(x => typeof x === "string" ? x : text(paint[x[0]](x[1]))).join("");
 
   let now = null, paint = null, key = "";
   const extra = new CSSStyleSheet();
-  // link -> { s: our <style>, sheet and paint it was made from }
+  // link -> { s: our <style>, sheet and paint it was made from, parts: what read() found in the sheet }
   const done = new Map();
 
   // our version goes right after the original, so the order of things stays the same
@@ -147,11 +176,15 @@
     try { rules = link.sheet?.cssRules; } catch {}
     if (!paint || !rules) return;
     const d = done.get(link) ?? { s: document.createElement("style") };
-    // same sheet, same theme: the css we made is still good, don't walk every rule again
-    if (d.sheet !== link.sheet || d.paint !== paint) {
+    // the sheet is read once, after that a new theme only fills in other colors
+    if (d.sheet !== link.sheet) {
       d.s.dataset.spaceten = "theme";
-      d.s.textContent = repaint(rules, paint);
+      d.parts = read(rules, link.href);
       d.sheet = link.sheet;
+      d.paint = null;
+    }
+    if (d.paint !== paint) {
+      d.s.textContent = repaint(d.parts, paint);
       d.paint = paint;
     }
     if (d.s.previousSibling !== link) link.after(d.s);
@@ -173,18 +206,25 @@
       p = null;
     }
     now = p;
-    // the same palette comes again (the editor, then the app echoing it back): keep what's already painted
-    const k = p && st.site ? JSON.stringify(p) : "";
-    if (k !== key || !paint) paint = k ? painter(p) : null;
+    // our own pages wear the same colors, don't make them wait for their next look
+    queueMicrotask(() => st.rf?.look?.());
+    // only what we paint with: the app adds an id and a name and sorts the keys its own way
+    const k = p && st.site ? JSON.stringify([...KEYS.map(k => p[k].toLowerCase()), !!p.dark, p.css]) : "";
+    // the same palette comes again (the editor, then the app echoing it back): it's all painted already,
+    // and touching the sheets would make the browser restyle the whole page for nothing
+    if (paint && k === key) {
+      if (document.readyState !== "loading") all();
+      return;
+    }
+    paint = k ? painter(p) : null;
     key = k;
     if (!paint) {
       done.forEach(d => d.s.remove());
-      done.clear();
       extra.replaceSync("");
       return show();
     }
     // profiles get the plain light look back, their css expects it
-    extra.replaceSync(`:root{color-scheme:${p.dark ? "dark" : "light"};scrollbar-color:${p.line} ${p.bg}}:where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea,select){background-color:${p.raised};color:${p.text};border-color:${p.line}}:where(button,input[type=submit],input[type=button]){background-color:${p.line};color:${p.text}}html,body{background-color:${p.bg}}body{color:${p.text}}[data-spaceten-wait] body{visibility:hidden}.st-layout-boundary{color-scheme:light;color:#000}${typeof p.css === "string" ? p.css : ""}`);
+    extra.replaceSync(`:root{color-scheme:${p.dark ? "dark" : "light"};scrollbar-color:${p.line} ${p.bg};accent-color:${p.accent}}:where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea,select){background-color:${p.raised};color:${p.text};border-color:${p.line}}:where(button,input[type=submit],input[type=button]){background-color:${p.line};color:${p.text}}html,body{background-color:${p.bg}}body{color:${p.text}}[data-spaceten-wait] body{visibility:hidden}.st-layout-boundary{color-scheme:light;color:#000}${typeof p.css === "string" ? p.css : ""}`);
     if (!document.adoptedStyleSheets.includes(extra)) document.adoptedStyleSheets.push(extra);
     if (document.readyState === "loading") {
       // don't flash a white page in someone's face at 3am

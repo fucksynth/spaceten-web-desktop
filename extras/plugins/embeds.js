@@ -7,9 +7,12 @@
 // @tags ru: музыка, видео
 // @tags en: music, video
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.2
 let live = true;
-const BODY = ".st-body, .blog-entry-text, .bubble-text";
+// where people's text sits: the site, our pages, our chat, the phone's post page and chat
+const CHAT = ".stx-t, #stm-chat .m .b>span", PHONE = "#stm-entry .body";
+const CUT = ".blog-entry-text, .rf-post .rf-cut";
+const BODY = [".st-body, .bubble-text, .rf-body, .rf-ctext, #stm-entry .c .txt", CUT, CHAT, PHONE].join(", ");
 const MAX = 3;
 
 // "1h2m3s", "90s" or "90" into seconds
@@ -44,7 +47,7 @@ const pick = raw => {
     const h = m[2] ?? u.searchParams.get("h");
     return { src: "https://player.vimeo.com/video/" + m[1] + (h && /^[0-9a-f]+$/.test(h) ? "?h=" + h : "") };
   }
-  if (host === "open.spotify.com" && (m = /^\/(?:intl-[\w-]+\/)?(?:embed\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]+)\/?$/.exec(path))) {
+  if (host === "open.spotify.com" && (m = /^\/(?:intl-[\w-]+\/)?(?:embed\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]{22})\/?$/.exec(path))) {
     return { src: "https://open.spotify.com/embed/" + m[1] + "/" + m[2], tall: m[1] === "track" || m[1] === "episode" ? 152 : 352 };
   }
   // a track is /user/track, a playlist /user/sets/name. short on.soundcloud.com links can't be played in place
@@ -71,10 +74,19 @@ const find = body => {
     if (out.length >= MAX) return out;
     add(a.href);
   }
+  // a list shows only the start of a post, and an address cut in half leads to someone else's video.
+  // youtube and spotify ids have a fixed length and fail by themselves, the other two don't
+  const cut = body.matches(CUT) && body.textContent.length > 200;
   // text node by node: textContent glues paragraphs, "vimeo.com/123" + "456" would make a wrong id
   const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
   for (let n; out.length < MAX && (n = w.nextNode());)
-    if (n.data.includes("http")) for (const m of n.data.matchAll(URLS)) add(m[0]);
+    if (n.data.includes("http")) {
+      // a link's own words are often shortened, its address was already read above
+      const a = n.parentElement.closest("a[href]");
+      if (a && body.contains(a)) continue;
+      for (const m of n.data.matchAll(URLS))
+        if (!cut || !/vimeo|soundcloud/i.test(m[0]) || /[^\s.…]/.test(n.data.slice(m.index + m[0].length))) add(m[0]);
+    }
   return out;
 };
 const frame = e => {
@@ -85,8 +97,9 @@ const frame = e => {
   f.setAttribute("allow", "encrypted-media; picture-in-picture; fullscreen; clipboard-write");
   f.referrerPolicy = "strict-origin-when-cross-origin";
   f.title = new URL(e.src).hostname;
-  // inline, so it looks the same inside custom profiles where our css doesn't go
-  f.style.cssText = "display:block;width:100%;border:0;border-radius:8px;" + (e.tall ? "height:" + e.tall + "px" : "height:100%");
+  // inline, so it looks the same inside custom profiles where our css doesn't go.
+  // color-scheme: on a dark page the browser puts white behind a frame that didn't ask for dark, you'd see it in the corners
+  f.style.cssText = "display:block;width:100%;border:0;border-radius:12px;color-scheme:light;" + (e.tall ? "height:" + e.tall + "px" : "height:100%");
   if (e.tall) return f;
   const w = document.createElement("div");
   w.style.cssText = "width:100%;aspect-ratio:16/9";
@@ -94,81 +107,87 @@ const frame = e => {
   return w;
 };
 
-// body -> { box, text it was built from, what's in the box }
-const done = new Map();
-const build = body => {
+// body -> { box, text it was built from, what's in the box }. weak, a page you left takes its bodies with it
+const done = new WeakMap();
+// every box we made, to take them back when the plugin goes off
+const boxes = new Set();
+// only the text itself and the spot it stands in are watched, not the page
+const mo = new MutationObserver(list => {
+  const again = new Set();
+  for (const r of list) {
+    const e = r.target.nodeType === 3 ? r.target.parentElement : r.target;
+    const body = e?.closest && outer(e);
+    if (body) { again.add(body); continue; }
+    // a comment being edited: its text is out for a while, the player goes with it
+    for (const n of r.removedNodes) if (done.has(n) && !n.isConnected) {
+      done.get(n).box?.remove();
+      done.delete(n);
+    }
+    for (const n of e?.children ?? []) if (n.matches(BODY)) again.add(n);
+  }
+  again.forEach(build);
+});
+// a body inside a body (quoted bits) is handled by the outer one
+const outer = e => {
+  let b = e.closest(BODY);
+  for (let p; b && (p = b.parentElement?.closest(BODY));) b = p;
+  return b;
+};
+function build(body) {
+  // the preview under the editor is redrawn while you type, a player there would reload all the time
+  if (!live || !body.isConnected || outer(body) !== body || body.closest(".rf-preview")) return;
   const old = done.get(body), text = body.textContent + "\n" + [...body.querySelectorAll("a[href]")].map(a => a.href).join(" ");
-  if (old && old.text === text) {
+  if (!old) {
+    mo.observe(body, { childList: true, subtree: true, characterData: true });
+    mo.observe(body.parentNode, { childList: true });
+  }
+  const list = old?.text === text ? null : find(body), sig = list ? list.map(e => e.src).join(" ") : old.sig;
+  if (old && old.sig === sig) {
+    old.text = text;
     // the site redrew next to it and lost our box, put it back
-    if (old.box && !old.box.isConnected) body.after(old.box);
+    if (old.box && old.box.parentNode !== body.parentNode) body.after(old.box);
     return;
   }
-  const list = find(body), sig = list.map(e => e.src).join(" ");
-  if (old && old.sig === sig) return void (old.text = text);
   old?.box?.remove();
   let box = null;
   if (list.length) {
     box = document.createElement("div");
     box.className = "stp-embeds";
-    box.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;max-width:480px;margin:8px 0;clear:both";
+    // a bubble is as wide as what's in it, so there the box says how wide it wants to be. the phone's post has its text inset
+    box.style.cssText = "display:flex;flex-direction:column;gap:8px;box-sizing:border-box;clear:both;" +
+      (body.matches(CHAT) ? "width:400px;max-width:100%;margin:6px 0 2px" : body.matches(PHONE) ? "max-width:480px;margin:10px 16px 0" : "width:100%;max-width:480px;margin:8px 0");
     list.forEach(e => box.append(frame(e)));
     body.after(box);
+    boxes.forEach(b => b.deref() || boxes.delete(b));
+    boxes.add(new WeakRef(box));
   }
   done.set(body, { box, text, sig });
-};
-
-// custom profiles live in an open shadow root, document-wide lookups don't see in there
-const hosts = new Set();
-let queued = 0;
-const later = () => { queued ||= requestAnimationFrame(pass); };
-const OPTS = { childList: true, subtree: true, characterData: true };
-// our own boxes going in (and anything inside them) don't need a new pass
-const ours = r => {
-  const n = r.target.nodeType === 1 ? r.target : r.target.parentElement;
-  if (n?.closest(".stp-embeds")) return true;
-  return r.type === "childList" && !r.removedNodes.length && r.addedNodes.length > 0 && [...r.addedNodes].every(x => x.classList?.contains("stp-embeds"));
-};
-const mo = new MutationObserver(list => { if (!list.every(ours)) later(); });
-const observe = () => {
-  mo.disconnect();
-  if (document.documentElement) mo.observe(document.documentElement, OPTS);
-  hosts.forEach(h => h.shadowRoot && mo.observe(h.shadowRoot, OPTS));
-};
-function pass() {
-  queued = 0;
-  if (!live) return;
-  let gone = false;
-  hosts.forEach(h => h.isConnected || (hosts.delete(h), gone = true));
-  if (gone) observe();
-  done.forEach((d, body) => {
-    if (body.isConnected) return;
-    d.box?.remove();
-    done.delete(body);
-  });
-  for (const r of [document, ...[...hosts].map(h => h.shadowRoot).filter(Boolean)])
-    for (const body of r.querySelectorAll(BODY)) {
-      // a body inside a body (quoted bits) is handled by the outer one
-      if (body.parentElement?.closest(BODY)) continue;
-      build(body);
-    }
 }
-spaceten.each(".st-layout-boundary", host => {
-  const wait = () => {
-    if (!live) return;
-    if (host.shadowRoot) {
-      hosts.add(host);
-      mo.observe(host.shadowRoot, OPTS);
-      later();
-    } else if (host.isConnected) setTimeout(wait, 50);
-  };
-  wait();
+
+// right as a text appears, before it's drawn, so nothing jumps a frame later
+spaceten.each(BODY, build);
+// profiles and dressed up posts live in an open shadow root, document-wide lookups don't see in there
+const rooms = new MutationObserver(list => {
+  for (const r of list) for (const n of r.addedNodes) if (n.nodeType === 1 && n.isConnected) {
+    if (n.matches(BODY)) build(n);
+    n.querySelectorAll(BODY).forEach(build);
+  }
 });
-observe();
-later();
+spaceten.each(".st-layout-boundary, .rf-stage, .rf-themed", host => {
+  // the site opens its box a moment after the host shows up. longer and longer waits, then give up
+  const enter = (wait = 50) => {
+    const sh = host.shadowRoot;
+    if (!live || !host.isConnected) return;
+    if (!sh) return void (wait < 10000 && setTimeout(enter, wait, wait * 2));
+    rooms.observe(sh, { childList: true, subtree: true });
+    sh.querySelectorAll(BODY).forEach(build);
+  };
+  enter();
+});
 spaceten.undo(() => {
   live = false;
   mo.disconnect();
-  cancelAnimationFrame(queued);
-  done.forEach(d => d.box?.remove());
-  done.clear();
+  rooms.disconnect();
+  boxes.forEach(b => b.deref()?.remove());
+  boxes.clear();
 });

@@ -26,6 +26,9 @@ main.stc .chat-item.active{background:var(--stc-sel)!important}
 main.stc .chat-item:active{transform:scale(.985)}
 main.stc .chat-item .profile-pic,main.stc .chat-header .profile-pic{flex:none;border:0!important;background:none!important;padding:0!important;box-shadow:none!important}
 main.stc .chat-item .profile-pic img{width:36px!important;height:36px!important;border-radius:50%!important;object-fit:cover;border:0!important}
+main.stc .chat-item .st-avatar-placeholder,main.stc .chat-header .st-avatar-placeholder{display:block!important;border:0!important;border-radius:50%!important;background:var(--stc-sel)!important;font-size:0!important;line-height:0!important}
+main.stc .chat-item .st-avatar-placeholder{width:36px!important;height:36px!important}
+main.stc .chat-header .st-avatar-placeholder{width:30px!important;height:30px!important}
 main.stc .chat-item .chat-display-name{font-weight:600}
 main.stc .chat-item .chat-status{margin:1px 0 0!important;color:var(--stc-muted)!important;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main.stc .chat-item .from-count{display:none}
@@ -37,16 +40,18 @@ main.stc .chat-header .profile-pic img{width:30px!important;height:30px!importan
 main.stc .chat-header .chat-display-name{font-weight:700;color:var(--stc-t)!important}
 main.stc .chat-header-status{color:var(--stc-muted)!important;font-size:12px;margin:0!important}
 main.stc .stc-back{flex:none;margin-left:6px;padding:5px 12px;border:0;border-radius:99px;background:var(--stc-a);color:#fff;font-weight:600;cursor:pointer;transition:transform .15s var(--stc-ease),filter .15s}
-main.stc .stc-back:hover{filter:brightness(1.1);transform:translateY(-1px)}
+main.stc .stc-back:hover{filter:brightness(1.1)}
+main.stc .stc-back:active{transform:scale(.96)}
+main.stc .empty-view .stc-back{display:block;margin:12px auto 0}
 main.stc .messenger-icon-button{border-radius:8px!important;transition:background .15s}
 main.stc .messenger-icon-button:hover{background:var(--stc-hover)!important}
 main.stc .chat-timeline,main.stc .msgs-area{background:var(--stc-b)!important;border:0!important}
-main.stc .msgs-area{padding:10px 16px 6px!important;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--stc-sel) transparent}
-main.stc .msgs-area[data-stc-fresh]{animation:stc-fade .28s var(--stc-ease)}
+main.stc .msgs-area{padding:10px 16px 6px!important;scrollbar-width:thin;scrollbar-color:var(--stc-sel) transparent}
+main.stc .msgs-area[data-stc-fresh]{animation:stc-fade .2s var(--stc-ease)}
 main.stc article.msg-box{position:relative;display:flex!important;width:100%!important;max-width:none!important;box-sizing:border-box;flex-direction:column;align-items:flex-start;margin:1px 0!important;padding:0 0 0 44px!important;background:none!important;border:0!important}
 main.stc article.msg-box.self{align-items:flex-end;padding:0 0 0 0!important}
 main.stc article.msg-box[data-stc~=start]{margin-top:14px!important}
-main.stc article.msg-box[data-stc~=start]:not(.self)::before{content:"";position:absolute;left:0;top:20px;width:34px;height:34px;border-radius:50%;background:var(--stc-av) center/cover,var(--stc-sel)}
+main.stc article.msg-box[data-stc~=start]:not(.self)::before{content:"";position:absolute;left:0;top:20px;width:34px;height:34px;border-radius:50%;background:var(--stc-av,none) center/cover,var(--stc-sel)}
 main.stc article.msg-box[data-stc~=start]:not(.self)::after{content:var(--stc-name);order:-1;margin:0 0 3px 4px;font-weight:700;font-size:13px;color:var(--stc-t)}
 main.stc .message-wrap{display:flex!important;align-items:center;gap:6px;width:max-content!important;max-width:min(72%,620px)!important;margin:0!important;padding:0!important;background:none!important;border:0!important}
 main.stc .msg-box.self .message-wrap{flex-direction:row-reverse}
@@ -64,21 +69,24 @@ main.stc .msg-box .bubble.st-sticker,main.stc .msg-box.self .bubble.st-sticker{b
 main.stc .bubble .chat-media,main.stc .bubble .chat-media a{max-width:100%}
 main.stc .bubble .chat-media img{max-width:100%!important;height:auto}
 main.stc .bubble a{color:var(--stc-a)!important}
-main.stc .msg-action-btn{width:28px!important;height:28px!important;padding:5px!important;border:0!important;border-radius:50%!important;background:var(--stc-hover)!important;box-shadow:none!important;opacity:0;transform:scale(.85);transition:opacity .15s var(--stc-ease),transform .15s var(--stc-ease),background .15s}
+main.stc .msg-action-btn{width:28px!important;height:28px!important;padding:5px!important;border:0!important;border-radius:50%!important;background:var(--stc-hover)!important;box-shadow:none!important;opacity:0;transition:opacity .15s var(--stc-ease),transform .15s var(--stc-ease),background .15s}
 main.stc .msg-action-btn:hover{background:var(--stc-sel)!important}
-main.stc .msg-box:hover .msg-action-btn,main.stc .msg-box:focus-within .msg-action-btn{opacity:1;transform:none}
-main.stc .msg-time{margin:3px 6px 0!important;color:var(--stc-muted)!important;font-size:11px!important;line-height:1.2;overflow:hidden;transition:max-height .2s var(--stc-ease),opacity .2s,margin .2s}
-main.stc .msg-box:not([data-stc~=end]) .msg-time{max-height:0;opacity:0;margin-top:0!important}
-main.stc .msg-box:hover .msg-time{max-height:18px;opacity:1;margin-top:3px!important}
+main.stc .msg-action-btn:active{transform:scale(.9)}
+main.stc .msg-box:hover .msg-action-btn,main.stc .msg-box:focus-within .msg-action-btn{opacity:1}
+main.stc .msg-time{margin:3px 6px 0!important;color:var(--stc-muted)!important;font-size:11px!important;line-height:1.2}
+main.stc .msg-box:not([data-stc~=end]) .msg-time{position:absolute;top:50%;right:0;max-width:24%;margin:0!important;text-align:right;transform:translateY(-50%);opacity:0}
+main.stc .msg-box.self:not([data-stc~=end]) .msg-time{right:auto;left:0;text-align:left}
+main.stc .msg-box:not([data-stc~=end]):is(:hover,:focus-within) .msg-time{opacity:1;transition:opacity .15s}
 main.stc .msg-status{color:var(--stc-muted)!important}
 main.stc .msg-reactions{margin-top:3px!important}
 main.stc .reaction-pill{border-radius:99px!important;border:1px solid var(--stc-line)!important;background:var(--stc-input)!important;padding:1px 7px!important;transition:transform .12s,background .15s}
-main.stc .reaction-pill:hover{transform:scale(1.07);background:var(--stc-hover)!important}
-main.stc .msg-box[data-stc-new] .message-wrap{animation:stc-in .26s var(--stc-ease)}
+main.stc .reaction-pill:hover{background:var(--stc-hover)!important}
+main.stc .reaction-pill:active{transform:scale(.94)}
+main.stc .msg-box[data-stc-new] .message-wrap{animation:stc-in .22s var(--stc-ease)}
 main.stc .msg-box.self[data-stc-new] .message-wrap{animation-name:stc-in-me}
 main.stc form.new-message{display:flex!important;align-items:flex-end;gap:2px;margin:6px 16px 4px!important;padding:5px 6px!important;border:1px solid transparent!important;border-radius:12px!important;background:var(--stc-input)!important;box-shadow:none!important;transition:border-color .2s,box-shadow .2s}
 main.stc form.new-message:focus-within{border-color:color-mix(in srgb,var(--stc-a) 45%,transparent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--stc-a) 14%,transparent)!important}
-main.stc form.new-message textarea{flex:1;min-height:34px;max-height:180px;padding:7px 8px!important;border:0!important;outline:0!important;background:transparent!important;color:var(--stc-t)!important;box-shadow:none!important;resize:none}
+main.stc form.new-message textarea{flex:1;min-width:0;height:auto;min-height:38px;max-height:180px;field-sizing:content;padding:7px 8px!important;border:0!important;outline:0!important;background:transparent!important;color:var(--stc-t)!important;box-shadow:none!important;resize:none}
 main.stc form.new-message .attach-btn,main.stc form.new-message .send-btn{flex:none;width:34px!important;height:34px!important;padding:6px!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:var(--stc-muted)!important;transition:background .15s,color .15s,transform .15s var(--stc-ease)}
 main.stc form.new-message .attach-btn:hover,main.stc form.new-message .send-btn:hover{background:var(--stc-hover)!important;color:var(--stc-t)!important}
 main.stc form.new-message .send-btn{color:var(--stc-a)!important}
@@ -86,13 +94,15 @@ main.stc form.new-message .send-btn:active,main.stc form.new-message .attach-btn
 main.stc form.new-message svg{width:20px!important;height:20px!important}
 main.stc .chat-draft-count{padding:0 18px 4px!important;opacity:.55;transition:opacity .2s}
 main.stc .stk{margin:6px 16px 0!important;border:1px solid var(--stc-line)!important;border-radius:12px!important;background:var(--stc-side)!important;animation:stc-pop .2s var(--stc-ease);transform-origin:bottom left}
+main.stc .reply-compose,main.stc .media-preview-strip,main.stc .chat-latest-button{animation:stc-show .16s ease-out}
 main.stc .connection-status-container{border:0!important;background:none!important}
 main.stc .messenger-dialog[open] .messenger-dialog-surface{animation:stc-pop .18s var(--stc-ease)}
 @keyframes stc-in{from{opacity:0;transform:translate(-8px,6px)}}
 @keyframes stc-in-me{from{opacity:0;transform:translate(8px,6px)}}
+@keyframes stc-show{from{opacity:0}}
 @keyframes stc-fade{from{opacity:0;transform:translateY(4px)}}
 @keyframes stc-pop{from{opacity:0;transform:scale(.97) translateY(6px)}}
-@media (prefers-reduced-motion:reduce){main.stc *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){main.stc :not(.chat-history-spinner *){animation:none!important;transition:none!important}}
 `;
 
   // colors come from the page itself, so a theme of the app (or the site's own look) carries over
@@ -101,9 +111,10 @@ main.stc .messenger-dialog[open] .messenger-dialog-surface{animation:stc-pop .18
     let bg = null;
     for (let e = m; e && !bg; e = e.parentElement) bg = rgb(getComputedStyle(e).backgroundColor);
     bg ||= rgb(getComputedStyle(document.body).backgroundColor) || "rgb(30,31,34)";
+    // only from parts our own rules don't color, so the look never has to come off to read it
     const t = getComputedStyle(m.querySelector(".chat-item .chat-display-name, .chat-header-name") || m).color || "rgb(220,221,222)";
     // the accent: the site's link color, unless it's just white or grey, then a calm blue like discord's
-    let a = getComputedStyle(m.querySelector(".chat-header .chat-display-name, a") || m).color || "";
+    let a = getComputedStyle(m.querySelector("a:not(.chat-header a)") || m).color || "";
     const n = (a.match(/\d+/g) || []).slice(0, 3).map(Number);
     if (n.length < 3 || Math.max(...n) - Math.min(...n) < 40) a = "rgb(88,101,242)";
     const want = [bg, t, a].join("|");
@@ -114,76 +125,78 @@ main.stc .messenger-dialog[open] .messenger-dialog-surface{animation:stc-pop .18
     m.style.setProperty("--stc-a", a);
   }
 
-  let chat = "", first = true;
-  function tick() {
-    const m = document.querySelector("main.legacy-messenger");
-    if (!m) return;
-    if (!css.isConnected) document.head.append(css);
-    // our classes stay out of the site's way: a data mark for the switch, class only for the css hook
-    if (!m.classList.contains("stc")) m.classList.add("stc");
-    // the colors are read before our own rules land on the parts we read them from
-    if (!m.dataset.stcColors) {
-      m.classList.remove("stc");
-      paint(m);
-      m.classList.add("stc");
-    }
-    // a way back to our own chat, right in the header
-    const hd = m.querySelector(".chat-header");
-    if (hd && !hd.querySelector(".stc-back") && window.__st?.chatBack) {
-      const b = document.createElement("button");
+  // a way back to our own chat: in the header, or on the empty page while no chat is open
+  function back(m) {
+    const at = window.__st?.chatBack && (m.querySelector(".chat-header") || m.querySelector("section.right .empty-view"));
+    if (!at) return;
+    let b = at.querySelector(".stc-back");
+    if (!b) {
+      b = document.createElement("button");
       b.type = "button";
       b.className = "stc-back";
-      b.textContent = window.__sttr === "en" ? "new chat" : "новый чат";
       b.onclick = () => window.__st.chatBack();
-      hd.append(b);
+      at.append(b);
     }
+    const text = window.__sttr === "en" ? "new chat" : "новый чат";
+    if (b.textContent !== text) b.textContent = text;
+  }
+
+  // the site's chat when it's really the one on screen. while ours is up, the site's keeps living under it
+  const here = () => location.pathname.startsWith("/messenger") && !document.documentElement.classList.contains("stx-on") ? document.querySelector("main.legacy-messenger") : null;
+  // the open chat's box (the site makes a new one for every chat), whether its messages are still to come, and the time of the newest one
+  let area = null, first = true, newest = 0;
+  function tick() {
+    const m = here();
+    if (!m) { area = null; return; }
+    if (!css.isConnected) document.head.append(css);
+    if (!m.dataset.stcColors) paint(m);
+    if (!m.classList.contains("stc")) m.classList.add("stc");
+    back(m);
     // whose chat: their face and name go next to their messages
     const head = m.querySelector(".chat-header");
-    const av = head?.querySelector(".profile-pic img")?.src, name = head?.querySelector(".chat-display-name")?.textContent.trim();
-    const at = location.pathname;
-    if (at !== chat) {
-      chat = at;
+    if (head) {
+      // no picture is an answer too, or the last person's face would stay
+      const av = head.querySelector(".profile-pic img")?.src || "", name = (head.querySelector(".chat-display-name")?.textContent || "").trim().replace(/\s+/g, " ");
+      if (m.dataset.stcAv !== av) {
+        m.dataset.stcAv = av;
+        if (av) m.style.setProperty("--stc-av", `url("${av.replace(/["\\\n]/g, "")}")`); else m.style.removeProperty("--stc-av");
+      }
+      if (m.dataset.stcName !== name) {
+        m.dataset.stcName = name;
+        m.style.setProperty("--stc-name", JSON.stringify(name));
+      }
+    }
+    const now = m.querySelector(".msgs-area");
+    if (now !== area) {
+      area = now;
       first = true;
-      // another chat might mean another look, read the colors again
-      delete m.dataset.stcColors;
-      const area = m.querySelector(".msgs-area");
-      if (area) {
-        area.removeAttribute("data-stc-fresh");
-        void area.offsetWidth;
-        area.setAttribute("data-stc-fresh", "");
-        setTimeout(() => area.removeAttribute("data-stc-fresh"), 400);
-      }
+      newest = 0;
     }
-    if (av && m.dataset.stcAv !== av) {
-      m.dataset.stcAv = av;
-      m.style.setProperty("--stc-av", `url("${av.replace(/["\\\n]/g, "")}")`);
-    }
-    if (name != null && m.dataset.stcName !== name) {
-      m.dataset.stcName = name;
-      m.style.setProperty("--stc-name", JSON.stringify(name));
-    }
+    if (!area) return;
     // groups: the same person, no more than 7 minutes between messages
-    const boxes = [...m.querySelectorAll("article.msg-box")];
-    let prev = null;
-    boxes.forEach((b, i) => {
-      const me = b.classList.contains("self"), t = Date.parse(b.querySelector("time")?.getAttribute("datetime") || "") || 0;
-      const next = boxes[i + 1];
-      const nt = Date.parse(next?.querySelector("time")?.getAttribute("datetime") || "") || 0;
-      const start = !prev || prev.me !== me || t - prev.t > 7 * 60e3;
-      const end = !next || next.classList.contains("self") !== me || nt - t > 7 * 60e3;
-      const mark = [start && "start", end && "end"].filter(Boolean).join(" ");
-      if (b.getAttribute("data-stc") !== mark) b.setAttribute("data-stc", mark);
-      // a message that wasn't here a moment ago slides in. the ones already there on opening don't
-      if (!b.hasAttribute("data-stc-seen")) {
-        b.setAttribute("data-stc-seen", "");
-        if (!first) {
-          b.setAttribute("data-stc-new", "");
-          setTimeout(() => b.removeAttribute("data-stc-new"), 500);
-        }
+    const list = [...area.querySelectorAll("article.msg-box")].map(box => ({
+      box, me: box.classList.contains("self"), t: Date.parse(box.querySelector(".msg-time time")?.getAttribute("datetime") || "") || 0,
+    }));
+    const apart = (a, b) => !a || !b || a.me !== b.me || b.t - a.t > 7 * 60e3;
+    let top = newest;
+    list.forEach((a, i) => {
+      const mark = [apart(list[i - 1], a) && "start", apart(a, list[i + 1]) && "end"].filter(Boolean).join(" ");
+      if (a.box.getAttribute("data-stc") !== mark) a.box.setAttribute("data-stc", mark);
+      // only what was just written slides in, not the older ones you scrolled up to or came back to from a search
+      if (!first && a.t > newest) {
+        a.box.setAttribute("data-stc-new", "");
+        setTimeout(() => a.box.removeAttribute("data-stc-new"), 400);
       }
-      prev = { me, t };
+      top = Math.max(top, a.t);
     });
-    if (boxes.length) first = false;
+    newest = top;
+    if (first && list.length) {
+      const box = area;
+      box.setAttribute("data-stc-fresh", "");
+      setTimeout(() => box.removeAttribute("data-stc-fresh"), 400);
+    }
+    // an empty chat is loaded as well, the very first message may slide in
+    if (list.length || area.querySelector(".empty-view")) first = false;
   }
   // quick enough that a new message gets its place before you notice
   const watch = new MutationObserver(() => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; tick(); }); } });
@@ -191,6 +204,11 @@ main.stc .messenger-dialog[open] .messenger-dialog-surface{animation:stc-pop .18
   const start = () => {
     tick();
     watch.observe(document.body, { childList: true, subtree: true });
+    // a theme or the language can change with the chat open, and the page itself doesn't move then
+    setInterval(() => {
+      const m = document.visibilityState === "visible" && here();
+      if (m?.classList?.contains("stc")) { paint(m); back(m); }
+    }, 1000);
   };
   if (document.body) start(); else addEventListener("DOMContentLoaded", start, { once: true });
 })();

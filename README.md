@@ -7,10 +7,11 @@
 [spaceten](https://144.31.192.138/) in its own window. close it and it keeps living in the tray,
 sending notifications straight to windows. no more pinned tab. 1.0.0 is the first stable one.
 
-![spaceten web desktop window with the panel on the left](docs/screen-en.png)
+![a blog feed with the panel on the left](docs/screen-en.png)
 
 | | |
 | --- | --- |
+| ![a profile with its own theme](docs/profile-en.png) | ![app themes](docs/themes-en.png) |
 | ![the plugin market](docs/market-en.png) | ![your own hotkeys](docs/keys-en.png) |
 
 ## how to get it
@@ -32,15 +33,18 @@ profiles, editors, the account and reports.
 
 - **the switch**: settings → general → "pages". `reforged` is ours, `original` is the way the site
   makes them. it changes right away, no restart
-- **profiles get old themes**: same code, same classes and tags, nothing to rewrite. every profile
+- **profiles get old themes**: a themed profile is put together the way the site does it, the same
+  blocks, tables, classes and sizes, so there's nothing to rewrite. every profile
   has `reforged` / `original` on top, so you can see how the site itself shows it
 - **a theme stays in its profile**: it repaints everything inside and nothing outside. people's code
   is taken apart and put together again from a short list of safe things, scripts never get in
 - **colors come from your app theme**, nothing extra to set up
+- **only what changed moves**: tabs, menus and comments are smooth, the page as a whole doesn't blink.
+  if animations are off in windows, they're off here too
 - login, signup, two-factor, help and the moderators' pages still open the site's own
 
 how it's built: `web/rf/`. `base.js` is addresses, requests and the small parts, `clean.js` cleans
-people's html and css, the other files are the pages.
+people's html and css, `classic.js` is a themed profile the site's way, the other files are the pages.
 
 ## what it does
 
@@ -53,7 +57,7 @@ people's html and css, the other files are the pages.
   stuff that came after. the ones you haven't opened yet stand out on the page
 - do not disturb for an hour, until morning or on schedule
 - **friends online**: a row of faces above the player, click one for their profile. off in settings
-- **follow someone**: "follow posts" in their profile's contacting box, and their new blog entries, bulletins
+- **follow someone**: "follow posts" in the … menu on their profile, and their new blog entries, bulletins
   and forum topics come as notifications. the list is in settings → notifications
 
 ### the window
@@ -80,7 +84,8 @@ people's html and css, the other files are the pages.
 ### chats
 - **our own chat** instead of the site's: conversations on the left, your messages on the right and
   theirs on the left, messages in a row stick together, buttons show up when you point at one.
-  everything moves smoothly. the site's chat is one click away in the header
+  everything moves smoothly. a name or a face opens the profile, and half typed messages wait in their
+  own chat even after a restart. the site's chat is one click away in the header
 - reply from the menu or with a double click, reactions, edit (`↑` in an empty box edits your last
   one), delete for you or for both, pin, pictures by button, paste or drop, "typing…"
 - **stickers**: a button next to the paperclip opens your packs. make a pack from pictures or a whole

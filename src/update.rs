@@ -3,7 +3,9 @@
 
 use crate::{extras::hash, net};
 use serde_json::Value;
-use std::path::PathBuf;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 /// every release has update.json next to the exe. no github api here, it gives you 60 requests an hour per address and that's nothing on a vpn
 const RELEASES: &str = match option_env!("SPACETEN_RELEASES") {
@@ -47,8 +49,36 @@ fn paths() -> Result<[PathBuf; 3], String> {
     Ok([exe.with_extension("new"), exe.with_extension("old"), exe])
 }
 
+/// an antivirus loves to hold a fresh exe for a moment. wait it out, up to half a second, instead of giving up on the whole update
+fn mv(from: &Path, to: &Path) -> io::Result<()> {
+    let mut tries = 0;
+    loop {
+        match std::fs::rename(from, to) {
+            // access denied, sharing violation, locked
+            Err(e) if tries < 10 && matches!(e.raw_os_error(), Some(5 | 32 | 33)) => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            r => return r,
+        }
+    }
+}
+
+/// is it an exe, and exactly the one from update.json
+fn ours(b: &[u8], sha: &str) -> bool {
+    b.starts_with(b"MZ") && hash(b) == sha
+}
+
+/// main.rs looks for these first words to tell you the folder is the problem
+fn cant(e: io::Error) -> String {
+    format!("can't write to this folder: {e}")
+}
+
 /// looks for a newer version and gets it. `tried` is the one we already installed and that didn't stick, skip it or we'd go in circles
 pub fn look(tried: &str) -> Result<Option<Ready>, String> {
+    // the button in settings can come while the timer's check is still downloading, and they'd write over each other's file
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let v: Value = serde_json::from_slice(&net::get(&format!("{RELEASES}/latest/download/update.json"), true, 10_000)?).map_err(|e| e.to_string())?;
     let (version, sha) = (v["version"].as_str().unwrap_or(""), v["sha256"].as_str().unwrap_or(""));
     if !newer(version, VERSION) || version == tried {
@@ -61,19 +91,29 @@ pub fn look(tried: &str) -> Result<Option<Ready>, String> {
         return Err(format!("{version}: update.json has no usable sha256"));
     }
     let [new, ..] = paths()?;
-    let body = net::get(&format!("{RELEASES}/download/v{version}/spaceten-web-desktop.exe"), true, 100_000_000)?;
-    if !body.starts_with(b"MZ") || hash(&body) != sha {
-        return Err(format!("{version}: the file doesn't match its hash"));
+    let ready = || Ok(Some(Ready { version: version.into(), sha: sha.clone() }));
+    // the check before us may have just brought it
+    if std::fs::read(&new).is_ok_and(|b| ours(&b, &sha)) {
+        return ready();
     }
-    // write aside and rename in, so .new is never half a file
+    // write aside and rename in, so .new is never half a file.
+    // the file comes before the download: a folder that won't take it says so right away
     let part = new.with_extension("part");
-    std::fs::write(&part, body)
-        .and_then(|_| std::fs::rename(&part, &new))
-        .map_err(|e| {
+    std::fs::File::create(&part)
+        .map_err(cant)
+        .and_then(|mut f| {
+            let body = net::get(&format!("{RELEASES}/download/v{version}/spaceten-web-desktop.exe"), true, 100_000_000)?;
+            if !ours(&body, &sha) {
+                return Err(format!("{version}: the file doesn't match its hash"));
+            }
+            // really on the disk, not just in memory. or the power goes out after the swap and the exe is all zeros
+            f.write_all(&body).and_then(|_| f.sync_all()).map_err(cant)
+        })
+        .and_then(|_| mv(&part, &new).map_err(cant))
+        .inspect_err(|_| {
             let _ = std::fs::remove_file(&part);
-            format!("can't write to this folder: {e}")
         })?;
-    Ok(Some(Ready { version: version.into(), sha }))
+    ready()
 }
 
 /// the new exe takes the old one's place. windows won't delete a running file, but it's fine with renaming it
@@ -81,20 +121,20 @@ pub fn swap(r: &Ready) -> Result<(), String> {
     let [new, old, exe] = paths()?;
     // grab it under our own name first, so what we check is exactly what we move in
     let next = new.with_extension("next");
-    std::fs::rename(&new, &next).map_err(|e| e.to_string())?;
+    mv(&new, &next).map_err(|e| e.to_string())?;
     // it was lying there for a while, make sure it's still ours
-    if std::fs::read(&next).map_or(true, |b| !b.starts_with(b"MZ") || hash(&b) != r.sha) {
+    if std::fs::read(&next).map_or(true, |b| !ours(&b, &r.sha)) {
         let _ = std::fs::remove_file(&next);
         return Err("the downloaded file changed".into());
     }
     let _ = std::fs::remove_file(&old);
-    std::fs::rename(&exe, &old).map_err(|e| {
+    mv(&exe, &old).map_err(|e| {
         let _ = std::fs::remove_file(&next);
         e.to_string()
     })?;
-    std::fs::rename(&next, &exe).map_err(|e| {
+    mv(&next, &exe).map_err(|e| {
         // put the old one back no matter what, an empty spot means no app at all
-        if std::fs::rename(&old, &exe).is_err() {
+        if mv(&old, &exe).is_err() {
             let _ = std::fs::copy(&old, &exe);
         }
         // only toss the new one once the exe is surely back
@@ -113,7 +153,7 @@ pub fn undo() {
             return;
         }
         // rename replaces the target, so the exe is never missing in between
-        if std::fs::rename(&old, &exe).is_err() {
+        if mv(&old, &exe).is_err() {
             let _ = std::fs::copy(&old, &exe);
         }
     }

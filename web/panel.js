@@ -6,11 +6,11 @@
 
   const T = {
     ru: {
-      title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "кнопка «следить за записями» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль и нажми кнопку справа сверху", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
+      title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
       pages: "вид страниц", pages2: "reforged — наши страницы, original — как их делает сайт. у чата свой переключатель, в его шапке", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
-      player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в профиль", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний текст", field: "куда писать", field2: "статус видно под ником в чатах и у аватарки в профиле", fstatus: "статус", fmood: "настроение (mood)", games: "игра в профиль", games2: "запущена игра из списка — пишет «🎮 играет в …». важнее трека", own: "свои игры", own2: "по одной в строке: файл.exe = название", game: "сейчас запущена", nogame: "игр не видно",
+      player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в профиль", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний текст", field: "куда писать", field2: "статус видно под ником в чатах и у аватарки в профиле", fstatus: "статус", fmood: "настроение (mood)", games: "игра в профиль", games2: "запущена игра из списка — пишет «🎮 играет в …». важнее трека", mygames: "свои игры", own2: "по одной в строке: файл.exe = название", game: "сейчас запущена", nogame: "игр не видно",
       how: "как писать", tint: "плеер в цвет обложки", from: "откуда брать", spotify: "spotify", yandex: "яндекс музыка", apple: "apple music и itunes", players: "другие плееры", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer и похожие",
       browsers: "браузеры", browsers2: "только вкладки, где есть артист и альбом. иногда проскочит и обычное видео", now: "сейчас играет", artist: "{артист}", track: "{трек}", sample: ["северный порт", "ночной трамвай"],
       mine: "мои", ready: "готовые", create: "создать свою", file: "открыть файл", paste: "вставить код", edit: "изменить", drop: "удалить", sure: "точно удалить?", badcode: "это не похоже на тему", shared: "от друга",
@@ -25,19 +25,19 @@
       accounts: "аккаунты", accounts2: "у каждого свой вход и свои уведомления", add: "добавить аккаунт", nobody: "не вошёл", here: "открыт сейчас", fresh: "новых", open: "открыть", forget: "убрать", forget2: "точно убрать? выйти из него тут",
       design: "оформить профиль", design2: "темы, виджеты и тексты прямо на странице (ctrl+e)",
       phello: "щёлкай по чему угодно на странице: тексты правятся прямо тут, остальное откроется справа", psaved: "сохранено в профиль", pnothing: "на сайте и так всё это", pbacked: "вернул как было", pnoback: "возвращать нечего, программа ещё ничего не меняла",
-      pleave: "закрыть без сохранения?", pclose: "закрыть", pstay: "остаться", pbroke: "сайт не дал подставить черновик, сохранить можно, но вида сразу не будет",
+      pleave: "закрыть без сохранения?", pclose: "закрыть", pstay: "остаться", pnobody: "не нашёл твой профиль. войди и попробуй ещё раз", pbroke: "сайт не дал подставить черновик, сохранить можно, но вида сразу не будет",
       aimw: "виджет", aiml: "надпись", aimint: "интересы", aimadd: "+ добавить сюда", aimwrite: "написать сюда", aimava: "имя и ава", aimbox: "блоки", aimbg: "фон", pkeys: "enter готово · esc отмена", pkeys2: "ctrl+enter готово · esc отмена",
       about: "о программе", about2: "неофициальный клиент spaceten. его делает один человек", gh: "код на github", tg: "канал в telegram", donate: "поддержать автора", bug: "нашёл баг? напиши", whatsnew: "что нового в этой версии",
       hi: "привет! это spaceten web desktop", hi1: "неофициальный клиент spaceten. его делает один человек в свободное время.", hi2: "поэтому баги тут вполне могут быть. нашёл — напиши в", hi3: "и я починю.", hilang: "язык программы и сайта", go: "понятно, поехали", newin: "что нового в {v}", cool: "круто",
       market2: "плагины приходят из открытого репозитория на github. каждый проверен руками, свой можно предложить через pull request", repo: "открыть репозиторий", findp: "поиск плагинов", fall: "все", fmine: "установленные", fupd: "обновления", install: "установить", remove: "удалить", remove2: "точно удалить?", more: "подробнее", less: "свернуть", kb: "кб", none2: "ничего не нашлось", check: "проверить обновления", count: "установлено {n} из {m}",
-      look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
+      look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", deaf: "сайт не ответил, попробуй ещё раз", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
-      title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "the \"follow posts\" button on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and hit the button in the top right", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
+      title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
       pages: "pages", pages2: "reforged is ours, original is the way the site makes them. the chat has its own switch, in its header", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
-      player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your profile", mood2: "changes with the song. when you pause or quit, your old text comes back", field: "where to put it", field2: "the status shows under your name in chats and next to your avatar on the profile", fstatus: "status", fmood: "mood", games: "game in your profile", games2: "a game from the list is running — writes \"🎮 playing …\". wins over the song", own: "your own games", own2: "one per line: file.exe = name", game: "running now", nogame: "no games seen",
+      player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your profile", mood2: "changes with the song. when you pause or quit, your old text comes back", field: "where to put it", field2: "the status shows under your name in chats and next to your avatar on the profile", fstatus: "status", fmood: "mood", games: "game in your profile", games2: "a game from the list is running — writes \"🎮 playing …\". wins over the song", mygames: "your own games", own2: "one per line: file.exe = name", game: "running now", nogame: "no games seen",
       how: "how to write it", tint: "player takes the cover's color", from: "where to look", spotify: "spotify", yandex: "yandex music", apple: "apple music and itunes", players: "other players", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer and the like",
       browsers: "browsers", browsers2: "only tabs that have an artist and an album. a regular video can still slip through", now: "playing now", artist: "{artist}", track: "{track}", sample: ["north harbor", "night tram"],
       mine: "mine", ready: "ready-made", create: "make your own", file: "open a file", paste: "paste a code", edit: "edit", drop: "delete", sure: "delete for real?", badcode: "that doesn't look like a theme", shared: "from a friend",
@@ -52,12 +52,12 @@
       accounts: "accounts", accounts2: "each one has its own login and its own notifications", add: "add an account", nobody: "not logged in", here: "open now", fresh: "new", open: "open", forget: "remove", forget2: "remove for real? logs out of it here",
       design: "design your profile", design2: "themes, widgets and words right on the page (ctrl+e)",
       phello: "click anything on the page: words change right here, the rest opens on the right", psaved: "saved to your profile", pnothing: "the site already has all of it", pbacked: "put back the way it was", pnoback: "nothing to put back, the app hasn't changed anything yet",
-      pleave: "close without saving?", pclose: "close", pstay: "stay", pbroke: "the site didn't take the draft. saving works, you just won't see it right away",
+      pleave: "close without saving?", pclose: "close", pstay: "stay", pnobody: "couldn't find your profile. log in and try again", pbroke: "the site didn't take the draft. saving works, you just won't see it right away",
       aimw: "widget", aiml: "label", aimint: "interests", aimadd: "+ add here", aimwrite: "write here", aimava: "name and pic", aimbox: "boxes", aimbg: "background", pkeys: "enter done · esc cancel", pkeys2: "ctrl+enter done · esc cancel",
       about: "about", about2: "an unofficial spaceten client. one person makes it", gh: "code on github", tg: "telegram channel", donate: "support the author", bug: "found a bug? write", whatsnew: "what's new in this version",
       hi: "hi! this is spaceten web desktop", hi1: "an unofficial spaceten client. one person makes it in their free time.", hi2: "so bugs can totally show up here. found one? write to", hi3: "and i'll fix it.", hilang: "language of the app and the site", go: "got it, let's go", newin: "what's new in {v}", cool: "cool",
       market2: "plugins come from an open repo on github. each one is checked by hand, and you can suggest yours with a pull request", repo: "open the repo", findp: "search plugins", fall: "all", fmine: "installed", fupd: "updates", install: "install", remove: "remove", remove2: "remove for real?", more: "more", less: "less", kb: "kb", none2: "nothing found", check: "check for updates", count: "{n} of {m} installed",
-      look: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
+      look: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", deaf: "the site didn't answer, try again", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
   const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
@@ -68,21 +68,24 @@
   const combo = e => (e.ctrlKey ? "ctrl+" : "") + (e.altKey ? "alt+" : "") + (e.shiftKey ? "shift+" : "") + e.code;
   const pretty = c => c ? c.split("+").map(p => ({ ctrl: "Ctrl", alt: "Alt", shift: "Shift", Comma: ",", Period: ".", Slash: "/", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Backquote: "`", Minus: "-", Equal: "=" })[p] ?? p.replace(/^(Key|Digit|Numpad)/, "")).join(" + ") : "";
   const bound = () => Object.fromEntries(HOT.map(([id, d]) => [id, state?.keys?.[id] ?? d]));
-  // which one you're setting right now: [id, the button]
+  // which one you're setting right now
   let grab = null;
   const FONT = `13px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`;
   const CSS = `
 :host{all:initial}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@keyframes side{from{opacity:0;transform:translateX(16px)}}
+@keyframes drop{from{opacity:0;translate:0 -6px}}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
 #set,#edit{position:fixed;top:0;right:0;bottom:0;z-index:2147483647;background:var(--card);color:var(--text);font:${FONT};text-align:left;color-scheme:light}
 #set.dark,#edit.dark,#find.dark,#hi.dark{color-scheme:dark}
 #set{left:0;display:grid;grid-template-columns:190px 1fr;outline:0;animation:fade .16s ease}
 button,input,select{font:inherit;color:inherit}
-button{background:none;border:0;padding:0;cursor:pointer;text-align:left;border-radius:6px;transition:background-color .15s,color .15s,opacity .15s}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left;border-radius:6px;transition:background-color .15s,color .15s,opacity .15s,border-color .15s,box-shadow .15s,transform .12s}
+.btn:active,.go:active,.kb:active{transform:scale(.97)}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px}
 h1{font-size:18px;font-weight:600;line-height:1.3;margin:0;flex:1}
 h2{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:28px 0 6px}
@@ -92,12 +95,12 @@ small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 .tabs button:hover{color:var(--text);background:var(--raised)}
 .tabs button[aria-selected=true]{color:var(--text);background:var(--raised);font-weight:600}
 .ver{margin-top:auto;padding:0 14px;color:var(--muted);font-size:11px}
-.body{padding:22px 34px 34px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;animation:rise .2s ease}
+.body{padding:22px 34px 34px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;scrollbar-gutter:stable;animation:rise .18s cubic-bezier(.2,.8,.3,1)}
 .top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px}
 .lnk{color:var(--link)}
 .lnk:hover,.quiet:hover{text-decoration:underline;text-underline-offset:3px}
 .quiet{color:var(--muted)}
-.row{display:flex;align-items:center;gap:20px;min-height:50px;padding:8px 12px;margin:0 -12px;border-radius:8px;max-width:664px;transition:background-color .15s}
+.row{display:flex;align-items:center;gap:20px;min-height:50px;padding:8px 12px;margin:0 -12px;border-radius:8px;max-width:664px;transition:background-color .15s,opacity .15s}
 .row>div:first-child{flex:1}
 label.row{cursor:pointer}
 label.row:hover{background:var(--raised)}
@@ -121,15 +124,15 @@ input[type=time].txt{width:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;margin-top:8px}
 .th{display:block;width:100%;padding:0}
 .th .n small{display:block;color:var(--muted);font-size:11px;font-weight:400}
-.pv{display:grid;grid-template-columns:30% 1fr;height:84px;border:1px solid var(--line);border-radius:10px;overflow:hidden;outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s,transform .15s,border-color .15s}
-.th:hover .pv{border-color:var(--muted);transform:translateY(-2px)}
+.pv{display:grid;grid-template-columns:30% 1fr;height:84px;border:1px solid var(--line);border-radius:10px;overflow:hidden;outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s,border-color .15s}
+.th:hover .pv{border-color:var(--muted)}
 .th[aria-checked=true] .pv{outline-color:var(--link)}
 .pv i{padding:9px 8px}
 .pv b{display:block;height:3px;margin-bottom:6px;border-radius:2px}
 .pv i+i b:first-child{height:9px}
 .th span.n{display:block;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .act{display:flex;gap:12px;font-size:12px;margin-top:2px}
-#edit{width:290px;display:flex;flex-direction:column;border-left:1px solid var(--line);animation:fade .16s ease}
+#edit{width:290px;display:flex;flex-direction:column;border-left:1px solid var(--line);animation:side .18s cubic-bezier(.2,.8,.3,1)}
 #edit .in{flex:1;padding:18px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #edit h1{font-size:15px;margin-bottom:12px}
 #edit .txt{width:100%;margin-bottom:8px}
@@ -142,7 +145,7 @@ input[type=time].txt{width:auto}
 #edit p{color:var(--muted);margin:12px 0}
 #edit footer{display:flex;gap:18px;padding:14px 18px;border-top:1px solid var(--line)}
 #edit footer button:first-child{font-weight:600}
-#aim{position:fixed;z-index:2147483646;pointer-events:none;outline:2px solid #1751d5;outline-offset:2px;border-radius:4px;transition:all .12s ease}
+#aim{position:fixed;z-index:2147483646;pointer-events:none;outline:2px solid #1751d5;outline-offset:2px;border-radius:4px;transition:left .12s ease,top .12s ease,width .12s ease,height .12s ease}
 #aim b{position:absolute;left:-4px;bottom:100%;margin-bottom:4px;padding:2px 8px;border-radius:5px;background:#1751d5;color:#fff;font:11px/16px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
 #aim.under b{bottom:auto;top:100%;margin:4px 0 0}
 #ined{position:fixed;z-index:2147483647;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:pop .14s ease}
@@ -152,7 +155,7 @@ input[type=time].txt{width:auto}
 #ined small{color:var(--muted)}
 #pbar{position:fixed;z-index:2147483647;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:min(560px,90vw);padding:10px 18px;border-radius:12px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:fade .2s ease}
 #pbar button{font-weight:600;white-space:nowrap}
-#find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);z-index:2147483647;font:${FONT};color-scheme:light;animation:fade .14s ease}
+#find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);z-index:2147483647;font:${FONT};color-scheme:light;animation:drop .16s cubic-bezier(.2,.8,.3,1)}
 #find>input{border:0;border-bottom:1px solid var(--line);background:none;padding:15px 18px;font-size:15px;outline:0}
 #find .res{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:6px}
 #find h2{margin:10px 12px 4px;font-size:11px}
@@ -182,7 +185,7 @@ input[type=time].txt{width:auto}
 .seg button{padding:5px 12px;border-radius:7px;color:var(--muted)}
 .seg button:hover{color:var(--text)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.pl{display:flex;gap:16px;align-items:flex-start;max-width:664px;margin-bottom:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;transition:border-color .15s,background-color .15s;animation:rise .2s ease}
+.pl{display:flex;gap:16px;align-items:flex-start;max-width:664px;margin-bottom:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;transition:border-color .15s,background-color .15s}
 .pl:hover{border-color:var(--muted)}
 .pl.on{background:var(--raised)}
 .pl .meta{flex:1;display:flex;flex-direction:column;gap:3px}
@@ -204,7 +207,7 @@ input[type=time].txt{width:auto}
 @media(prefers-reduced-motion:reduce){*,::after{animation:none!important;transition:none!important}}`;
 
   let pf = "all", pq = "", opened = new Set();
-  let root, host, set, edit, look, aim, ined, pbar, hello, state = null, tab = "general", open = false, note = "", sure = "";
+  let root, host, set, edit, look, aim, ined, pbar, hello, state = null, tab = "general", open = false, looking = false, note = "", sure = "";
   // the theme you're making
   let draft = null;
 
@@ -220,16 +223,115 @@ input[type=time].txt{width:auto}
     b.onclick = f;
     return b;
   };
+  // ---- motion. only the thing that changed moves, and not at all if windows says so
+  const still = matchMedia("(prefers-reduced-motion: reduce)"), going = new WeakMap();
+  const rise = n => { still.matches || n?.animate([{ offset: 0, opacity: 0, transform: "translateY(6px)" }], { duration: 180, easing: "cubic-bezier(.2,.8,.3,1)" }); };
+  // a box shows up by its own css and leaves with a short fade. while it fades it's already dead to clicks and focus
+  function put(box, on) {
+    going.get(box)?.cancel();
+    going.delete(box);
+    box.inert = !on;
+    if (on || box.hidden || still.matches) return void (box.hidden = !on);
+    const a = box.animate([{ opacity: 0 }], { duration: 120, easing: "ease-in", fill: "forwards" });
+    going.set(box, a);
+    a.onfinish = () => {
+      if (going.get(box) !== a) return;
+      going.delete(box);
+      box.hidden = true;
+      a.cancel();
+    };
+  }
+  // closing puts the cursor back where it was, so you can go on typing
+  let before = null;
+  const remember = () => {
+    const a = document.activeElement;
+    before = a && a !== document.body && a !== host ? a : null;
+  };
+  const recall = () => {
+    const a = before;
+    before = null;
+    if (a?.isConnected) a.focus({ preventScroll: true });
+  };
+
+  // ---- redrawing in place. a page gets built anew, but only what really differs goes on screen: the rest keeps its focus,
+  // its scroll and its half-done animation. rows with a data-k are found by it, the others by their number
+  const SOFT = ["class", "hidden", "disabled", "aria-checked", "aria-pressed", "aria-selected"];
+  // same bones? then the old one can stay. words of a button have to match too, they go with what it does
+  function fits(a, b, loose) {
+    if (a.nodeType !== b.nodeType) return false;
+    if (a.nodeType === 3) return loose || a.data === b.data;
+    if (a.localName !== b.localName || a.childNodes.length !== b.childNodes.length) return false;
+    for (const n of new Set([...a.getAttributeNames(), ...b.getAttributeNames()])) {
+      // you can drag a textarea bigger, that's not a difference
+      if (SOFT.includes(n) || (n === "style" && a.localName === "textarea")) continue;
+      if (a.getAttribute(n) !== b.getAttribute(n)) return false;
+    }
+    loose = loose && a.localName !== "button";
+    return [...a.childNodes].every((k, i) => fits(k, b.childNodes[i], loose));
+  }
+  function pour(a, b) {
+    if (a.nodeType === 3) {
+      if (a.data !== b.data) a.data = b.data;
+      return;
+    }
+    for (const n of SOFT) {
+      const v = b.getAttribute(n);
+      if (v !== a.getAttribute(n)) v === null ? a.removeAttribute(n) : a.setAttribute(n, v);
+    }
+    if (a.matches("input,textarea,select")) for (const k of ["checked", "value"]) if (k in b && a[k] !== b[k]) a[k] = b[k];
+    a.childNodes.forEach((k, i) => pour(k, b.childNodes[i]));
+  }
+  const stops = n => [n, ...n.querySelectorAll("*")].filter(x => x.matches("button,a,input,select,textarea"));
+  const numbered = list => {
+    let i = 0;
+    return [...list].map(n => [n.dataset.k ?? "#" + i++, n]);
+  };
+  // held is the field you're busy with, its row waits until you leave it
+  function patch(box, next, held = null) {
+    const old = new Map(numbered(box.children)), busy = root.activeElement, born = [];
+    let to = null;
+    const out = numbered(next).map(([k, n]) => {
+      const o = old.get(k);
+      if (!o) {
+        if (n.dataset.k) born.push(n);
+        return n;
+      }
+      if (held && o.contains(held)) {
+        stale = true;
+        return o;
+      }
+      if (o.className === "grid" && n.className === "grid") {
+        o.ariaLabel = n.ariaLabel;
+        patch(o, n.children, held);
+        return o;
+      }
+      if (fits(o, n, !!n.dataset.k)) {
+        pour(o, n);
+        return o;
+      }
+      if (busy && o.contains(busy)) to = stops(n)[stops(o).indexOf(busy)];
+      return n;
+    });
+    const stay = new Set(out);
+    for (const o of [...box.children]) if (!stay.has(o)) o.remove();
+    let at = box.firstElementChild;
+    for (const n of out) n === at ? (at = at.nextElementSibling) : box.insertBefore(n, at);
+    to?.focus({ preventScroll: true });
+    born.forEach(rise);
+  }
+
   const send = (key, value) => st.say({ t: "set", key, value });
   const words = () => T[state?.lang] ?? T.en;
   const name = x => typeof x === "string" ? x : x?.[state.lang] ?? x?.en ?? "";
   const find = id => state.themes.find(t => t.id === id);
 
   // the site's own top bar is gone, the panel does its job. profiles with a custom look keep theirs, and so do pages with the "hide theme" button
+  // our own pages and the chat are pinned to the window, padding doesn't move them, so the theme editor moves their edge instead of covering them
   const bar = new CSSStyleSheet();
   bar.replaceSync(`.site-navigation:not(:has(.has-theme-view)),.legacy-messenger>.messenger-topbar{display:none!important}
 html[data-spaceten-edit] body{padding-right:290px!important}
-html[data-spaceten-canvas] .st-profile-page *{cursor:pointer}
+html[data-spaceten-edit] :is(#rf,#stx){right:290px!important}
+html[data-spaceten-canvas] :is(.st-profile-page *,.rf-stage){cursor:pointer}
 html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!important}`);
   if (st.site) document.adoptedStyleSheets.push(bar);
 
@@ -257,12 +359,18 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   function check(key, title, about, on = state[key], off = false) {
     const c = el("input", { type: "checkbox", checked: !!on, disabled: off });
     c.onchange = () => send(key, c.checked);
-    return el("label", { className: "row" + (off ? " dim" : "") }, label(title, about), c);
+    return el("label", { className: "row" + (off ? " dim" : ""), "data-k": key }, label(title, about), c);
   }
-  function pick(title, about, value, options, f) {
+  // the list you just picked from is closed. any other focused one may be hanging open, and redrawing would shut it
+  let settled = null;
+  function pick(key, title, about, value, options, f) {
     const s = el("select", { className: "txt", ariaLabel: title }, options.map(([v, t]) => el("option", { value: v, selected: v === value }, t)));
-    s.onchange = () => f(s.value);
-    return el("label", { className: "row" }, label(title, about), s);
+    s.onpointerdown = s.onkeydown = () => { settled = null; };
+    s.onchange = () => {
+      settled = s;
+      f(s.value);
+    };
+    return el("label", { className: "row", "data-k": key }, label(title, about), s);
   }
   function slider(key, title) {
     const out = el("output", {}), r = el("input", { type: "range", min: 0, max: 100, value: Math.round(state[key] * 100), ariaLabel: title });
@@ -278,7 +386,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       window.__stv?.(state.volume, state.sounds);
     };
     r.onchange = () => send(key, state[key]);
-    return el("label", { className: "row" }, label(title), r, out);
+    return el("label", { className: "row", "data-k": key }, label(title), r, out);
   }
   const head = (title, ...more) => el("div", { className: "top" }, el("h1", {}, title), ...more, btn(words().close, () => toggle(false), "quiet"));
   const time = m => String(m / 60 | 0).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
@@ -291,34 +399,36 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         btn(w.help, () => visit("/help")), btn(w.support, () => visit("/support")), btn(w.logout, logout)))];
       return [head(w.general),
         lang(w.speak, w.speak2),
-        pick(w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
-        st.site && pick(w.pages, w.pages2, state.pages, [["reforged", "reforged"], ["original", "original"]], v => send("pages", v)),
+        pick("slim", w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
+        st.site && pick("pages", w.pages, w.pages2, state.pages, [["reforged", "reforged"], ["original", "original"]], v => send("pages", v)),
         check("news", w.news, w.news2),
         check("friends", w.friends, w.friends2),
         check("fresh", w.live, w.live2),
-        pick(w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
+        pick("zoom", w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
         slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), carry(w), site || null, about(w)];
     },
     music(w) {
-      const song = state.song, [artist, track] = song ? [song.artist, song.title] : w.sample;
+      const song = state.song;
       const show = el("small", {}), text = el("input", { className: "txt", value: state.template, maxLength: 60, ariaLabel: w.how, spellcheck: false });
       const fill = () => {
+        // whatever plays by now, not what played when this got drawn
+        const [artist, track] = state.song ? [state.song.artist, state.song.title] : w.sample;
         const s = (text.value.trim() || `♪ ${w.artist} — ${w.track}`).replace(/\{(артист|artist|трек|track)\}/g, (_, k) => /^(а|a)/.test(k) ? artist : track);
         const room = state.field === "mood" ? 60 : 280;
         show.textContent = [...s].length > room ? [...s].slice(0, room - 1).join("") + "…" : s;
       };
       fill();
       text.oninput = fill;
-      text.onchange = () => send("template", text.value);
+      text.onchange = () => send("template", state.template = text.value);
       const src = (k, about) => check("source." + k, w[k], song?.source === k && song.playing ? w.now : about, state.sources.includes(k), !state.player && !state.mood);
-      const own = el("textarea", { className: "txt", value: state.own_games || "", maxLength: 4000, ariaLabel: w.own, spellcheck: false, placeholder: "mygame.exe = моя игра" });
-      own.onchange = () => send("own_games", own.value);
+      const own = el("textarea", { className: "txt", value: state.own_games || "", maxLength: 4000, ariaLabel: w.mygames, spellcheck: false, placeholder: "mygame.exe = моя игра" });
+      own.onchange = () => send("own_games", state.own_games = own.value);
       const playing = state.games ? (state.game ? w.game + ": " + state.game : w.nogame) : w.games2;
       return [head(w.music), check("player", w.player, w.player2), check("tint", w.tint, "", state.tint, !state.player), check("mood", w.mood, w.mood2),
-        el("label", { className: "row" + (state.mood ? "" : " dim") }, el("div", {}, w.how, show), text),
+        el("label", { className: "row" + (state.mood ? "" : " dim"), "data-k": "template" }, el("div", {}, w.how, show), text),
         check("games", w.games, playing),
-        el("label", { className: "row" + (state.games ? "" : " dim") }, label(w.own, w.own2), own),
-        pick(w.field, w.field2, state.field || "status", [["status", w.fstatus], ["mood", w.fmood]], v => send("field", v)),
+        el("label", { className: "row" + (state.games ? "" : " dim"), "data-k": "own_games" }, label(w.mygames, w.own2), own),
+        pick("field", w.field, w.field2, state.field || "status", [["status", w.fstatus], ["mood", w.fmood]], v => send("field", v)),
         el("h2", {}, w.from), src("spotify"), src("yandex"), src("apple"), src("players", w.players2), src("browsers", w.browsers2)];
     },
     themes(w) {
@@ -332,9 +442,17 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         left.style.background = c[0];
         right.style.background = c[1];
         const b = el("button", { type: "button", className: "th", role: "radio", ariaChecked: String(t.id === state.theme) }, el("span", { className: "pv" }, left, right), el("span", { className: "n" }, name(t.name), t.author && el("small", {}, (state.lang === "ru" ? "автор: " : "by ") + t.author)));
-        b.onclick = () => send("theme", t.id);
-        if (!t.id.startsWith("my-")) return b;
-        return el("div", {}, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] })), btn(w.share, () => share(t)), btn(sure === t.id ? w.sure : w.drop, () => {
+        b.onclick = () => {
+          // the frame jumps over at once, repainting the site takes the app a moment
+          state.theme = t.id;
+          draw();
+          send("theme", t.id);
+        };
+        if (!t.id.startsWith("my-")) {
+          b.dataset.k = t.id;
+          return b;
+        }
+        return el("div", { "data-k": t.id }, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] })), btn(w.share, () => share(t)), btn(sure === t.id ? w.sure : w.drop, () => {
           if (sure !== t.id) {
             sure = t.id;
             return draw();
@@ -345,11 +463,18 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       };
       const mine = state.themes.filter(t => t.id.startsWith("my-")), rest = state.themes.filter(t => !t.id.startsWith("my-"));
       const file = el("input", { type: "file", accept: ".json,.txt", hidden: true });
-      file.onchange = async () => file.files[0] && file.files[0].size < 100000 && take(await file.files[0].text());
-      const grid = (l, title) => el("div", { className: "grid", role: "radiogroup", ariaLabel: title }, l.map(card));
+      file.onchange = async () => {
+        const f = file.files[0];
+        if (!f) return;
+        const text = f.size < 100000 ? await f.text().catch(() => "") : "";
+        // so the same file can be picked again after you fix it
+        file.value = "";
+        take(text);
+      };
+      const grid = (l, title, k) => el("div", { className: "grid", role: "radiogroup", ariaLabel: title, "data-k": k }, l.map(card));
       return [head(w.themes, btn(w.create, () => make({ id: fresh(), name: w.my, colors: [...(find(state.theme) ?? rest[0]).colors] })),
         btn(w.paste, async () => take(await navigator.clipboard.readText().catch(() => ""))), btn(w.file, () => file.click()), file),
-      el("small", {}, w.thmarket), note && el("small", { role: "status" }, note), mine.length ? [el("h2", {}, w.mine), grid(mine, w.mine), el("h2", {}, w.ready)] : null, grid(rest, w.ready)];
+      el("small", {}, w.thmarket), note && el("small", { role: "status" }, note), mine.length ? [el("h2", {}, w.mine), grid(mine, w.mine, "mine"), el("h2", {}, w.ready)] : null, grid(rest, w.ready, "ready")];
     },
     plugins(w) {
       const all = state.plugins, mine = all.filter(p => p.installed), fresh = all.filter(p => p.update);
@@ -363,7 +488,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         b.setAttribute("aria-pressed", String(pf === k));
         return b;
       }));
-      const none = el("p", { className: "quiet", hidden: true }, w.none2);
+      const none = el("p", { className: "quiet", "data-k": "none" }, w.none2);
       const cards = shown.map(p => {
         const n = name(p.name), more = name(p.more), tags = p.tags?.[state.lang] ?? p.tags?.en ?? [];
         const acts = el("div", { className: "acts" });
@@ -374,18 +499,25 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
           c.onchange = () => st.say({ t: "plugin", id: p.id, on: c.checked });
           acts.append(c);
         }
-        const open = opened.has(p.id);
-        const card = el("div", { className: "pl" + (p.on ? " on" : "") },
+        // opens right here, the rest of the page has nothing to do with it
+        const long = more ? el("p", { className: "quiet", hidden: !opened.has(p.id) }, more) : null;
+        const fold = more ? btn(opened.has(p.id) ? w.less : w.more, () => {
+          const on = long.hidden;
+          opened[on ? "add" : "delete"](p.id);
+          long.hidden = !on;
+          fold.textContent = on ? w.less : w.more;
+          fold.ariaExpanded = String(on);
+          if (on) rise(long);
+        }, "lnk sm") : null;
+        if (fold) fold.ariaExpanded = String(opened.has(p.id));
+        const card = el("div", { className: "pl" + (p.on ? " on" : ""), "data-k": "pl:" + p.id },
           el("div", { className: "meta" },
             el("div", {}, el("b", { className: "n" }, n), el("span", { className: "v" }, "v" + (p.version ?? "1.0") + (p.author ? " · " + p.author : "") + (p.size ? " · " + Math.max(1, Math.round(p.size / 1024)) + " " + w.kb : ""))),
             el("div", {}, name(p.about)),
-            open && more && el("p", { className: "quiet" }, more),
+            long,
             p.state === "bad" && el("small", { role: "status" }, w.bad),
             el("div", { className: "chips" }, tags.map(t => el("span", { className: "chip" }, t)),
-              more && btn(open ? w.less : w.more, () => {
-                open ? opened.delete(p.id) : opened.add(p.id);
-                draw();
-              }, "lnk sm"),
+              fold,
               p.update && btn(w.update, () => st.say({ t: "plugin", id: p.id, on: true }), "lnk sm"),
               p.installed && btn(sure === p.id ? w.remove2 : w.remove, () => {
                 if (sure !== p.id) {
@@ -400,35 +532,37 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         return card;
       });
       const q = el("input", { type: "search", className: "txt", placeholder: w.findp, value: pq, spellcheck: false, ariaLabel: w.findp });
-      // filter in place, a redraw would yank the field from under your fingers
-      const filter = () => {
-        pq = q.value;
+      // filter in place. the cards on screen can be older than this field or newer, so look them up
+      const filter = (cards, none) => {
         const t = pq.trim().toLowerCase();
         let any = false;
         for (const c of cards) any = !(c.hidden = !!t && !c.dataset.find.includes(t)) || any;
         none.hidden = any || !cards.length;
       };
-      q.oninput = filter;
-      filter();
+      q.oninput = () => {
+        pq = q.value;
+        filter([...set.querySelectorAll(".pl")], set.querySelector("[data-k=none]"));
+      };
+      filter(cards, none);
       return [head(w.plugins, el("span", { className: "quiet" }, w.count.replace("{n}", mine.length).replace("{m}", all.length)), btn(w.check, () => st.say({ t: "plugin", do: "look" }))),
         el("small", {}, w.market2, " · ", btn(w.repo, () => away(LINKS.gh + "/tree/main/extras/plugins"), "lnk")),
-        el("div", { className: "bar" }, q, seg), cards.length ? cards : el("p", { className: "quiet" }, w.none), none];
+        el("div", { className: "bar", "data-k": "bar" }, q, seg), cards.length ? cards : el("p", { className: "quiet" }, w.none), none];
     },
     alerts(w) {
       const off = !state.notify, clock = key => {
         const i = el("input", { type: "time", className: "txt", value: time(state[key]), required: true, ariaLabel: w.hours2 });
-        i.onchange = () => i.value && send(key, i.value.split(":").reduce((h, m) => h * 60 + +m, 0));
+        i.onchange = () => i.value && send(key, state[key] = i.value.split(":").reduce((h, m) => h * 60 + +m, 0));
         return i;
       };
       const blocked = state.notify && !state.allowed && el("div", { className: "row" }, btn(w.blocked, () => send("windows", true)));
       // "until 14:30" is not something you pick, it's what you picked
       const modes = [["off", w.off], state.quiet === "until" && ["until", w.until + " " + time(state.until)], ["hour", w.hour], ["morning", w.morning], ["hours", w.hours]].filter(Boolean);
       return [head(w.alerts), blocked || null, check("notify", w.notify), check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
-        pick(w.quiet, w.quiet2, state.quiet, modes, v => v !== "until" && send("quiet", v)),
-        state.quiet === "hours" && el("div", { className: "row" }, label(w.hours, w.hours2), clock("from"), "—", clock("to")),
+        pick("quiet", w.quiet, w.quiet2, state.quiet, modes, v => v !== "until" && send("quiet", v)),
+        state.quiet === "hours" && el("div", { className: "row", "data-k": "hours" }, label(w.hours, w.hours2), clock("from"), "—", clock("to")),
         st.site && [el("h2", {}, w.follow), el("small", {}, w.follow2), (() => {
           const list = st.following?.() ?? [];
-          return list.length ? list.map(f => el("div", { className: "row" }, label("@" + f.name), btn(w.unfollow, () => {
+          return list.length ? list.map(f => el("div", { className: "row", "data-k": "follow:" + f.id }, label("@" + f.name), btn(w.unfollow, () => {
             st.unfollow(f.id);
             draw();
           }))) : el("div", { className: "row" }, el("small", {}, w.nofollow));
@@ -439,23 +573,13 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   pages.keys = w => {
     const now = bound();
     const row = ([id]) => {
-      const b = btn(pretty(now[id]) || w.nokey, () => {
-        // switched to another one mid-pick: the old button stops waiting
-        if (grab && grab[1] !== b) {
-          grab[1].textContent = pretty(now[grab[0]]) || w.nokey;
-          grab[1].classList.remove("on");
-        }
-        grab = [id, b];
-        b.textContent = w.press;
-        b.classList.add("on");
-      }, "kb");
-      // the page got redrawn while you were picking: keep listening on the new button
-      if (grab?.[0] === id) {
-        grab[1] = b;
-        b.textContent = w.press;
-        b.classList.add("on");
-      }
-      return el("div", { className: "row" }, label(w["k_" + id]), b);
+      const text = grab === id ? w.press : pretty(now[id]) || w.nokey;
+      const b = btn(text, () => {
+        grab = id;
+        draw();
+      }, grab === id ? "kb on" : "kb");
+      b.ariaLabel = w["k_" + id] + ": " + text;
+      return el("div", { className: "row", "data-k": id }, label(w["k_" + id]), b);
     };
     return [head(w.keys, btn(w.reset, () => send("keys", null))), el("small", {}, w.keys2),
       el("h2", {}, w.ksite), HOT.filter(([id]) => GO[id]).map(row), el("h2", {}, w.kdo), HOT.filter(([id]) => !GO[id]).map(row)];
@@ -479,7 +603,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     };
     return a;
   };
-  const lang = (title, about) => pick(title, about, state.speak, [["", words().system], ["ru", "русский"], ["en", "english"]], v => send("lang", v));
+  const lang = (title, about) => pick("lang", title, about, state.speak, [["", words().system], ["ru", "русский"], ["en", "english"]], v => send("lang", v));
 
   // ---- everything in one file: save it here, load it on another computer.
   // loading goes through the very same switches you click in settings, so the app checks every value as usual
@@ -538,11 +662,13 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const out = btn(w.cout, async () => {
       cnote = w.cwait;
       draw();
-      const blob = new Blob([JSON.stringify(await packUp())], { type: "application/json" }), href = URL.createObjectURL(blob), a = el("a", { href });
-      a.download = "spaceten-" + new Date().toISOString().slice(0, 10) + ".json";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(href), 60000);
-      cnote = "";
+      try {
+        const blob = new Blob([JSON.stringify(await packUp())], { type: "application/json" }), href = URL.createObjectURL(blob), a = el("a", { href });
+        a.download = "spaceten-" + new Date().toISOString().slice(0, 10) + ".json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+        cnote = "";
+      } catch (e) { cnote = e?.message || String(e); }
       draw();
     });
     const load = btn(w.cin, () => {
@@ -557,11 +683,11 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       };
       f.click();
     });
-    const rows = [el("div", { className: "row" }, label(w.carry, cnote || w.carry2), el("div", { className: "hint" }, out, load))];
+    const rows = [el("div", { className: "row", "data-k": "carry" }, label(w.carry, cnote || w.carry2), el("div", { className: "hint" }, out, load))];
     if (cargo) {
       const n = (k, x) => x ? w[k] + (x === true ? "" : " (" + x + ")") : "";
       const what = [n("c_set", !!cargo.settings), n("c_themes", cargo.themes?.length), n("c_plugins", (cargo.plugins?.on?.length || 0) + (cargo.plugins?.off?.length || 0)), n("c_data", !!Object.keys(cargo.data || {}).length), n("c_follow", cargo.follow?.length), n("c_packs", cargo.packs?.length)].filter(Boolean).join(", ");
-      rows.push(el("div", { className: "row" }, label(w.cask.replace("{x}", what)), el("div", { className: "hint" },
+      rows.push(el("div", { className: "row", "data-k": "cargo" }, label(w.cask.replace("{x}", what)), el("div", { className: "hint" },
         btn(w.cyes, () => { const c = cargo; [cargo, cnote] = [null, w.cdone]; draw(); unpack(c).catch(e => { cnote = e.message; draw(); }); }), btn(w.cno, () => { cargo = null; draw(); }))));
     }
     return rows;
@@ -572,7 +698,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const up = state.update === "soon" ? btn(w.now, () => send("update", "now")) : btn(w.check, () => send("update", "check"));
     if (state.update === "checking") up.disabled = true;
     return [el("h2", {}, w.about), el("small", {}, w.about2 + " · " + state.version),
-      el("div", { className: "row" }, label(w.updates, state.update ? w[state.update] : ""), up),
+      el("div", { className: "row", "data-k": "update" }, label(w.updates, state.update ? w[state.update] : ""), up),
       el("div", { className: "row" }, el("div", { className: "hint" }, pill(w.gh, LINKS.gh), pill(w.tg, LINKS.tg), pill(w.donate, LINKS.donate))),
       el("div", { className: "row" }, el("div", { className: "hint" }, btn(w.bug + " t.me/fucksynth", () => away(LINKS.bug)), state.notes && btn(w.whatsnew, () => hi("notes"))))];
   }
@@ -585,18 +711,23 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const w = words();
     // state comes in often (songs and such), don't rebuild the card and lose focus when nothing in it changed
     const sig = [kind, state.lang, state.speak, state.version, (state.notes ?? []).join("\n")].join("|");
-    if (modal === kind && !hello.hidden && sig === drawn) return;
+    const same = modal === kind;
+    if (same && sig === drawn) return;
     drawn = sig;
     modal = kind;
     const spot = [...hello.querySelectorAll("button,a,select")].indexOf(root.activeElement);
     const card = kind === "hello" ? [el("h1", {}, w.hi), el("p", {}, w.hi1), el("p", {}, w.hi2, " ", btn("t.me/fucksynth", () => away(LINKS.bug), "lnk"), " ", w.hi3),
       lang(w.hilang), el("div", { className: "links" }, pill(w.gh, LINKS.gh), pill(w.tg, LINKS.tg), pill(w.donate, LINKS.donate)), btn(w.go, () => bye(), "go")]
       : [el("h1", {}, w.newin.replace("{v}", state.version)), el("ul", {}, (state.notes ?? []).map(n => el("li", {}, n))), btn(w.cool, () => bye(), "go")];
-    hello.replaceChildren(el("div", { className: "card", role: "dialog", ariaModal: "true", ariaLabel: card[0].textContent }, card));
-    hello.hidden = false;
-    document.body.inert = true;
+    // already up (you switched the language in it)? new words go into the same card, it doesn't pop up again
+    if (!same) hello.replaceChildren(el("div", { className: "card", role: "dialog", ariaModal: "true" }));
+    hello.firstChild.replaceChildren(...card.flat(9).filter(Boolean));
+    hello.firstChild.ariaLabel = card[0].textContent;
+    put(hello, true);
+    // tab stays in the card, not in the site or the settings behind it
+    document.body.inert = set.inert = true;
     colors();
-    const again = spot >= 0 && hello.querySelectorAll("button,a,select")[spot];
+    const again = same && spot >= 0 && hello.querySelectorAll("button,a,select")[spot];
     (again || hello.querySelector(".go")).focus({ preventScroll: true });
   }
   function bye() {
@@ -604,8 +735,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const was = modal;
     modal = "";
     drawn = "";
-    hello.hidden = true;
+    put(hello, false);
     document.body.inert = open;
+    set.inert = !open;
+    if (open) set.focus({ preventScroll: true });
     if (was === "hello") {
       told.hello = true;
       st.say({ t: "hello" });
@@ -638,7 +771,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
           sure = "";
           st.say({ t: "account", do: "drop", id: a.id });
         }, "quiet"));
-      return el("div", { className: "row" }, el("div", {}, a.on ? el("b", {}, a.name || w.nobody) : a.name || w.nobody, about && el("small", {}, about)), acts);
+      return el("div", { className: "row", "data-k": "acc:" + a.id }, el("div", {}, a.on ? el("b", {}, a.name || w.nobody) : a.name || w.nobody, about && el("small", {}, about)), acts);
     });
     return [el("h2", {}, w.accounts), el("small", {}, w.accounts2), rows,
       list.length < 4 && el("div", { className: "row" }, btn(w.add, () => st.say({ t: "account", do: "add" })))];
@@ -671,7 +804,9 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   };
   // empty "about me" has nothing to click on, so while you edit it gets a dotted spot. only on the screen, never saved
   const SPOT = "<style>.blurbs .section :is(.blurb-content,.st-layout-text):empty{display:block;min-height:34px;margin:4px 0;outline:1px dashed rgba(128,128,128,.6)}</style>";
-  const shown = () => pd.closing ? pd.draft : { ...pd.draft, html_css_code: pd.draft.html_css_code + SPOT };
+  // a code with no tags at all is plain css to our own page. one tag in it and the whole thing would turn into text
+  const spot = code => code.trim() && !/<[a-z!/]/i.test(code) && st.rf?.takes(location.pathname) ? "\n" + SPOT.replace(/<\/?style>/g, "") : SPOT;
+  const shown = () => pd.closing ? pd.draft : { ...pd.draft, html_css_code: pd.draft.html_css_code + spot(pd.draft.html_css_code) };
   // the site's own request helper: it's the one thing that knows how to make the page redraw itself
   async function helper() {
     if (request) return request;
@@ -718,7 +853,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     } finally {
       starting = false;
     }
-    if (!id || !p?.username || pd) return;
+    if (pd) return;
+    if (!id || !p?.username) return say(words().pnobody, [], 5000);
     const saved = only(p, ALL);
     pd = { me: { id, username: p.username }, saved, draft: { ...saved }, studio: false };
     if (location.pathname.toLowerCase() !== "/profile/" + p.username.toLowerCase()) window.__go("/profile/" + encodeURIComponent(p.username));
@@ -958,17 +1094,23 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   function seek(open = true) {
     if (!look) return;
     if (!open) {
-      look.hidden = true;
       // stop whatever search is still running
       asked++;
-      return;
+      if (!looking) return;
+      looking = false;
+      put(look, false);
+      return recall();
     }
+    // the hello card is on top and wants an answer first
+    if (modal) return;
     toggle(false);
+    if (!looking) remember();
+    looking = true;
     const w = words();
     look.setAttribute("aria-label", w.look);
-    look.querySelector("input").placeholder = w.look;
+    look.querySelector("input").placeholder = look.querySelector("input").ariaLabel = w.look;
     look.querySelector("footer").textContent = w.hint;
-    look.hidden = false;
+    put(look, true);
     const i = look.querySelector("input");
     i.focus();
     i.select();
@@ -982,7 +1124,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const from = Math.max(0, at - 40);
     return [(from ? "…" : "") + text.slice(from, at), el("mark", {}, text.slice(at, at + q.length)), text.slice(at + q.length, at + q.length + 90)];
   }
-  function show(found, q, busy = false) {
+  function show(found, q, busy = false, bad = false) {
     const w = words(), res = look.querySelector(".res");
     const people = el("button", { type: "button", className: "it" }, el("b", {}, el("span", {}, w.people + (q ? ": «" + q + "»" : ""))));
     people.onclick = () => folks(q);
@@ -996,7 +1138,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       };
       return b;
     }));
-    const status = !q ? "" : q.length < 2 ? w.short : busy ? w.typing : items.length ? "" : w.nothing;
+    const status = !q ? "" : q.length < 2 ? w.short : busy ? w.typing : items.length ? "" : bad ? w.deaf : w.nothing;
     res.replaceChildren(...[el("h2", {}, w.chats), status && el("p", { role: "status" }, status), items, el("h2", {}, w.folk), people].flat().filter(Boolean));
     // results trickle in, the arrow pick stays put while the query is the same
     if (q !== shownQ) picked = 0;
@@ -1012,6 +1154,16 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   async function folks(q) {
     seek(false);
     window.__go("/search" + (q ? "?q=" + encodeURIComponent(q) : ""));
+    // our own page reads the address itself, it only needs the cursor. the old page is still up for a moment, so check the words too
+    if (st.rf?.takes("/search")) {
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 50));
+        if (!/^\/search/.test(location.pathname)) return;
+        const box = document.querySelector("#rf .rf-find input");
+        if (box && box.value === q) return box.focus();
+      }
+      return;
+    }
     for (let i = 0; i < 40; i++) {
       const box = document.querySelector("main input[name=q]");
       if (box && /^\/search/.test(location.pathname)) {
@@ -1030,7 +1182,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const turn = ++asked;
     if (q.length < 2) return show([], q);
     show([], q, true);
-    let list = [];
+    let list = [], bad = false;
     // the chat list barely changes while you type, no need to ask for it on every letter
     if (convs && Date.now() - convsAt < 60000) list = convs;
     else {
@@ -1038,7 +1190,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         list = (await st.get("/chat/conversations")).slice(0, 80);
         convs = list;
         convsAt = Date.now();
-      } catch {}
+      } catch { bad = true; }
     }
     if (turn !== asked) return;
     const me = await st.account?.().catch(() => null);
@@ -1061,7 +1213,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       }
     };
     await Promise.all([one(), one(), one(), one()]);
-    if (turn === asked) show(found, q);
+    if (turn === asked) show(found, q, false, bad);
   }
 
   const visit = p => {
@@ -1081,7 +1233,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const hex = /^#[0-9a-f]{6}$/i;
     try {
       const v = JSON.parse(s), c = KEYS.map(k => v[k]);
-      if (c.every(x => hex.test(x))) return { name: name(v.name), colors: c };
+      if (c.every(x => hex.test(x))) return { name: String(name(v.name)), colors: c };
     } catch {}
     const c = s.match(/#[0-9a-f]{6}\b/gi) ?? [];
     return c.length === 8 ? { name: s.slice(0, s.indexOf("#")), colors: c } : null;
@@ -1122,6 +1274,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       if (!draft) return;
       const p = palette(draft.colors);
       st.theme(p);
+      // our own pages look at the colors once a second, with a color picker in hand that's slow
+      st.rf?.look?.();
       st.say({ t: "theme", do: "try", theme: { id: draft.id, name: draft.name.trim() || "?", ...p } });
     }, 70);
   }
@@ -1157,18 +1311,11 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   let stale = false;
   function draw() {
     if (!state || !set) return;
-    const w = words(), busy = root.activeElement;
-    // don't pull the field from under your fingers
-    if (open && set.contains(busy) && busy.matches("select,input.txt")) {
-      stale = true;
-      return;
-    }
     stale = false;
-    const at = set.querySelector(".body"), scroll = at?.dataset.tab === tab ? at.scrollTop : 0;
-    const spot = [...set.querySelectorAll("button,input,select")].indexOf(busy);
+    const w = words(), busy = root.activeElement, inside = open && set.contains(busy);
     const tabs = el("div", { className: "tabs", role: "tablist" }, TABS.map(t => {
       const b = btn(w[t], () => {
-        [tab, note, sure] = [t, "", ""];
+        [tab, note, sure, grab] = [t, "", "", null];
         draw();
       }, "");
       b.setAttribute("role", "tab");
@@ -1177,25 +1324,48 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     }), el("div", { className: "ver" }, state.update ? w[state.update] : ["themes", "plugins"].includes(tab) ? state.github ? w.github : w.inside : "", el("div", {}, state.version)));
     const body = el("div", { className: "body", role: "tabpanel" }, pages[tab](w));
     body.dataset.tab = tab;
-    set.replaceChildren(tabs, body);
-    body.scrollTop = scroll;
-    // redrawing throws away focus, so put it back
-    if (spot >= 0) set.querySelectorAll("button,input,select")[spot]?.focus({ preventScroll: true });
+    const was = set.querySelector(".body");
+    if (!was) {
+      tabs.onkeydown = e => {
+        const all = [...tabs.querySelectorAll("button")], i = all.indexOf(root.activeElement), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        if (!d || i < 0 || e.ctrlKey || e.altKey) return;
+        e.preventDefault();
+        const b = all[(i + d + all.length) % all.length];
+        b.focus();
+        b.click();
+      };
+      set.replaceChildren(tabs, body);
+    } else {
+      patch(set.firstElementChild, tabs.children);
+      // a new tab comes in whole, the same one only changes where something changed.
+      // the field you're in is left alone till you leave it, and so is a list that may be hanging open
+      const hold = inside && (busy.matches("input.txt,textarea,input[type=range]") || (busy.matches("select") && busy !== settled));
+      was.dataset.tab === tab ? patch(was, body.children, hold ? busy : null) : was.replaceWith(body);
+    }
+    // whatever had the focus is gone? keep it in here, or esc has nowhere to land
+    if (inside && !set.contains(root.activeElement)) set.focus({ preventScroll: true });
     set.setAttribute("aria-label", w.title);
   }
 
   function toggle(on = !open) {
     if (!set || (draft && on)) return;
+    if (on && looking) seek(false);
+    const was = open;
+    if (on && !was) remember();
     open = on;
-    set.hidden = !on;
+    put(set, on);
     // tab shouldn't wander off into the site behind. the hello card keeps it locked too
     document.body.inert = on || !!modal;
+    set.inert = !on || !!modal;
     document.documentElement.toggleAttribute("data-spaceten-set", on);
     if (on) {
       st.say({ t: "panel" });
       draw();
       set.focus({ preventScroll: true });
-    } else [note, sure] = ["", ""];
+    } else {
+      [note, sure, grab] = ["", "", null];
+      if (was) recall();
+    }
     st.say({ t: "view", open: on });
   }
 
@@ -1225,8 +1395,11 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   // one box for everything: your chats and people
   st.find = () => {
     if (!st.site || !look) return;
-    look.hidden ? seek() : seek(false);
+    looking ? seek(false) : seek();
   };
+
+  // innermost first: settings on top of the profile editor close before the editor does
+  const esc = () => modal ? bye() : looking ? seek(false) : !ined.hidden ? close_ined(false) : open ? toggle(false) : pd && !pd.closing ? shut() : draft && done();
 
   function build() {
     host = document.createElement("spaceten-settings");
@@ -1246,7 +1419,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     let wait = 0;
     box.oninput = () => {
       clearTimeout(wait);
-      wait = setTimeout(() => !look.hidden && hunt(box.value.trim()), 350);
+      wait = setTimeout(() => looking && hunt(box.value.trim()), 350);
     };
     box.onkeydown = e => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -1258,15 +1431,15 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     };
     // click anywhere else and it goes away
     // the root is closed, so from out here the path stops at the host: anything of ours counts as inside
-    addEventListener("pointerdown", e => { if (!look.hidden && !e.composedPath().includes(host)) seek(false); }, true);
+    addEventListener("pointerdown", e => { if (looking && !e.composedPath().includes(host)) seek(false); }, true);
     document.documentElement.append(host);
-    set.addEventListener("focusout", () => setTimeout(() => { if (stale && open) draw(); }));
+    // from one field to another in the same row isn't leaving yet
+    set.addEventListener("focusout", e => setTimeout(() => { if (stale && open && !e.target.closest("[data-k]")?.contains(root.activeElement)) draw(); }));
     // typing in here is none of the site's business
     for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, e => {
       if (e.key !== "Escape") return e.stopPropagation();
       if (t !== "keydown") return;
-      // innermost first: settings on top of the profile editor close before the editor does
-      modal ? bye() : !look.hidden ? seek(false) : !ined.hidden ? close_ined(false) : open ? toggle(false) : pd && !pd.closing ? shut() : draft ? done() : toggle(false);
+      esc();
       // our esc, the site shouldn't close its own stuff on it too
       e.stopPropagation();
     });
@@ -1282,7 +1455,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const [id, b] = grab, w = words();
+      const id = grab, w = words();
       if (e.key === "Escape") {
         grab = null;
         return draw();
@@ -1294,7 +1467,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       }
       // a plain letter would fire every time you type it
       if (!e.ctrlKey && !e.altKey && !/^F\d{1,2}$/.test(e.code)) {
-        b.textContent = w.needmod;
+        const b = set.querySelector(".kb.on");
+        if (b) b.textContent = b.ariaLabel = w.needmod;
         return;
       }
       const c = combo(e);
@@ -1303,6 +1477,12 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       for (const [other, k] of Object.entries(bound())) if (other !== id && k === c) send("keys", { id: other, key: "" });
       send("keys", { id, key: c });
       return draw();
+    }
+    // a click on an empty spot takes the focus out of our box, esc still closes it
+    if (e.key === "Escape" && (modal || looking || open) && !e.composedPath().includes(host)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return esc();
     }
     if (e.key === "Escape" && pd && !pd.closing && ined?.hidden && !open && !modal && !e.composedPath().includes(host)) return shut();
     if (e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyS" && pd && !pd.closing) {

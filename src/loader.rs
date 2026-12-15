@@ -32,15 +32,28 @@ fn find(name: PCSTR) -> Option<unsafe extern "system" fn() -> isize> {
     let lib = *LIB.get_or_init(|| {
         let p = crate::dir().join("WebView2Loader.dll");
         // only load what we shipped, someone could've swapped the file
-        let held = ours(&p).or_else(|| {
+        let (mut held, mut why) = (ours(&p), String::new());
+        // an antivirus loves to hold a fresh dll for a moment. we only get one go at this and without the dll
+        // there's no window at all, so wait it out, up to half a second
+        for n in 0..10 {
+            if held.is_some() {
+                break;
+            }
+            if n > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
             let _ = std::fs::create_dir_all(crate::dir());
-            std::fs::write(&p, DLL).ok()?;
-            ours(&p)
-        });
-        let Some(_held) = held else { return 0 };
+            why = std::fs::write(&p, DLL).map_or_else(|e| e.to_string(), |_| "can't read it back".into());
+            held = ours(&p);
+        }
+        let Some(_held) = held else {
+            crate::win::log(&format!("webview2 loader: {why}"));
+            return 0;
+        };
         // its own imports come from system32 only, not from whatever sits next to the exe
         unsafe {
             LoadLibraryExW(&HSTRING::from(p.as_os_str()), HANDLE(std::ptr::null_mut()), LOAD_LIBRARY_SEARCH_SYSTEM32)
+                .inspect_err(|e| crate::win::log(&format!("webview2 loader: {e}")))
                 .map_or(0, |m| m.0 as isize)
         }
     });

@@ -19,7 +19,8 @@
 
   // ---- one post in a list
   R.like = e => {
-    const n = el("span");
+    // the first like brings its number in, and the place for it is already there
+    const n = el("span", { style: "min-width:1ch;text-align:left" });
     const b = btn([icon("heart"), n], async () => {
       const on = !e.my_marks?.includes("like");
       // shows at once, and goes back if the site says no
@@ -27,11 +28,13 @@
         e.my_marks = v ? [...(e.my_marks || []), "like"] : (e.my_marks || []).filter(x => x !== "like");
         e.likes = Math.max(0, (e.likes || 0) + (v ? 1 : -1));
         show();
+        R.move(n, [{ opacity: 0, transform: `translateY(${v ? 6 : -6}px)` }, { opacity: 1, transform: "none" }], 160);
       };
       flip(on);
+      if (on) R.move(b.querySelector("svg"), [{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], 260);
       try { await R.call(on ? "PUT" : "DELETE", `/entries/${e.id}/marks/like`); } catch (x) { flip(!on); throw x; }
     }, "soft", T("нравится", "like"));
-    const show = () => { n.textContent = e.likes || ""; b.classList.toggle("on", !!e.my_marks?.includes("like")); };
+    const show = () => { n.textContent = e.likes || ""; const on = !!e.my_marks?.includes("like"); b.classList.toggle("on", on); b.ariaPressed = String(on); };
     show();
     return b;
   };
@@ -39,48 +42,77 @@
     e.pinned && el("span", { className: "rf-tag hot" }, icon("pin"), T("закреплено", "pinned")),
     e.closed && el("span", { className: "rf-tag" }, icon("lock"), T("закрыта", "closed")),
     VIS[e.visibility] && el("span", { className: "rf-tag" }, icon("lock"), VIS[e.visibility]()),
-    e.category_name && link(({ forum: "/forum", bulletin: "/bulletins" }[e.kind] ?? "/blog") + "/category/" + (e.category_slug || e.category_id), "rf-tag", e.category_name),
+    e.category_name && link(({ forum: "/forum", bulletin: "/bulletins" }[e.kind] ?? "/blog") + "/category/" + encodeURIComponent(e.category_slug || e.category_id), "rf-tag", e.category_name),
   ];
-  const plain = s => (s ?? "").replace(/<style[\s\S]*?(<\/style>|$)/gi, "").replace(/<[^>]*>?/g, " ").replace(/\s+/g, " ").trim();
+  // only real tags go (the last one may be cut in half), "i <3 you" is words. &amp; and the like mean something only where there are tags
+  const plain = s => {
+    s = String(s ?? "");
+    let t = s.replace(/<(style|script)\b[\s\S]*?(<\/\1>|$)/gi, "").replace(/<[a-z!/][^>]*(>|$)/gi, " ");
+    if (t !== s && t.includes("&")) t = new DOMParser().parseFromString(t, "text/html").documentElement.textContent;
+    return t.replace(/\s+/g, " ").trim();
+  };
+  // the face goes where the name next to it goes, so the keyboard stops there once
+  const face = (e, size) => link(R.to(e), { tabIndex: -1, ariaHidden: "true" }, R.face(e, size));
   R.post = (e, { kind = false } = {}) => {
     if (e.kind === "layout") return layout(e);
-    const k = KIND[e.kind] || KIND.blog, to = k.path + e.id, text = plain(e.preview);
+    const k = KIND[e.kind] || KIND.blog, to = k.path + e.id, text = plain(e.preview), end = new Date(e.expires_at || NaN);
     const c = el("article", { className: "rf-card rf-post" },
-      div("rf-by", link(R.to(e), {}, R.face(e, 36)), div("", R.user(e), el("small", {}, R.when(e.created_at), kind && " · " + k.name())), div("rf-tags", tags(e))),
+      div("rf-by", face(e, 36), div("", R.user(e), el("small", {}, R.when(e.created_at), kind && " · " + k.name())), div("rf-tags", tags(e))),
       link(to, "rf-title", e.title || T("без названия", "untitled")),
       text && el("p", { className: "rf-cut" }, text),
       R.pics(e.media),
-      div("rf-acts", R.like(e), link(to + "#comments", "rf-btn soft", icon("talk"), e.comment_count || T("обсудить", "discuss")),
-        e.expires_at && el("small", { className: "rf-right" }, T("исчезнет ", "gone "), new Date(e.expires_at).toLocaleDateString(T("ru-RU", "en-GB"), { day: "numeric", month: "short" }))));
+      div("rf-acts", R.like(e), (e.comment_count || e.allow_comments !== false && !e.closed) && link(to + "#comments", "rf-btn soft", icon("talk"), e.comment_count || T("обсудить", "discuss")),
+        !isNaN(end) && el("small", { className: "rf-right" }, T("исчезнет ", "gone "), end.toLocaleDateString(T("ru-RU", "en-GB"), { day: "numeric", month: "short" }))));
     c.onclick = x => { if (!x.target.closest("a,button,img") && !getSelection()?.toString()) R.go(to); };
     return c;
   };
-  const layout = R.layout = e => link("/layouts/" + e.id, "rf-card rf-layout",
-    e.media?.[0] ? el("img", { src: R.pic(e.media[0]), alt: "", loading: "lazy", decoding: "async" }) : div("rf-nopic", icon("brush")),
-    div("", el("b", {}, e.title), el("small", {}, R.name(e) + " · ♥ " + (e.likes || 0))));
+  const shot = id => {
+    const none = () => div("rf-nopic", icon("brush")), src = R.pic(id);
+    if (!src) return none();
+    const i = el("img", { alt: "", loading: "lazy", decoding: "async" });
+    i.onerror = () => i.replaceWith(none());
+    i.src = src;
+    return i;
+  };
+  const layout = R.layout = e => link("/layouts/" + e.id, "rf-card rf-layout", shot(e.media?.[0]),
+    div("", el("b", {}, e.title || T("без названия", "untitled")), el("small", {}, R.name(e) + " · ♥ " + (e.likes || 0))));
 
   // your status, edited right where it is
   R.status = p => {
     const ask = T("чем занят?", "what's up?"), s = el("button", { type: "button", className: "rf-status", title: T("изменить статус", "change the status") }, p.status || ask);
+    // what you typed and the site didn't take: it's there when you try again
+    let lost = null;
     s.onclick = () => {
-      const i = R.input(p.status, { maxLength: 280 });
-      const done = async save => {
-        if (!i.isConnected) return;
-        const v = i.value.trim();
+      const i = R.input(lost ?? p.status, { maxLength: 280, placeholder: ask, ariaLabel: T("статус", "status") });
+      let over = false;
+      const done = async (save, back) => {
+        // taking the field away blurs it, and that would save what you just cancelled
+        if (over || !i.isConnected) return;
+        over = true;
+        const v = i.value.trim(), was = p.status || "";
         i.replaceWith(s);
-        if (!save || v === (p.status || "")) return;
+        if (back) s.focus({ preventScroll: true });
+        lost = null;
+        if (!save || v === was) return;
+        // shows at once, and goes back if the site says no
+        const put = x => { p.status = x; s.textContent = x || ask; };
+        put(v);
         try {
           await R.call("PATCH", "/me/profile", { status: v });
-          p.status = v;
-          s.textContent = v || ask;
           window.__st.hello?.().catch(() => {});
-        } catch (e) { R.toast(e.message, true); }
+        } catch (e) {
+          if (p.status === v) { put(was); lost = v; }
+          R.toast(e.message, true);
+        }
       };
       i.onkeydown = e => {
-        if (e.key === "Enter") done(true);
-        if (e.key === "Escape") { e.stopPropagation(); done(false); }
+        if (e.isComposing) return;
+        // the same enter would press the button that comes back
+        if (e.key === "Enter") { e.preventDefault(); done(true, true); }
+        if (e.key === "Escape") { e.stopPropagation(); done(false, true); }
       };
-      i.onblur = () => done(true);
+      // another window in front isn't the end of it, you may have gone to copy something
+      i.onblur = () => { if (document.activeElement !== i) done(true); };
       s.replaceWith(i);
       i.focus();
     };
@@ -90,24 +122,31 @@
   // ---- home: what's new from everywhere, and the people next to it
   // three lists, one by one by date: whichever has the newest one left goes next
   const mixed = () => {
-    const src = ["blog", "bulletin", "forum"].map(k => ({ load: entries(k, { view: "recent" }), page: 0, rest: [], done: false }));
+    const src = ["blog", "bulletin", "forum"].map(k => ({ load: entries(k, { view: "recent" }), page: 0, rest: [], done: false, off: false }));
     const load = async () => {
+      let why = null;
       await Promise.all(src.filter(s => !s.done && s.rest.length < 12).map(async s => {
-        const got = await s.load(++s.page).catch(() => []);
-        s.done = got.length < 20;
-        s.rest.push(...got.filter(e => !e.pinned));
+        try {
+          const got = await s.load(s.page + 1);
+          s.page++;
+          s.off = false;
+          s.done = got.length < 20;
+          s.rest.push(...got.filter(e => !e.pinned));
+        } catch (e) { s.off = true; why = e; }
       }));
+      // one that failed sits this turn out and gets asked again with the next. nothing left but failed ones: say so
+      if (why && src.every(s => s.off || s.done) && !src.some(s => s.rest.length)) throw why;
       const out = [];
       while (out.length < 20) {
         const s = src.filter(s => s.rest.length).sort((a, b) => Date.parse(b.rest[0].created_at) - Date.parse(a.rest[0].created_at))[0];
         // a list that ran dry but has more pages could hold something newer, so stop here and get them first
-        if (!s || src.some(x => !x.done && !x.rest.length)) break;
+        if (!s || src.some(x => !x.done && !x.off && !x.rest.length)) break;
         out.push(s.rest.shift());
       }
       return { items: out, more: src.some(s => s.rest.length || !s.done) };
     };
     load.fresh = async () => {
-      const got = (await Promise.all(src.map(s => s.load(1).catch(() => [])))).flat().filter(e => !e.pinned && Date.now() - Date.parse(e.created_at) < 36e5);
+      const got = (await Promise.all(src.map(s => s.load(1).catch(() => [])))).flat().filter(e => !e.pinned);
       return got.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     };
     return load;
@@ -118,11 +157,28 @@
     ["talk", T("тему на форуме", "forum topic"), "/forum/new_topic"],
     ["brush", T("лейаут", "layout"), "/layouts/share"],
   ].map(([i, t, p]) => R.item(i, t, () => R.go(p))));
+  const door = text => [R.empty(T("сначала войди", "log in first"), text), div("rf-row rf-mid", link("/login", "rf-btn go", T("войти", "log in")), link("/blog", "rf-btn", T("в блоги", "to the blogs")))];
+  const quiet = subs => R.empty(T("тут тихо", "it's quiet here"), subs ? T("подпишись на чей-нибудь блог, и новые записи будут тут", "subscribe to someone's blog and new posts show up here") : T("друзья пока ничего не написали", "your friends haven't posted anything yet"));
+  // who wants to be friends: you answer one, the next one takes the place
+  const asking = inc => {
+    const left = link("/requests", "rf-more", inc.total), wait = inc.items.slice(3);
+    let n = inc.total;
+    const one = p => R.ask(p, () => {
+      left.textContent = --n;
+      if (n <= 0) return R.gone(box);
+      const next = wait.shift();
+      if (next) { const k = one(next); box.append(k); R.grow(k); }
+    });
+    const box = div("rf-card rf-box", el("h3", {}, T("хотят дружить", "want to be friends"), left), inc.items.slice(0, 3).map(one));
+    return box;
+  };
   route(/^\/home\/?$/, async (m, q, ctx) => {
     ctx.head(T("главная", "home"));
     const me = await R.me(), tab = q.get("feed") || "";
-    if (!me) return [R.empty(T("сначала войди", "log in first"), T("или посмотри, что пишут другие", "or look at what others write")), div("rf-row rf-mid", link("/login", "rf-btn go", T("войти", "log in")), link("/blog", "rf-btn", T("в блоги", "to the blogs")))];
+    if (!me) return door(T("или посмотри, что пишут другие", "or look at what others write"));
     const load = tab === "subs" ? entries("blog", { subscribed_only: "true" }) : tab === "friends" ? entries("bulletin", { friends_only: "true" }) : mixed();
+    // the posts don't wait for the column on the side, they're on their way together
+    const feed = R.feed(load, e => R.post(e, { kind: true }), { none: quiet(tab === "subs") });
     const [my, online, inc] = await Promise.all([
       R.get("/people/" + me.id),
       R.get("/people?view=online&limit=12").catch(() => []),
@@ -131,92 +187,125 @@
     const box = (title, more, body) => div("rf-card rf-box", el("h3", {}, title, more), body);
     const nums = [[my.friend_count, T("друзей", "friends"), "/friends"], [my.views_count, T("просмотров", "views"), R.to(my)], [my.comment_count, T("комментов", "comments"), R.to(my) + "#comments"]];
     const aside = el("aside", {},
-      div("rf-card rf-mecard", link(R.to(my), {}, R.face(my, 56)), div("", R.user(my), R.status(my)), div("rf-nums", nums.map(([n, t, p]) => link(p, {}, el("b", { textContent: n ?? 0 }), t)))),
-      inc?.total ? box(T("хотят дружить", "want to be friends"), link("/requests", "rf-more", inc.total), inc.items.slice(0, 3).map(p => R.ask(p))) : null,
+      div("rf-card rf-mecard", face(my, 56), div("", R.user(my), R.status(my)), div("rf-nums", nums.map(([n, t, p]) => link(p, {}, el("b", { textContent: n ?? 0 }), t)))),
+      inc?.total ? asking(inc) : null,
       online.length ? box(T("сейчас в сети", "online now"), link("/browse?view=online", "rf-more", T("все", "all")), div("rf-faces", online.map(p => link(R.to(p), { title: R.name(p) }, R.face(p, 44))))) : null);
-    const none = R.empty(T("тут тихо", "it's quiet here"), tab === "subs" ? T("подпишись на чей-нибудь блог, и новые записи будут тут", "subscribe to someone's blog and new posts show up here") : T("друзья пока ничего не написали", "your friends haven't posted anything yet"));
     return [
       R.head(T("главная", "home"), {
         tabs: [[T("всё новое", "everything"), "/home", !tab], [T("подписки", "subscriptions"), "/home?feed=subs", tab === "subs"], [T("друзья", "friends"), "/home?feed=friends", tab === "friends"]],
         button: btn([icon("plus"), T("написать", "write")], b => write(b), "go"),
       }),
-      div("rf-cols", el("main", {}, R.feed(load, e => R.post(e, { kind: true }), { none })), aside),
+      div("rf-cols", el("main", {}, feed), aside),
     ];
   }, { wide: true });
 
   // ---- the lists
   const person = async who => who ? R.get("/people/" + encodeURIComponent(who)) : null;
-  // the busy sections first, the rest behind a button: there are dozens of them and most are empty
+  // an address can come with a broken % in it
+  const dec = s => { try { return s && decodeURIComponent(s); } catch { return s; } };
+  const is_ = (c, key) => !!key && [c.id, c.slug, c.name].some(x => x?.toLowerCase() === key);
+  // the busy sections first, the rest behind a button: there are dozens of them and most are empty.
+  // the one you pick keeps its place, and what you've opened stays open while you go from one to another
+  const opened = new Set();
   const chips = (cats, base, on) => {
-    const n = c => c.topics_count || 0, is = c => !!on && [c.id, c.slug, c.name.toLowerCase()].includes(on);
-    const list = [...cats].sort((a, b) => is(b) - is(a) || n(b) - n(a)), box = div("rf-chips", link(base, !on ? "on" : "", T("все", "all")), tags_(list.slice(0, 7), base, is));
-    if (list.length > 7) box.append(btn(T("ещё ", "more ") + (list.length - 7), b => b.replaceWith(...tags_(list.slice(7), base, is)), "soft"));
+    const n = c => c.topics_count || 0, is = c => is_(c, on), list = [...cats].sort((a, b) => n(b) - n(a)), at = list.findIndex(is);
+    if (!on) opened.delete(base);
+    const all = opened.has(base) || list.length < 8;
+    if (!all && at > 6) list.splice(6, 0, ...list.splice(at, 1));
+    const box = div("rf-chips", link(base, !on ? "on" : "", T("все", "all")), tags_(all ? list : list.slice(0, 7), base, is));
+    if (!all) box.append(btn(T("ещё ", "more ") + (list.length - 7), b => {
+      const walk = b.matches(":focus-visible"), was = box.offsetHeight, rest = tags_(list.slice(7), base, is);
+      opened.add(base);
+      b.replaceWith(...rest);
+      // what's below slides down along with it
+      R.move(box, [{ height: was + "px", overflow: "clip" }, { height: box.offsetHeight + "px", overflow: "clip" }], 200);
+      rest.forEach(c => R.move(c, [{ opacity: 0 }, { opacity: 1 }], 160));
+      if (walk) rest[0].focus({ preventScroll: true });
+    }, "soft"));
     return box;
   };
-  const tags_ = (cats, base, is) => cats.map(c => link(base + "/category/" + (c.slug || c.id), is(c) ? "on" : "", c.name, c.topics_count ? el("small", { textContent: c.topics_count }) : null));
+  const tags_ = (cats, base, is) => cats.map(c => link(base + "/category/" + encodeURIComponent(c.slug || c.id), is(c) ? "on" : "", c.name, c.topics_count ? el("small", { textContent: c.topics_count }) : null));
   const section = async (kind, slug) => {
-    const cats = await R.get("/categories/" + kind, 600000).catch(() => []), key = slug && decodeURIComponent(slug).toLowerCase();
-    return { cats, key, c: key && cats.find(c => [c.id, c.slug, c.name.toLowerCase()].includes(key)) };
+    const path = "/categories/" + kind, key = dec(slug)?.toLowerCase();
+    if (!key) return { cats: await R.get(path, 600000).catch(() => []) };
+    const cats = await R.get(path, 600000), c = cats.find(c => is_(c, key));
+    if (c) return { cats, key, c };
+    // an old section is only in the long list. one that isn't there either must not show everything instead
+    const old = (await R.get(path + "?include_archived=true", 600000)).find(c => is_(c, key));
+    if (!old) throw Object.assign(Error("no such section"), { status: 404 });
+    return { cats: [...cats, old], key, c: old };
   };
+  // writing from a section starts in that section. an archived one only gets read
+  const make = (text, path, c) => R.make(text, path + (c && !c.archived ? "?category=" + c.id : ""));
   route(/^\/(?:blog(?:\/(?:category\/([^/]+)|user\/([^/]+)))?|manage_blog)\/?$/, async (m, q, ctx) => {
     ctx.head(T("блог", "blog"));
     const me = await R.me(), mine = location.pathname.startsWith("/manage_blog"), view = q.get("view");
-    const p = await person(mine ? me?.id : m[2] && decodeURIComponent(m[2])), { cats, c, key } = await section("blog", m[1]);
+    if (mine && !me) return door();
+    const [p, { cats, c, key }] = await Promise.all([mine ? me : person(dec(m[2])), section("blog", m[1])]);
     const more = { ...(p ? { author: p.id } : {}), ...(c ? { category: c.id } : {}), ...(view === "top" ? { view: "popular" } : {}), ...(view === "subscriptions" ? { subscribed_only: "true" } : {}) };
     return [
       R.head(p && !mine ? T("блог: ", "blog: ") + R.name(p) : T("блог", "blog"), {
         back: p && !mine ? R.to(p) : null,
         tabs: [[T("новое", "new"), "/blog", !view && !p], [T("лучшее", "top"), "/blog?view=top", view === "top"], me && [T("подписки", "subscriptions"), "/blog?view=subscriptions", view === "subscriptions"], me && [T("мои", "mine"), "/manage_blog", mine]],
-        button: me && R.make(T("написать", "write"), "/create_blog"),
+        button: me && make(T("написать", "write"), "/create_blog", c),
       }),
       cats.length > 1 && !p ? chips(cats, "/blog", key) : null,
-      R.feed(entries("blog", more), e => R.post(e)),
+      R.feed(entries("blog", more), e => R.post(e), { none: view === "subscriptions" ? quiet(true) : null }),
     ];
   });
   route(/^\/(?:bulletins(?:\/(?:user\/([^/]+)|category\/([^/]+)))?|user_bulletins)\/?$/, async (m, q, ctx) => {
     ctx.head(T("бюллетени", "bulletins"));
-    const me = await R.me(), mine = location.pathname.startsWith("/user_bulletins"), view = q.get("view"), p = await person(mine ? me?.id : m[1] && decodeURIComponent(m[1])), { cats, c, key } = await section("bulletin", m[2]);
+    const me = await R.me(), mine = location.pathname.startsWith("/user_bulletins"), view = q.get("view");
+    if (mine && !me) return door();
+    const [p, { cats, c, key }] = await Promise.all([mine ? me : person(dec(m[1])), section("bulletin", m[2])]);
     const more = { ...(p ? { author: p.id } : {}), ...(c ? { category: c.id } : {}), ...(view === "top" ? { view: "popular" } : {}), ...(view === "friends" ? { friends_only: "true" } : {}) };
     return [
       R.head(p && !mine ? T("бюллетени: ", "bulletins: ") + R.name(p) : T("бюллетени", "bulletins"), {
         sub: p ? "" : T("короткие объявления, живут несколько дней", "short notes that live for a few days"),
         tabs: [[T("новые", "new"), "/bulletins", !view && !p], [T("лучшие", "top"), "/bulletins?view=top", view === "top"], me && [T("друзья", "friends"), "/bulletins?view=friends", view === "friends"], me && [T("мои", "mine"), "/user_bulletins", mine]],
-        button: me && R.make(T("написать", "write"), "/create_bulletin"),
+        button: me && make(T("написать", "write"), "/create_bulletin", c),
       }),
       cats.length > 1 && !p ? chips(cats, "/bulletins", key) : null,
-      R.feed(entries("bulletin", more), e => R.post(e)),
+      R.feed(entries("bulletin", more), e => R.post(e), { none: view === "friends" ? quiet() : null }),
     ];
   });
   const topic = e => link("/forum/topic/" + e.id, "rf-card rf-topic", R.face(e, 40),
-    div("", el("b", {}, e.title), el("small", {}, R.name(e), " · ", R.when(e.created_at), e.category_name && " · " + e.category_name)),
+    div("", el("b", {}, e.title || T("без названия", "untitled")), el("small", {}, R.name(e), " · ", R.when(e.created_at), e.category_name && " · " + e.category_name)),
     div("rf-tags", tags({ ...e, category_name: null })), el("span", { className: "rf-count" }, icon("talk"), e.comment_count || 0));
   route(/^\/forum(?:\/(recent|top|my_topics|category\/([^/]+)))?\/?$/, async (m, q, ctx) => {
     ctx.head(T("форум", "forum"));
-    const me = await R.me(), tab = m[1] || "", { cats, c, key } = await section("forum", m[2]);
-    const author = tab === "my_topics" ? me?.id : q.get("author"), closed = q.get("closed") === "true";
+    const me = await R.me(), tab = m[1] || "", mine = tab === "my_topics", who = !mine && q.get("author");
+    if (mine && !me) return door();
+    const [p, { cats, c, key }] = await Promise.all([who ? person(who).catch(() => null) : null, section("forum", m[2])]);
+    const author = mine ? me.id : p?.id ?? who, closed = q.get("closed") === "true";
     const more = { view: tab === "top" ? "popular" : "recent", ...(author ? { author } : {}), ...(c ? { category: c.id } : {}), ...(closed ? { closed: "true" } : {}) };
     return [
-      R.head(T("форум", "forum"), {
-        sub: c?.description,
+      R.head(p ? T("темы: ", "topics: ") + R.name(p) : T("форум", "forum"), {
+        back: p ? R.to(p) : null,
+        sub: c?.archived ? T("раздел в архиве, его можно только читать", "this section is archived, you can only read it") : c?.description,
         tabs: [[T("свежее", "recent"), "/forum", !closed && !author && tab !== "top"], [T("лучшее", "top"), "/forum/top", tab === "top"], me && [T("мои темы", "my topics"), "/forum/my_topics", tab === "my_topics"], [T("закрытые", "closed"), "/forum?closed=true", closed]],
-        button: me && R.make(T("новая тема", "new topic"), "/forum/new_topic" + (c ? "?category=" + c.id : "")),
+        button: me && make(T("новая тема", "new topic"), "/forum/new_topic", c),
       }),
-      chips(cats, "/forum", key),
+      who ? null : chips(cats, "/forum", key),
       R.feed(entries("forum", more), topic),
     ];
   });
   route(/^\/layouts(?:\/(popular|recent|mine|favorites|tag\/([^/]+)))?\/?$/, async (m, q, ctx) => {
     ctx.head(T("лейауты", "layouts"));
-    const me = await R.me(), tab = m[1] || "popular", tag = m[2] && decodeURIComponent(m[2]), all = await R.get("/layout-tags", 60000).catch(() => []);
-    const more = { view: tab === "recent" ? "recent" : "popular", ...(tab === "mine" && me ? { author: me.id } : {}), ...(tab === "favorites" ? { mark: "favorite" } : {}), ...(tag ? { tag } : {}) };
+    const me = await R.me(), tab = m[1] || "popular", tag = dec(m[2]);
+    if (!me && (tab === "mine" || tab === "favorites")) return door();
+    const more = { view: tab === "recent" ? "recent" : "popular", ...(tab === "mine" ? { author: me.id } : {}), ...(tab === "favorites" ? { mark: "favorite" } : {}), ...(tag ? { tag } : {}) };
+    const feed = R.feed(entries("layout", more), layout, { cls: "rf-grid wide" }), all = (await R.get("/layout-tags", 60000).catch(() => [])).slice(0, 24);
+    // the tag you came for is there even when it's a rare one
+    if (tag && !all.some(t => t.label === tag)) all.push({ label: tag });
     return [
       R.head(T("лейауты", "layouts"), {
         sub: T("готовые оформления профиля", "ready-made looks for your profile"),
         tabs: [[T("популярные", "popular"), "/layouts", tab === "popular"], [T("новые", "recent"), "/layouts/recent", tab === "recent"], me && [T("избранные", "favorites"), "/layouts/favorites", tab === "favorites"], me && [T("мои", "mine"), "/layouts/mine", tab === "mine"]],
         button: me && R.make(T("поделиться своим", "share yours"), "/layouts/share"),
       }),
-      div("rf-chips", all.slice(0, 24).map(t => link("/layouts/tag/" + encodeURIComponent(t.label), t.label === tag ? "on" : "", t.label, el("small", { textContent: t.count })))),
-      R.feed(entries("layout", more), layout, { cls: "rf-grid wide" }),
+      div("rf-chips", all.map(t => link("/layouts/tag/" + encodeURIComponent(t.label), t.label === tag ? "on" : "", t.label, t.count && el("small", { textContent: t.count })))),
+      feed,
     ];
   }, { wide: true });
 })();

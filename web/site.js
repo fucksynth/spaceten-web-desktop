@@ -36,11 +36,16 @@
   // the site wipes the page the moment you click and then builds the new one bit by bit: an empty box, the footer jumps up,
   // the scrollbar pops in and everything shifts sideways. so we hold up a picture of the old page and swap it for the new one
   // once it's done loading. a fresh load stays hidden for a moment the same way
+  // the picture lets clicks through, otherwise a quick second click while it fades lands on nothing
   const look = new CSSStyleSheet();
-  look.replaceSync(".notification-list li[data-unread=true]{box-shadow:inset 3px 0 0 #e0435a}.notification-list li[data-unread=true] a b{font-weight:800}.notification-list li[data-unread=false]{opacity:.62}html{scrollbar-gutter:stable}html[data-spaceten-load] body{visibility:hidden}::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}");
+  look.replaceSync(".notification-list li[data-unread=true]{box-shadow:inset 3px 0 0 #e0435a}.notification-list li[data-unread=true] a b{font-weight:800}.notification-list li[data-unread=false]{opacity:.62}html{scrollbar-gutter:stable}html[data-spaceten-load] body{visibility:hidden}::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.12s;animation-timing-function:ease-out}::view-transition{pointer-events:none}@media(prefers-reduced-motion:reduce){::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none!important}}");
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
   const hold = () => document.documentElement.setAttribute("data-spaceten-load", "");
   document.documentElement ? hold() : new MutationObserver((_, o) => document.documentElement && (o.disconnect(), hold())).observe(document, { childList: true });
+
+  // small things fade in and out instead of popping. not if windows says no animations
+  const calm = matchMedia("(prefers-reduced-motion:reduce)");
+  const ease = (el, frames, ms, fill = "none") => el.animate(frames, { duration: calm.matches ? 0 : ms, easing: "cubic-bezier(.2,.8,.2,1)", fill });
 
   // what the page is still waiting for from the site
   let flying = 0;
@@ -89,7 +94,8 @@
       const t0 = performance.now();
       let last = t0;
       const o = new MutationObserver(() => { last = performance.now(); });
-      o.observe(document, { childList: true, subtree: true, characterData: true });
+      // only the site's own part: what we draw outside of it isn't the page still loading
+      o.observe(document.getElementById("root") || document, { childList: true, subtree: true, characterData: true });
       const check = () => {
         const t = performance.now();
         if (t - t0 > max || (t - t0 > 40 && t - last > 60 && !loading())) {
@@ -111,7 +117,8 @@
     try {
       const vt = document.startViewTransition(async () => {
         try { await change(); } catch {}
-        await settle(1000);
+        // nothing on screen moves while we hold the picture, so not for long
+        await settle(700);
       });
       // a skipped or timed out transition rejects these, no need to spam the console
       vt.ready.catch(() => {});
@@ -134,9 +141,10 @@
       e.stopImmediatePropagation();
       return;
     }
-    if (moving) return;
     // a reply link opens its little box right here (see below), no page to move to
     if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download") || replyOf(a)) return;
+    // "#" is a button dressed as a link or a jump inside the page. whoever made it handles the click (the name on top of our chat does)
+    if (a.getAttribute("href").startsWith("#")) return;
     const u = new URL(a.href, location.href), rf = window.__st?.rf;
     // our own pages have a router of their own. a link on the site's page that leads to ours goes there too
     if (rf?.root && e.composedPath().includes(rf.root)) return;
@@ -145,6 +153,7 @@
       e.stopImmediatePropagation();
       return rf.go(u.pathname + u.search + u.hash);
     }
+    if (moving) return;
     if (u.origin !== location.origin || /^\/(api|public|assets)\//.test(u.pathname) || /^\/log(out|in)\b/.test(u.pathname)) return;
     if (u.pathname === location.pathname && u.search === location.search) return;
     e.preventDefault();
@@ -178,13 +187,18 @@
   } });
 
   // back and forward, from the panel, alt+arrows and the side buttons of the mouse
-  const step = d => window.__st?.rf?.on() ? history.go(d) : smooth(() => new Promise(done => {
-    // no popstate (start of history)? drop the listener too, or it'd hang around for some later one
-    const pop = () => { clearTimeout(t); done(); };
-    const t = setTimeout(() => { removeEventListener("popstate", pop); done(); }, 500);
-    addEventListener("popstate", pop, { once: true });
-    history.go(d);
-  }));
+  const step = d => {
+    // the picture is only for the site's own pages. nowhere to go, another document or a page of ours: no point in holding the screen still
+    const nav = window.navigation, to = nav?.entries()[nav.currentEntry?.index + d];
+    if (!to?.sameDocument || !to.url || window.__st?.rf?.takes(new URL(to.url).pathname)) return history.go(d);
+    smooth(() => new Promise(done => {
+      // no popstate? drop the listener too, or it'd hang around for some later one
+      const pop = () => { clearTimeout(t); done(); };
+      const t = setTimeout(() => { removeEventListener("popstate", pop); done(); }, 500);
+      addEventListener("popstate", pop, { once: true });
+      history.go(d);
+    }));
+  };
   Object.defineProperty(window, "__nav", { value: d => d ? step(d) : location.reload() });
   // alt+arrows are hotkeys now, you can change them in settings (panel.js)
   addEventListener("mouseup", e => {
@@ -244,21 +258,31 @@
   };
 
   // a picture opened "in a new window" shows up right over the page. click or esc and it's gone
+  let unview = null;
   if (window.__st) window.__st.view = path => {
     let u = null;
     try { u = new URL(String(path), location.origin); } catch {}
     if (!u || u.origin !== location.origin || !u.pathname.startsWith("/api/v1/media/") || !document.body) return;
-    document.querySelector("body > .stq-view")?.click();
-    const box = document.createElement("div"), img = document.createElement("img");
+    unview?.();
+    const was = document.activeElement, box = document.createElement("div"), img = document.createElement("img");
     box.className = "stq-view";
-    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.86);cursor:zoom-out;opacity:0;transition:opacity .15s");
-    img.setAttribute("style", "max-width:94vw;max-height:94vh;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px");
+    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.86);cursor:zoom-out;outline:0");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", T("картинка", "picture"));
+    box.tabIndex = -1;
+    img.setAttribute("style", "max-width:94vw;max-height:94vh;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px;color:#fff;font:14px system-ui,sans-serif");
+    img.onerror = () => { img.alt = T("картинка не открылась", "couldn't open the picture"); };
     img.src = u.href;
     img.alt = "";
     box.append(img);
-    const close = () => {
-      box.remove();
+    const close = unview = () => {
+      if (unview === close) unview = null;
       removeEventListener("keydown", key, true);
+      box.style.pointerEvents = "none";
+      // back to where you were typing
+      if (box.contains(document.activeElement)) was?.focus?.({ preventScroll: true });
+      ease(box, [{ opacity: 1 }, { opacity: 0 }], 130, "forwards").onfinish = () => box.remove();
     };
     const key = e => {
       if (e.key !== "Escape") return;
@@ -269,7 +293,7 @@
     // save it: the browser engine's own download, lands in your downloads folder
     const save = document.createElement("button");
     save.type = "button";
-    save.textContent = window.__sttr === "en" ? "download" : "скачать";
+    save.textContent = T("скачать", "download");
     save.setAttribute("style", "position:fixed;right:20px;bottom:20px;font:600 13px system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 16px;cursor:pointer");
     save.addEventListener("click", async e => {
       e.stopPropagation();
@@ -284,14 +308,17 @@
         a.download = "spaceten-" + u.pathname.split("/").pop().slice(0, 8) + "." + ext;
         a.click();
         setTimeout(() => URL.revokeObjectURL(href), 60000);
-      } catch {}
+        save.textContent = T("скачать", "download");
+      } catch { save.textContent = T("не скачалось, ещё раз", "didn't download, try again"); }
       save.disabled = false;
     });
     box.append(save);
     box.addEventListener("click", close);
     addEventListener("keydown", key, true);
     document.body.append(box);
-    requestAnimationFrame(() => { box.style.opacity = "1"; });
+    box.focus({ preventScroll: true });
+    ease(box, [{ opacity: 0 }, { opacity: 1 }], 150);
+    ease(img, [{ transform: "scale(.96)" }, { transform: "none" }], 190);
   };
 
   // a few site links send you off to a separate page just to type a comment: "reply" under a comment on themed profiles,
@@ -331,7 +358,7 @@
   // a profile link names the person, the api wants their id
   const ids = new Map();
   async function idOf(name) {
-    if (ID.test(name) && name.length >= 32) return name;
+    if (/^[0-9a-f-]{36}$/i.test(name)) return name;
     if (!ids.has(name)) {
       const r = await fetch("/api/v1/people/" + encodeURIComponent(name), { credentials: "same-origin" });
       const id = r.ok ? (await r.json())?.id : null;
@@ -346,10 +373,13 @@
     const fd = new FormData();
     fd.set("file", file);
     const r = await fetch("/api/v1/media", { method: "POST", credentials: "same-origin", headers: { "X-SpaceTen-Request": "1" }, body: fd });
-    const id = r.ok ? (await r.json())?.id : null;
-    if (typeof id !== "string" || !ID.test(id)) throw Error(r.status || "?");
-    for (let i = 0; i < 35; i++) {
-      await new Promise(k => setTimeout(k, i < 10 ? 450 : 950));
+    const d = await r.json().catch(() => null), id = r.ok ? d?.id : null;
+    // this text goes straight to the person, a bare "413" tells them nothing
+    if (typeof id !== "string" || !ID.test(id)) throw Error(r.status === 429 ? T("слишком часто, подожди немного", "too fast, wait a bit")
+      : !r.ok && typeof d?.detail === "string" && d.detail ? d.detail : T("картинка не загрузилась, сайт ответил ", "the picture didn't upload, the site said ") + r.status);
+    for (let i = 0; i < 37; i++) {
+      // a small one is often ready right away
+      await new Promise(k => setTimeout(k, i < 3 ? 200 : i < 12 ? 450 : 950));
       const s = await fetch("/api/v1/media/" + id + "/status", { credentials: "same-origin" }).then(x => x.ok ? x.json() : null).catch(() => null);
       if (s?.state === "ready") return id;
       if (s?.state === "rejected") throw Error(T("картинку не приняли", "the picture was rejected"));
@@ -360,9 +390,10 @@
   if (window.__st) window.__st.upload = upload;
   addEventListener("click", e => {
     if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
-    const a = e.composedPath().find(n => n instanceof HTMLAnchorElement);
-    const r0 = replyOf(a);
-    if (!r0 || !r0.home) return;
+    const way = e.composedPath(), a = way.find(n => n instanceof HTMLAnchorElement);
+    const r0 = replyOf(a), ours = window.__st?.rf?.root;
+    // our own pages have their own comment box
+    if (!r0 || !r0.home || (ours && way.includes(ours))) return;
     const { res, parent, who, home, after } = r0;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -384,7 +415,8 @@
     no.className = "st-classic-button";
     no.textContent = T("Отмена", "Cancel");
     // picked pictures, shown like the site's own form shows them. the forum takes text only
-    const files = [], urls = [];
+    // up: pictures that made it already, so a second try doesn't send them again
+    const files = [], urls = [], up = new Map();
     const grid = document.createElement("div"), pick = document.createElement("input"), lab = document.createElement("label");
     grid.className = "st-comment-upload-grid";
     pick.type = "file";
@@ -433,7 +465,8 @@
       k.preventDefault();
       add(got);
     });
-    const gone = () => { urls.forEach(u => URL.revokeObjectURL(u)); f.remove(); };
+    let off = false;
+    const gone = () => { off = true; urls.forEach(u => URL.revokeObjectURL(u)); f.remove(); };
     no.onclick = gone;
     t.addEventListener("keydown", k => {
       k.stopPropagation();
@@ -452,8 +485,12 @@
         const media = [];
         for (const file of files) {
           go.textContent = T("загружаю картинки… ", "uploading… ") + (media.length + 1) + "/" + files.length;
-          media.push(await upload(file));
+          if (!up.has(file)) up.set(file, await upload(file));
+          // cancelled while the pictures were on their way: then nothing gets posted
+          if (off) return;
+          media.push(up.get(file));
         }
+        if (off) return;
         // the forum sends just the text, everything else the full form
         const r = await fetch("/api/v1/" + res + "/" + target + "/comments", {
           method: "POST",
@@ -479,9 +516,11 @@
     acts.className = "st-actions";
     acts.append(go, no, err);
     err.style.color = "#e0435a";
+    err.setAttribute("role", "alert");
     show();
     r0.forum ? f.append(t, acts) : f.append(t, lab, grid, acts);
     after && after.parentNode === home ? after.after(f) : home.append(f);
+    ease(f, [{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], 160);
     t.focus();
   }, true);
 
@@ -568,7 +607,9 @@
       if (box.style.display !== all) box.style.display = all;
     }
   }
-  setInterval(() => { blogPics(); noTwice(); }, 700);
+  // our own pages do both themselves, the site's page is hidden under them
+  const ours = () => !!window.__st?.rf?.takes(location.pathname);
+  setInterval(() => { if (!ours()) { blogPics(); noTwice(); } }, 700);
 
   // double click a chat message to reply to it, same as its little reply arrow
   addEventListener("dblclick", e => {
@@ -617,12 +658,13 @@
     return p;
   }
 
-  let me = null;
+  // lastMe: the socket reconnects and we ask who you are again. till the answer comes it's still you for the follow list
+  let me = null, lastMe = null;
 
   // tells the panel who you are. the mood and status are there too, so it knows when they change
   let told = "";
   const out = () => {
-    me = null;
+    me = lastMe = null;
     if (told !== "out") say({ t: "me" });
     if (told !== "out") say({ t: "who", list: [], n: 0 });
     if (told !== "out") say({ t: "online", list: [], n: 0 });
@@ -673,7 +715,9 @@
   let online = "";
   async function friends() {
     if (!live || !me || window.__st?.friends === false) return;
-    const list = (await get("/people/" + me + "/friends")).filter(p => p.online);
+    const who = me, list = (await get("/people/" + who + "/friends")).filter(p => p.online);
+    // logged out meanwhile? these aren't your friends anymore
+    if (me !== who) return;
     const s = JSON.stringify(list.map(p => p.id));
     if (s === online) return;
     online = s;
@@ -686,9 +730,9 @@
   // follow someone: their new blog entries, bulletins and forum topics come as notifications.
   // the list lives here, per account. we only read the site's public lists, nothing gets written
   const KINDS = { blog: "/blog/", bulletin: "/bulletin/", forum: "/forum/topic/" };
-  const followKey = () => "spaceten-desktop:follow:" + me;
+  const followKey = () => "spaceten-desktop:follow:" + (me ?? lastMe);
   const following = () => {
-    try { return JSON.parse(localStorage.getItem(followKey())) || []; } catch { return []; }
+    try { const l = JSON.parse(localStorage.getItem(followKey())); return Array.isArray(l) ? l : []; } catch { return []; }
   };
   const keep = list => localStorage.setItem(followKey(), JSON.stringify(list.slice(0, 30)));
   let watching = false;
@@ -723,11 +767,20 @@
   setTimeout(() => watch().catch(() => {}), 20000);
   setInterval(() => watch().catch(() => {}), 300000);
   if (window.__st) Object.assign(window.__st, {
-    following: () => me ? following().map(f => ({ id: f.id, name: f.name })) : [],
+    following: () => me ?? lastMe ? following().map(f => ({ id: f.id, name: f.name })) : [],
     unfollow: id => { keep(following().filter(f => f.id !== id)); bell(); },
     follows: id => following().some(f => f.id === id),
     // on and off with one call, says which one it is now
     follow: p => {
+      if (!(me ?? lastMe)) {
+        // right after a load we don't know yet whose list it is. ask first, or it'd be written down for nobody
+        get("/auth/me").then(d => {
+          me ??= d.id;
+          if (!following().some(f => f.id === p.id)) keep([{ id: p.id, name: p.username }, ...following()]);
+          return watch();
+        }).catch(() => {});
+        return true;
+      }
       const list = following(), on = list.some(f => f.id === p.id);
       keep(on ? list.filter(f => f.id !== p.id) : [{ id: p.id, name: p.username }, ...list]);
       if (!on) watch().catch(() => {});
@@ -773,7 +826,8 @@
   };
   let asked = "";
   async function profile() {
-    const m = /^\/profile\/([^/?#]+)\/?$/.exec(location.pathname);
+    // our own profile page has no such line, so don't ask for the person a second time
+    const m = !ours() && /^\/profile\/([^/?#]+)\/?$/.exec(location.pathname);
     let name = "";
     try { name = m ? decodeURIComponent(m[1]) : ""; } catch { name = m[1]; }
     if (name === asked) return bell();
@@ -852,7 +906,7 @@
     if (!fresh.length || looking(g)) return n;
     if (fresh.length > 3) return say({ t: "many", group: g, n: fresh.length, path: g === "activity" ? "/activity" : "/activity?category=" + g }), n;
     for (const x of fresh.reverse()) {
-      say({ t: "toast", group: g, tag: x.id, name: x.display_name || "", kind: x.kind, path: x.path, avatar: x.avatar_id ?? "", image: await pic(x.avatar_id) });
+      say({ t: "toast", group: g, tag: x.id, name: x.display_name || "", kind: x.kind, service: x.service_message ?? "", path: x.path, avatar: x.avatar_id ?? "", image: await pic(x.avatar_id) });
     }
     return n;
   }
@@ -907,7 +961,7 @@
       try { await sync(x); } catch {
         // network hiccup or the site's busy. try again unless something newer showed up
         last = "";
-        setTimeout(() => { if (!last) inbox(x); }, 15000);
+        setTimeout(() => { if (!last && live) inbox(x); }, 15000);
       }
       await new Promise(r => setTimeout(r, 700));
     }
@@ -922,6 +976,7 @@
       super(u, ...p);
       if (new URL(this.url).pathname !== "/api/v1/chat/ws") return;
       // new socket, could be a different account already
+      lastMe = me ?? lastMe;
       me = null;
       rev = "";
       told = "";

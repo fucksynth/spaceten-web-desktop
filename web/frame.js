@@ -3,6 +3,8 @@
   if (window.__stv) return;
   const M = HTMLMediaElement.prototype, vol = Object.getOwnPropertyDescriptor(M, "volume"), play = M.play;
   let all = 1, beeps = 1;
+  // a page may have its own global called "parent", grab the real one while nobody's here yet
+  const up = parent;
 
   // the page sets its own volume and reads it back like nothing happened. we only scale what comes out
   const want = new WeakMap(), wired = new WeakSet(), known = new Set();
@@ -122,8 +124,8 @@
     }
     if (!Array.isArray(v)) return;
     e.stopImmediatePropagation();
-    if (window !== top && e.source === parent) set(...v);
+    if (window !== top && e.source === up) set(...v);
   }, true);
   // frames made later (players loading after you moved the slider) start at the right volume
-  if (window !== top) parent.postMessage({ __stv: "?" }, "*");
+  if (window !== top) up.postMessage({ __stv: "?" }, "*");
 })();

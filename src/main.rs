@@ -33,6 +33,7 @@ use base64::Engine;
 use serde_json::{json, Value};
 use settings::Settings;
 use std::borrow::Cow;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
@@ -100,6 +101,8 @@ pub enum Msg {
     Track(Option<Box<media::Track>>),
     /// time to compare the mood with the song
     Beat,
+    /// nobody in the background minds, so ask the page on screen if an update may restart us
+    Free,
     /// a game started, or the last one closed
     Game(Option<String>),
     /// the sticker server answered: account, ok, data, which request
@@ -239,6 +242,7 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         .with_initialization_script_for_main_only(include_str!("../web/rf/posts.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/rf/post.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/rf/people.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/classic.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/rf/profile.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/rf/account.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/rf/start.js"), false)
@@ -387,6 +391,8 @@ struct Tab {
     /// somewhere to go back or forward to
     back: bool,
     forth: bool,
+    /// last time its page crashed
+    fell: Option<Instant>,
 }
 
 impl Tab {
@@ -394,7 +400,7 @@ impl Tab {
         let mut ctx = WebContext::new(Some(engine_dir(id)));
         let view = webview(&mut ctx, w, bg, rest(w, side_width(w, set)), id)?;
         let _ = view.zoom(set.zoom);
-        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false })
+        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false, fell: None })
     }
 }
 
@@ -442,10 +448,16 @@ struct App {
     /// closing, just putting the old mood back first
     leaving: bool,
     quit: bool,
+    /// a removed account's page, alive for a few more seconds to tidy up the profile
+    parting: Option<(Instant, Tab)>,
+    /// some account in the background has a half typed text, so no restart for now
+    typing: bool,
     /// the theme editor on the right, once you've opened it
     pane: Option<studio::Pane>,
     /// the theme that's on its way to the profile, waiting for the site to say ok
     upload: Value,
+    /// how the window was split last time: panel, editor, width, height, scale in percent
+    laid: Cell<Option<[u32; 5]>>,
 }
 
 impl App {
@@ -522,11 +534,15 @@ impl App {
             w = w.min((side::SLIM as f64 * k).round() as u32);
         }
         side::place(w as i32, s.height as i32);
+        // dragging the window around lands here too, with nothing to resize
+        let now = [w, right, s.width, s.height, (k * 100.0).round() as u32];
+        if self.laid.replace(Some(now)) == Some(now) {
+            return;
+        }
         let mut site = rest(&self.window, w);
         site.size = PhysicalSize::new(s.width.saturating_sub(w + right).max(1), s.height.max(1)).into();
-        for t in &self.tabs {
-            let _ = t.view.set_bounds(site);
-        }
+        // only the page you see. the rest would redo their whole layout on every step of a resize, turn() sizes them when their time comes
+        let _ = self.view().set_bounds(site);
         if let Some(p) = &self.pane {
             let at = Rect { position: PhysicalPosition::new((s.width - right) as i32, 0).into(), size: PhysicalSize::new(right.max(1), s.height.max(1)).into() };
             let _ = p.view.set_bounds(at);
@@ -551,9 +567,11 @@ impl App {
         let p = self.pane.as_mut().unwrap();
         p.switch(acct, lang);
         p.open = true;
-        let _ = p.view.set_visible(true);
+        // its place first, or it covers the whole window for a moment
         self.fit();
-        let _ = self.pane.as_ref().unwrap().view.focus();
+        let p = self.pane.as_ref().unwrap();
+        let _ = p.view.set_visible(true);
+        let _ = p.view.focus();
     }
 
     /// the editor wears the app's colors
@@ -604,7 +622,6 @@ impl App {
         self.run(&format!("window.__st?.studio&&__st.studio({})", Value::Object(m)));
     }
 
-    /// the page → the editor
     /// studio asked for something from the site. the page of the account it works for fetches it
     fn pull(&self, id: u64, path: &str) {
         // the account it works for is gone? then nobody fetches, another account's cookies would hand it someone else's stuff
@@ -621,6 +638,7 @@ impl App {
         let _ = v.evaluate_script(&format!("window.__st?.pull?__st.pull({id},{p}):window.ipc.postMessage(JSON.stringify({{t:'pulled',id:{id},ok:false,status:-1}}))", p = json!(path)));
     }
 
+    /// the page → the editor
     fn pane_call(&self, js: &str) {
         if let Some(p) = self.pane.as_ref().filter(|p| p.open) {
             let _ = p.view.evaluate_script(&format!("window.__desk&&{js}"));
@@ -686,6 +704,9 @@ impl App {
 
     /// is the profile what it should be? if not, ask the page to change it. the page knows your account, we don't
     fn beat(&mut self) {
+        if self.parting.as_ref().is_some_and(|(t, _)| t.elapsed() > Duration::from_secs(6)) {
+            self.parting = None;
+        }
         if self.leaving || self.nagged.is_some_and(|(t, wait)| t.elapsed() < wait) {
             return;
         }
@@ -705,7 +726,11 @@ impl App {
     /// the page says how it went
     fn moody(&mut self, v: &Value) {
         if self.leaving {
-            return self.leave();
+            // a song that was still on its way can answer first. wait for the one that puts the old text back
+            if v["text"].is_null() {
+                self.leave();
+            }
+            return;
         }
         // an answer about the field you just switched away from
         if v["text"] != Value::Null && v["field"].as_str() != Some(self.set.field.as_str()) {
@@ -767,11 +792,10 @@ impl App {
     fn state(&self) -> Value {
         let mut z = self.set.zoom;
         let _ = unsafe { self.view().controller().ZoomFactor(&mut z) };
-        let list = |k: &str| self.index[k].as_array().cloned().unwrap_or_default();
         let colors = |t: &Value| extras::COLORS.map(|c| t[c].clone());
         let mut themes = vec![json!({"id": "day", "name": {"ru": "день", "en": "day"}, "colors": DAY})];
-        themes.extend(list("themes").iter().chain(&self.set.mine).map(|t| json!({"id": t["id"], "name": t["name"], "colors": colors(t), "author": t["author"].as_str().map(|a| a.chars().take(40).collect::<String>())})));
-        let plugins: Vec<Value> = list("plugins").iter().map(|p| {
+        themes.extend(self.index["themes"].as_array().into_iter().flatten().chain(&self.set.mine).map(|t| json!({"id": t["id"], "name": t["name"], "colors": colors(t), "author": t["author"].as_str().map(|a| a.chars().take(40).collect::<String>())})));
+        let plugins: Vec<Value> = self.index["plugins"].as_array().into_iter().flatten().map(|p| {
             let id = p["id"].as_str().unwrap_or("");
             let mine = self.set.plugins.get(id);
             let resting = self.set.resting.contains_key(id);
@@ -803,8 +827,18 @@ impl App {
         format!("window.__stpages_set?__stpages_set({p:?}):(window.__stpages={p:?})")
     }
 
+    /// runs before every page. each piece on its own, so one that breaks doesn't take the theme and the volume with it
     fn boot(&self) -> String {
-        format!("{};{};window.__stv&&__stv({},{});window.__st&&(__st.keepup={},__st.friends={},__st.theme({}),__st.state({}))", speak(), self.pages(), self.set.volume, self.set.sounds, self.set.fresh, self.set.friends, self.theme().unwrap_or(&Value::Null), self.state())
+        [
+            speak(),
+            self.pages(),
+            format!("window.__stv&&__stv({},{})", self.set.volume, self.set.sounds),
+            format!("window.__st&&(__st.keepup={},__st.friends={})", self.set.fresh, self.set.friends),
+            format!("window.__st&&__st.theme({})", self.theme().unwrap_or(&Value::Null)),
+            format!("window.__st&&__st.state({})", self.state()),
+        ]
+        .map(|js| format!("try{{{js}}}catch(e){{console.error('boot',e)}}\n"))
+        .concat()
     }
 
     fn plugin(&self, id: &str, sha: &str) -> Option<String> {
@@ -905,19 +939,23 @@ impl App {
             self.fill(false);
         }
         self.design_shut();
-        let old = &self.tabs[self.cur].view;
+        // its settings just closed, but a page in the background can't say so anymore
+        side::edit(|d| d.settings = false);
+        let old = std::mem::replace(&mut self.cur, k);
+        // the new one gets its size first and shows up before the old one goes, so there's no empty window in between
+        self.laid.set(None);
+        self.fit();
+        let new = &self.tabs[k].view;
+        let _ = new.set_memory_usage_level(if self.awake { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
+        let _ = new.set_visible(self.awake);
+        let _ = unsafe { new.controller().NotifyParentWindowPositionChanged() };
+        let old = &self.tabs[old].view;
         let _ = old.set_visible(false);
         let _ = old.set_memory_usage_level(MemoryUsageLevel::Low);
-        self.cur = k;
-        let new = &self.tabs[k].view;
-        let _ = new.set_visible(self.awake);
-        let _ = new.set_memory_usage_level(if self.awake { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
         if self.awake {
             let _ = new.focus();
         }
         self.set.current = self.tabs[k].id.clone();
-        self.fit();
-        self.show();
         self.changed();
         self.beat();
     }
@@ -927,15 +965,19 @@ impl App {
         if self.tabs.len() >= 4 {
             return;
         }
+        // an account whose engine didn't start has no tab, but its folder is still somebody's login. never take that one.
         // a name removed this session may still have its engine holding the folder, with the old cookies inside. take a fresh one if there is
-        let ids: Vec<String> = (1..9).map(|n| format!("a{n}")).filter(|id| self.tab(id).is_none()).collect();
+        let ids: Vec<String> = (1..9).map(|n| format!("a{n}")).filter(|id| self.tab(id).is_none() && !self.set.accounts.contains(id)).collect();
         let Some(id) = ids.iter().find(|id| !self.set.trash.contains(id)).or(ids.first()).cloned() else { return };
         // leftovers of an old account with the same name
         let _ = std::fs::remove_dir_all(engine_dir(&id));
         self.set.trash.retain(|t| *t != id);
         let tab = match Tab::new(&id, &self.window, &self.set, back(self.theme()), "/login") {
             Ok(t) => t,
-            Err(e) => return win::log(&format!("account: {e}")),
+            Err(e) => {
+                win::log(&format!("account: {e}"));
+                return toast::plain(tr!("не вышло добавить аккаунт", "couldn't add the account"), &e.to_string());
+            }
         };
         let _ = tab.view.set_visible(false);
         self.tabs.push(tab);
@@ -949,6 +991,8 @@ impl App {
     fn drop_account(&mut self, id: &str) {
         // a0 keeps the old engine folder and settings always bring it back, so it can't go even if it's not first in line
         let Some(k) = self.tab(id).filter(|k| *k > 0 && id != "a0") else { return };
+        // turn() asks the page to put the old mood back, and that takes a moment
+        let busy = self.cur == k && self.writes();
         if self.cur == k {
             self.turn(0);
         }
@@ -956,11 +1000,13 @@ impl App {
         if self.cur > k {
             self.cur -= 1;
         }
-        drop(t);
+        self.parting = busy.then(|| (Instant::now(), t));
         self.set.accounts.retain(|a| a != id);
         self.set.names.remove(id);
         self.set.trash.push(id.into());
-        toast::gone(&json!({"group": "messages", "acct": id}));
+        for group in ["messages", "activity", "friends", "relationships", "follow"] {
+            toast::gone(&json!({"group": group, "acct": id}));
+        }
         self.total();
         self.show();
         self.changed();
@@ -1048,7 +1094,8 @@ impl App {
             ("volume", _, Some(n)) => s.volume = n.clamp(0.0, 1.0),
             ("sounds", _, Some(n)) => s.sounds = n.clamp(0.0, 1.0),
             ("zoom", _, Some(n)) => {
-                s.zoom = (n.clamp(0.5, 2.0) * 10.0).round() / 10.0;
+                // whole percents. 75 and 125 are on the list too
+                s.zoom = (n.clamp(0.5, 2.0) * 100.0).round() / 100.0;
                 for t in &self.tabs {
                     let _ = t.view.zoom(s.zoom);
                 }
@@ -1108,11 +1155,17 @@ impl App {
             }
             Some("save") => {
                 let Some(t) = t else { return };
-                self.set.theme = t["id"].as_str().unwrap_or("").into();
-                match self.set.mine.iter().position(|m| m["id"] == t["id"]) {
-                    Some(i) => self.set.mine[i] = t,
-                    None if self.set.mine.len() < 50 => self.set.mine.push(t),
-                    None => return,
+                let id = t["id"].as_str().unwrap_or("").to_string();
+                let i = self.set.mine.iter().position(|m| m["id"] == t["id"]);
+                // no room for it: the old theme stays, don't point at one that was never saved
+                if i.is_some() || self.set.mine.len() < 50 {
+                    self.set.theme = id;
+                    match i {
+                        Some(i) => self.set.mine[i] = t,
+                        None => self.set.mine.push(t),
+                    }
+                } else {
+                    win::log("theme: 50 of your own is the limit");
                 }
                 self.draft = None;
             }
@@ -1185,7 +1238,13 @@ impl App {
         if v.is_none() {
             return self.tell_page();
         }
-        self.index = extras::load();
+        let index = extras::load();
+        let broken = |id: &String, sha: &String| extras::code(id, sha).is_none();
+        // the same list as half an hour ago and every plugin in its place: nothing to swap
+        if index == self.index && !self.set.plugins.iter().any(|(id, sha)| broken(id, sha)) {
+            return self.tell_page();
+        }
+        self.index = index;
         // pulled from the list? then it's gone here too, probably for a reason
         let gone: Vec<String> = self.set.plugins.keys().filter(|id| find(&self.index["plugins"], id).is_none()).cloned().collect();
         for id in gone {
@@ -1193,8 +1252,8 @@ impl App {
             self.all(&format!("window.__st&&__st.off({})", json!(id)));
         }
         self.set.resting.retain(|id, _| find(&self.index["plugins"], id).is_some());
-        // a newer version of something you run: it just comes in, same as the app does
-        let old: Vec<String> = self.set.plugins.iter().filter(|(id, sha)| find(&self.index["plugins"], id).is_some_and(|p| p["sha256"] != json!(sha))).map(|(id, _)| id.clone()).collect();
+        // a newer version of something you run: it just comes in, same as the app does. so does one whose file got lost
+        let old: Vec<String> = self.set.plugins.iter().filter(|(id, sha)| find(&self.index["plugins"], id).is_some_and(|p| p["sha256"] != json!(sha)) || broken(id, sha)).map(|(id, _)| id.clone()).collect();
         for id in old {
             self.switch(&id, true);
         }
@@ -1216,12 +1275,26 @@ impl App {
         }
         if self.ready.is_some() {
             // restarting in the middle of a song is rude
-            let mut loud = windows::Win32::Foundation::BOOL(0);
-            if let Ok(c) = unsafe { self.view().controller().CoreWebView2() }.and_then(|c| c.cast::<ICoreWebView2_8>()) {
-                let _ = unsafe { c.IsDocumentPlayingAudio(&mut loud) };
-            }
-            if !loud.as_bool() {
-                self.run("window.__st&&__st.free()");
+            let loud = self.tabs.iter().any(|t| {
+                let mut loud = windows::Win32::Foundation::BOOL(0);
+                if let Ok(c) = unsafe { t.view.controller().CoreWebView2() }.and_then(|c| c.cast::<ICoreWebView2_8>()) {
+                    let _ = unsafe { c.IsDocumentPlayingAudio(&mut loud) };
+                }
+                loud.as_bool()
+            });
+            if !loud {
+                // a restart closes every account. the ones in the background object first, then the one on screen decides
+                self.typing = false;
+                for (i, t) in self.tabs.iter().enumerate() {
+                    if i != self.cur {
+                        let _ = t.view.evaluate_script("window.__st&&__st.free()");
+                    }
+                }
+                let wait = if self.tabs.len() > 1 { 700 } else { 0 };
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(wait));
+                    tell(Msg::Free);
+                });
             }
         } else if !self.stuck && UPDATES && self.looked.map_or(true, |t| t.elapsed() > LOOK_EVERY) {
             self.looked = Some(Instant::now());
@@ -1248,6 +1321,8 @@ impl App {
                 self.stuck = e.starts_with("can't write");
                 if asked {
                     self.asked_update = Some("fail");
+                } else if self.stuck {
+                    self.tell_page();
                 }
             }
         }
@@ -1268,8 +1343,8 @@ impl App {
                 self.stuck = false;
                 self.asked_update = Some("checking");
                 self.looked = Some(Instant::now());
-                let tried = self.set.tried.clone();
-                std::thread::spawn(move || tell(Msg::Update(update::look(&tried))));
+                // same for a version that didn't go in last time, or we'd call the old one the latest
+                std::thread::spawn(|| tell(Msg::Update(update::look(""))));
                 self.tell_page();
             }
             "now" if self.ready.is_some() => {
@@ -1290,6 +1365,9 @@ impl App {
             Err(e) => {
                 win::log(&format!("update: {e}"));
                 self.stuck = true;
+                // the old exe is still here, so this version wasn't tried at all. the next start gives it another go
+                self.set.tried.clear();
+                self.keep();
                 false
             }
         }
@@ -1298,14 +1376,16 @@ impl App {
     /// restart into the new version, on the same page and in the same shape: tray stays tray, minimized stays minimized
     fn upgrade(&mut self, at: &str) {
         if !self.swap() {
-            return;
+            // settings still say "soon", and it's not coming
+            return self.tell_page();
         }
         let shape = if !self.window.is_visible() { "--hidden" } else if self.window.is_minimized() { "--min" } else { "--still" };
         let mut args = vec!["--updated".to_string(), shape.into()];
         args.extend(path(at).map(|p| format!("--at={p}")));
         if let Err(e) = win::restart(&args) {
             win::log(&format!("update: the new one didn't start: {e}"));
-            return update::undo();
+            update::undo();
+            return self.tell_page();
         }
         tray::stop();
         self.quit = true;
@@ -1340,6 +1420,19 @@ impl App {
         }
         tray::stop();
         self.quit = true;
+    }
+
+    /// a page crashed, so load it again. the one you were on, unless it just did that: then it's the page, and home is safer
+    fn fell(&mut self, acct: &str) {
+        let Some(k) = self.tab(acct) else { return };
+        if k == self.cur && self.full {
+            // the video is gone and won't tell us it left the full screen
+            self.fill(false);
+        }
+        let t = &mut self.tabs[k];
+        let again = t.fell.replace(Instant::now()).is_some_and(|f| f.elapsed() < Duration::from_secs(60));
+        let to = path(&t.at).filter(|_| !again).unwrap_or("/".into());
+        let _ = t.view.load_url(&own(&to, false));
     }
 
     /// the x button lands here. we don't quit, we go to the tray
@@ -1426,8 +1519,8 @@ impl App {
         let Some(k) = self.tab(acct) else { return };
         let here = k == self.cur;
         let kind = v["t"].as_str().unwrap_or("").to_string();
-        // the accounts in the background only get to say what's new
-        if !here && !["counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled"].contains(&kind.as_str()) {
+        // the accounts in the background only get to say what's new and where they are
+        if !here && !["at", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free"].contains(&kind.as_str()) {
             return;
         }
         v["acct"] = json!(acct);
@@ -1486,6 +1579,7 @@ impl App {
                 Some("look") => self.refresh(),
                 _ => self.switch(v["id"].as_str().unwrap_or(""), v["on"] == true),
             },
+            Some("free") if !here => self.typing |= v["ok"] != true,
             Some("free") if v["ok"] == true && self.ready.is_some() => self.upgrade(v["at"].as_str().unwrap_or("/")),
             Some("mood") => self.moody(&v),
             Some("stickers") if stickers::slow(v["do"].as_str().unwrap_or("")) => {
@@ -1538,6 +1632,8 @@ impl App {
                 self.show();
             }
             Some("panel") => {
+                // a fresh page, or the settings are about to open and say so themselves. a reload with them open leaves the gear lit
+                side::edit(|d| d.settings = false);
                 self.tell_page();
                 if self.asked.elapsed() > Duration::from_secs(if self.github { 1800 } else { 60 }) {
                     self.refresh();
@@ -1752,7 +1848,7 @@ fn main() {
     tray::start(&set);
 
     let grow = hidden && set.max;
-    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, asked_update: None, draft: None, full: false, music: media::start(), track: None, silent: None, games: games::start(), game: None, mood: None, nagged: None, leaving: false, quit: false, pane: None, upload: Value::Null };
+    let mut app = App { window, tabs, cur, set, messages: 0, other: 0, awake: true, grow, born: Instant::now(), index, github: false, asked: Instant::now(), busy: HashMap::new(), ready: None, stuck: false, looked: None, asked_update: None, draft: None, full: false, music: media::start(), track: None, silent: None, games: games::start(), game: None, mood: None, nagged: None, leaving: false, quit: false, parting: None, typing: false, pane: None, upload: Value::Null, laid: Cell::new(None) };
     app.set.current = app.tabs[app.cur].id.clone();
     app.set.save();
     app.fit();
@@ -1794,9 +1890,7 @@ fn main() {
                 app.fit();
                 app.place();
                 // dropdowns and such need to know the window moved
-                for t in &app.tabs {
-                    let _ = unsafe { t.view.controller().NotifyParentWindowPositionChanged() };
-                }
+                let _ = unsafe { app.view().controller().NotifyParentWindowPositionChanged() };
                 if let Some(p) = &app.pane {
                     let _ = unsafe { p.view.controller().NotifyParentWindowPositionChanged() };
                 }
@@ -1815,17 +1909,24 @@ fn main() {
                     }
                 }
                 Msg::Open(p) => {
-                    app.open();
+                    // you quit and changed your mind while it was putting the old mood back
+                    if std::mem::take(&mut app.leaving) {
+                        (app.mood, app.nagged) = (None, None);
+                    }
                     if let Some(p) = p {
                         // a notification from another account says whose it is: /~a1/messenger/...
                         let (acct, p) = match p.strip_prefix("/~").and_then(|r| r.split_once('/')) {
                             Some((a, rest)) => (Some(a.to_string()), format!("/{rest}")),
                             None => (None, p),
                         };
+                        // switch while it's still hidden, so you don't see the wrong account first
                         if let Some(k) = acct.and_then(|a| app.tab(&a)) {
                             app.turn(k);
                         }
+                        app.open();
                         app.go(&p);
+                    } else {
+                        app.open();
                     }
                 }
                 Msg::Go(p) => app.go(&format!("/{}", p.trim_start_matches('/'))),
@@ -1835,6 +1936,8 @@ fn main() {
                 Msg::Extras(v) => app.fresh(v),
                 Msg::Tick => app.tick(),
                 Msg::Beat => app.beat(),
+                Msg::Free if app.ready.is_some() && !app.typing => app.run("window.__st&&__st.free()"),
+                Msg::Free => {}
                 Msg::Stickers(acct, ok, data, n) => {
                     if let Some(k) = app.tab(&acct) {
                         let _ = app.tabs[k].view.evaluate_script(&format!("window.__st?.stickers?.got({ok},{data},{n})"));
@@ -1867,16 +1970,16 @@ fn main() {
                         let _ = app.tabs[k].view.load_url(&own(&p, true));
                     }
                 }
-                Msg::Crashed { acct, engine: false } => {
-                    if let Some(k) = app.tab(&acct) {
-                        let _ = app.tabs[k].view.load_url(&own("/", false));
-                    }
-                }
+                Msg::Crashed { acct, engine: false } => app.fell(&acct),
+                // you're quitting anyway, don't come back to life
+                Msg::Crashed { engine: true, .. } if app.leaving => app.leave(),
                 Msg::Crashed { engine: true, .. } => {
                     app.set.save();
                     // died right after start? it'll just keep dying, don't loop
                     if app.born.elapsed() > Duration::from_secs(30) {
-                        let _ = win::restart(&if app.window.is_visible() { vec![] } else { vec!["--hidden".into()] });
+                        let mut args = if app.window.is_visible() { vec![] } else { vec!["--hidden".to_string()] };
+                        args.extend(path(&app.tabs[app.cur].at).map(|p| format!("--at={p}")));
+                        let _ = win::restart(&args);
                     } else {
                         win::message(tr!("движок окна сломался и не запускается. попробуй перезагрузить комп", "the window engine broke and won't start. try rebooting"));
                     }

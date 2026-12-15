@@ -15,6 +15,13 @@ use windows::Storage::Streams::DataReader;
 pub const SOURCES: [&str; 5] = ["spotify", "yandex", "apple", "players", "browsers"];
 /// how often we compare the mood with the track
 const BEAT: Duration = Duration::from_secs(1);
+/// the same when there's no music to look for. games and cleaning up after a song need the beat too
+const IDLE: Duration = Duration::from_secs(2);
+/// you pressed something: for this long we look often, so the panel answers right away
+const ALERT: Duration = Duration::from_secs(2);
+const QUICK: Duration = Duration::from_millis(150);
+/// players go blank for a moment between songs. shorter than this doesn't count as gone, or the panel would blink
+const BLINK: Duration = Duration::from_millis(900);
 
 #[derive(Clone)]
 pub struct Track {
@@ -118,10 +125,10 @@ struct Watch {
     manager: Option<GlobalSystemMediaTransportControlsSessionManager>,
     /// the one we're showing
     now: Option<(String, Session)>,
-    /// cover we already decoded: song, hash of the file, picture
-    cover: (String, String, Option<Pic>),
-    /// the cover often shows up a bit later than the title, so we look a few more times
-    looks: u32,
+    /// cover we already decoded: song, hash of the file, picture, its color
+    cover: (String, String, Option<Pic>, Option<[u8; 3]>),
+    /// when this song came up. the cover often shows up a bit later than the title, so we keep looking for a while
+    since: Instant,
     last: Option<Track>,
 }
 
@@ -201,12 +208,12 @@ impl Watch {
         if self.manager.is_none() {
             self.manager = Some(wait(GlobalSystemMediaTransportControlsSessionManager::RequestAsync()?)?);
         }
-        let was = self.now.take().map(|n| n.0);
+        let was = self.now.as_ref().map(|n| n.0.clone());
         let mut best: Option<(u8, String, Session, Track, _)> = None;
         for s in self.manager.as_ref().unwrap().GetSessions()? {
-            let id = s.SourceAppUserModelId()?.to_string();
-            let Some(src) = source(&id).filter(|s| on.contains(*s)) else { continue };
             // one broken player shouldn't hide the others
+            let Ok(id) = s.SourceAppUserModelId().map(|i| i.to_string()) else { continue };
+            let Some(src) = source(&id).filter(|s| on.contains(*s)) else { continue };
             let Ok(Some((t, p))) = Self::read(&s, src) else { continue };
             // playing beats paused, and the one you were listening to beats the rest
             let score = 1 + t.playing as u8 * 2 + (was.as_deref() == Some(&id)) as u8;
@@ -218,21 +225,22 @@ impl Watch {
         self.now = Some((id, s));
         let song = format!("{}\n{}\n{}", t.source, t.title, t.artist);
         if self.cover.0 != song {
-            self.cover = (song, String::new(), None);
-            self.looks = 5;
+            self.cover = (song, String::new(), None, None);
+            self.since = Instant::now();
         }
-        if self.looks > 0 {
-            self.looks -= 1;
+        // the first one can still be from the song before, so check again even if there is one
+        let age = self.since.elapsed().as_secs();
+        if age < 5 || (age < 30 && self.cover.2.is_none()) {
             if let Ok(b) = Self::picture(&p) {
                 let h = hash(&b);
                 if self.cover.1 != h {
                     self.cover.2 = pic::load(&b, t.source == "spotify");
+                    self.cover.3 = self.cover.2.as_ref().and_then(Pic::color);
                     self.cover.1 = h;
                 }
             }
         }
-        t.cover = self.cover.2.clone();
-        t.color = t.cover.as_ref().and_then(Pic::color);
+        (t.cover, t.color) = (self.cover.2.clone(), self.cover.3);
         Ok(Some(t))
     }
 
@@ -257,18 +265,22 @@ impl Watch {
 }
 
 fn run(rx: Receiver<Cmd>) {
-    let mut w = Watch { manager: None, now: None, cover: Default::default(), looks: 0, last: None };
+    let mut w = Watch { manager: None, now: None, cover: Default::default(), since: Instant::now(), last: None };
     let mut on = BTreeSet::new();
     let mut beat = Instant::now();
     let mut moaned = false;
     // a command we pulled out early while squashing seeks
     let mut held: Option<Cmd> = None;
+    // you pressed a button just now, and whether it was the slider
+    let (mut pressed, mut sought): (Option<Instant>, bool) = (None, false);
+    // since when nobody's playing
+    let mut gone: Option<Instant> = None;
     loop {
-        // nothing to listen to, so just sleep until someone asks
+        pressed = pressed.filter(|p| p.elapsed() < ALERT);
+        let nap = if on.is_empty() { IDLE } else if pressed.is_some() { QUICK } else { BEAT };
         let c = match held.take() {
             Some(c) => Ok(c),
-            None if on.is_empty() => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
-            None => rx.recv_timeout(Duration::from_secs(1)),
+            None => rx.recv_timeout(nap),
         };
         match c {
             Ok(Cmd::Use(s)) => on = s,
@@ -287,14 +299,19 @@ fn run(rx: Receiver<Cmd>) {
                     }
                 }
                 let _ = w.obey(&c);
+                pressed = Some(Instant::now());
+                if !matches!(c, Cmd::Seek(_)) {
+                    // the next press goes out right away, and if there is none, we look in a moment
+                    continue;
+                }
+                sought = true;
                 // give the player a moment to actually do it
                 std::thread::sleep(Duration::from_millis(250));
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
-        let t = if on.is_empty() {
-            w.now = None;
+        let mut t = if on.is_empty() {
             None
         } else {
             w.look(&on).unwrap_or_else(|e| {
@@ -306,11 +323,23 @@ fn run(rx: Receiver<Cmd>) {
                 None
             })
         };
+        if t.is_some() {
+            gone = None;
+        } else if w.last.as_ref().is_some_and(|l| on.contains(l.source)) && gone.get_or_insert_with(Instant::now).elapsed() < BLINK {
+            t = w.last.clone();
+        } else {
+            (w.now, gone) = (None, None);
+        }
         let same = match (&w.last, &t) {
             (Some(a), Some(b)) => a.same(b),
             (a, b) => a.is_none() && b.is_none(),
         };
-        if !same {
+        // the panel moved the slider without waiting. if the player didn't go along, tell it once more where the song really is
+        let settle = sought && pressed.map_or(true, |p| p.elapsed() >= ALERT);
+        if settle {
+            sought = false;
+        }
+        if !same || settle {
             w.last = t.clone();
             tell(Msg::Track(t.map(Box::new)));
         }

@@ -12,9 +12,9 @@
     if (!e.isTrusted) return;
     const el = e.composedPath()[0];
     for (const d of drafts) if (!d.isConnected) drafts.delete(d);
-    // boxes that save themselves (plugin notes) never hold an update back
+    // boxes that save themselves (plugin notes) never hold an update back, and a search has nothing to lose
     if (el.closest?.("[data-st-autosave]")) return;
-    if (el.isContentEditable || el.matches?.("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file])")) drafts.add(el);
+    if (el.isContentEditable || el.matches?.("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=search])")) drafts.add(el);
   }, true);
 
   const running = new Map();
@@ -30,8 +30,11 @@
         if (!d.isConnected) drafts.delete(d);
         else if (String(d.value ?? d.textContent ?? "").trim()) typed = true;
       }
+      // the profile and theme editors sit in a closed shadow root or a webview of their own,
+      // so their typing never gets here. while one is open, we're not free
+      const making = st.editing?.() || document.documentElement?.hasAttribute("data-spaceten-edit");
       const here = document.hasFocus() && Date.now() - touched < 60000;
-      st.say({ t: "free", ok: !typed && !here, at: site ? location.pathname + location.search : new URLSearchParams(location.search).get("to") });
+      st.say({ t: "free", ok: !typed && !making && !here, at: site ? location.pathname + location.search : new URLSearchParams(location.search).get("to") });
     },
 
     // a plugin is just a function. whatever it adds through its api gets cleaned up when you turn it off

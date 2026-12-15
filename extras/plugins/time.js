@@ -7,7 +7,7 @@
 // @tags ru: чтение, удобство
 // @tags en: reading, handy
 // @author: fucksynth
-// @version: 1.1
+// @version: 1.2
 const ru = () => window.__sttr === "ru";
 let live = true;
 
@@ -17,10 +17,19 @@ const fmts = {};
 const fmt = r => fmts[r] ||= new Intl.DateTimeFormat(r ? "ru-RU" : "en-US", r
   ? { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
   : { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+// the same dates come up on every pass, so the answers are kept
+const said = new Map();
 const exact = v => {
+  const r = ru(), k = r + " " + v;
+  if (said.has(k)) return said.get(k);
+  if (said.size > 500) said.clear();
+  const s = spell(v, r);
+  said.set(k, s);
+  return s;
+};
+const spell = (v, r) => {
   const d = new Date(v);
   if (isNaN(d)) return "";
-  const r = ru();
   const p = {};
   for (const x of fmt(r).formatToParts(d)) p[x.type] = x.value;
   return r ? `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}` : `${p.month} ${p.day}, ${p.year}, ${p.hour}:${p.minute} ${p.dayPeriod ?? ""}`.trim();
@@ -125,16 +134,17 @@ const SPOTS = [
   ".legacy-request > div > p",
 ].join(", ");
 
-// text node -> { s, v } so the react walk happens once per piece of text
+// text node -> { s, v, at } so the react walk happens once per piece of text.
+// on another page react can keep the node, and "2 days ago" there is somebody else's, so the address counts too
 const memo = new WeakMap();
 const solve = (node, fiber, s, before) => {
-  const m = memo.get(node);
-  if (m && m.s === s) return m.v;
+  const m = memo.get(node), at = location.pathname + location.search;
+  if (m && m.s === s && m.at === at) return m.v;
   const t = parse(s, before);
   let v = null;
   // weird objects in react's data (throwing getters and such) just mean no answer
   try { v = t ? lookup(fiber, t) : null; } catch {}
-  memo.set(node, { s, v });
+  memo.set(node, { s, v, at });
   return v;
 };
 // [text node, iso] for each relative time inside a spot
@@ -169,14 +179,34 @@ if (hl) {
   CSS.highlights.set("stp-time", hl);
   spaceten.css(CSS_TEXT);
 }
+// text node -> its range. only what changed gets touched, so the page isn't repainted for nothing
+const marks = new Map();
+const underline = want => {
+  marks.forEach((r, n) => {
+    if (want.has(n) && r.startContainer === n && !r.startOffset && r.endOffset === n.length) return;
+    hl.delete(r);
+    marks.delete(n);
+  });
+  for (const n of want) {
+    if (marks.has(n)) continue;
+    const r = new Range();
+    r.selectNodeContents(n);
+    hl.add(r);
+    marks.set(n, r);
+  }
+};
+// the reforged pages write "3 h" or "yesterday at 14:05" into a <time> with the date and a tooltip, only the line is missing.
+// a bare "14:05" is a time already
+const wordy = el => el.firstChild?.nodeType === 3 && el.firstChild.data.trim() && !/^\d{1,2}:\d\d/.test(el.firstChild.data)
+  && (el.getRootNode().host ?? el).closest("#rf");
 
-// titles we put up: element -> what was there before
-const titled = new Map();
+// the elements whose title is ours
+const titled = new Set();
 const tip = (el, text) => {
   if (!titled.has(el)) {
     // somebody else's tooltip stays
     if (el.hasAttribute("title")) return;
-    titled.set(el, null);
+    titled.add(el);
   }
   if (el.title !== text) el.title = text;
 };
@@ -192,7 +222,9 @@ let queued = 0;
 const later = () => { queued ||= requestAnimationFrame(pass); };
 // text changes too: the translation swaps the words in place
 const OPTS = { childList: true, subtree: true, characterData: true };
-const mo = new MutationObserver(later);
+// the new chat has its own times with tooltips, whatever moves in there is none of our business
+const chat = n => (n.nodeType === 1 ? n : n.parentElement)?.closest("#stx, #stm-chat");
+const mo = new MutationObserver(list => { if (!queued && list.some(r => !chat(r.target))) later(); });
 // the document itself, so it works even before <html> is there
 const observe = () => {
   mo.disconnect();
@@ -206,30 +238,28 @@ function pass() {
   let gone = false;
   hosts.forEach((_, h) => h.isConnected || (hosts.delete(h), gone = true));
   if (gone) observe();
-  titled.forEach((_, el) => el.isConnected || titled.delete(el));
-  hl?.clear();
+  titled.forEach(el => el.isConnected || untip(el));
+  const want = new Set();
   for (const r of roots()) {
     for (const el of r.querySelectorAll(SPOTS)) {
       const found = times(el);
       if (!found.length) { untip(el); continue; }
-      for (const [n] of found) {
-        if (!hl || !n.data.trim()) continue;
-        const range = new Range();
-        range.selectNodeContents(n);
-        hl.add(range);
-      }
+      for (const [n] of found) if (n.data.trim()) want.add(n);
       tip(el, found.length === 1 ? exact(found[0][1]) : found.map(([n, v]) => n.data.trim() + " — " + exact(v)).join("\n"));
     }
     // plain timestamps already say the time, they just get the same tooltip
     for (const el of r.querySelectorAll("time[datetime]")) {
+      if (hl && wordy(el)) want.add(el.firstChild);
+      if (el.hasAttribute("title") && !titled.has(el)) continue;
       const t = exact(el.getAttribute("datetime"));
       if (t) tip(el, t);
       else untip(el);
     }
   }
+  if (hl) underline(want);
 }
 
-spaceten.each(".st-layout-boundary", host => {
+spaceten.each(".st-layout-boundary, #rf .rf-stage", host => {
   // a closed or never-made shadow root shouldn't keep us polling forever
   let tries = 100;
   const wait = () => {
@@ -249,29 +279,54 @@ spaceten.each(".st-layout-boundary", host => {
   wait();
 });
 
-// the language can change on the fly, the tooltips follow
-let lang = window.__sttr;
-const watch = setInterval(() => {
-  if (lang !== window.__sttr) {
-    lang = window.__sttr;
-    later();
-  }
-}, 1000);
+// a finger can't hover, so there a tap shows the same thing in a small bubble
+spaceten.css(`
+.stp-time-tip { position: fixed; z-index: 2147483600; box-sizing: border-box; max-width: calc(100vw - 16px); padding: 7px 11px; border-radius: 10px; background: #222; color: #fff; font: 13px/1.35 system-ui, sans-serif; white-space: pre-line; pointer-events: none; animation: stp-time-in .14s ease-out; }
+@keyframes stp-time-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .stp-time-tip { animation: none; } }`);
+let bubble = null, fade = 0;
+const drop = () => {
+  clearTimeout(fade);
+  bubble?.remove();
+  bubble = null;
+};
+const finger = matchMedia("(hover: none)");
+spaceten.on(document, "click", e => {
+  if (e.pointerType ? e.pointerType !== "touch" : !finger.matches) return;
+  const path = e.composedPath().filter(n => n instanceof Element);
+  const el = path.find(n => titled.has(n) || n.matches("time[datetime][title]"));
+  // links and buttons keep their own tap
+  if (!el || path.some(n => n.matches("a, button, summary, label")) || chat(el)) return;
+  drop();
+  bubble = document.createElement("div");
+  bubble.className = "stp-time-tip";
+  bubble.textContent = el.title;
+  document.body.append(bubble);
+  const w = bubble.offsetWidth, h = bubble.offsetHeight;
+  bubble.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2)) + "px";
+  bubble.style.top = (e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14) + "px";
+  fade = setTimeout(drop, 3000);
+});
+spaceten.on(document, "pointerdown", drop, true);
+spaceten.on(document, "scroll", drop, { capture: true, passive: true });
+
+// a language switch rewrites the words on the page, so the observer sees it and the tooltips follow
 observe();
 later();
 spaceten.on(window, "popstate", () => setTimeout(later, 0));
 spaceten.undo(() => {
   live = false;
-  clearInterval(watch);
+  drop();
   mo.disconnect();
   cancelAnimationFrame(queued);
   if (hl) {
     hl.clear();
+    marks.clear();
     if (CSS.highlights.get("stp-time") === hl) CSS.highlights.delete("stp-time");
   }
   hosts.forEach((sheet, h) => {
     if (sheet && h.shadowRoot) h.shadowRoot.adoptedStyleSheets = h.shadowRoot.adoptedStyleSheets.filter(x => x !== sheet);
   });
-  titled.forEach((_, el) => el.removeAttribute("title"));
+  titled.forEach(el => el.removeAttribute("title"));
   titled.clear();
 });

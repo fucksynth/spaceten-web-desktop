@@ -58,12 +58,19 @@ pub fn rgba(n: usize, dot: bool) -> Vec<u8> {
     o
 }
 
+/// same drawing for the page. it's only decoration there, so screen readers skip it
 #[allow(dead_code)]
 pub fn svg() -> String {
-    let mut o = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\">");
-    for (i, [r, g, b, a]) in grid(false).into_iter().enumerate() {
-        if a > 0 {
-            o += &format!("<path fill=\"#{r:02x}{g:02x}{b:02x}\" d=\"M{} {}h1v1h-1z\"/>", i % 16, i / 16);
+    let mut o = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\" aria-hidden=\"true\">");
+    for (y, row) in grid(false).chunks(16).enumerate() {
+        let mut x = 0;
+        // neighbours of one color go as one strip, the page breathes this thing and 250 little squares are a lot to repaint
+        for strip in row.chunk_by(|a, b| a == b) {
+            let ([r, g, b, a], w) = (strip[0], strip.len());
+            if a > 0 {
+                o += &format!("<path fill=\"#{r:02x}{g:02x}{b:02x}\" d=\"M{x} {y}h{w}v1h-{w}z\"/>");
+            }
+            x += w;
         }
     }
     o + "</svg>"

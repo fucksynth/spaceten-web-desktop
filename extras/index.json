@@ -1,5 +1,5 @@
 {
- "rev": 1797343727,
+ "rev": 1797353634,
  "format": 1,
  "themes": [
   {
@@ -369,9 +369,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 1924,
-   "sha256": "9e4d5c18240a2d654ac36d74548e06dee879eed30fcbdd83d3b87f37e984eddd"
+   "version": "1.3",
+   "size": 3318,
+   "sha256": "e36414c3993256f255965ca6ba2dfcfd3030b49573b6ad4a26196c8f4076b11b"
   },
   {
    "id": "blur",
@@ -398,9 +398,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 2065,
-   "sha256": "38a627b22a4b0919444bdc3daafc179992d2dafd8590478c1831e084d877a462"
+   "version": "1.2",
+   "size": 3894,
+   "sha256": "057e0512e8c197d5b4d0ef53b1b9cddc1648541e9af57329d36943869608e34f"
   },
   {
    "id": "bookmarks",
@@ -427,9 +427,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 15951,
-   "sha256": "5ed01785890ff7d25b01de729b0ad7c5c86b18f38ad83119f408bbf145369d25"
+   "version": "1.2",
+   "size": 22414,
+   "sha256": "a79a2057c929b6936863ad3e631ac425cda80d3644fdbaba1d1cddeab2821822"
   },
   {
    "id": "chattime",
@@ -456,9 +456,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 3202,
-   "sha256": "c0bc117889e5fc3fa32b7698411e026a25df67b30430f065879c37cbea747c6f"
+   "version": "1.1",
+   "size": 4693,
+   "sha256": "100ef9ea180e3a7f1a4db83e20ec4ca5a9379dd07d83533c59887c7d304cc9af"
   },
   {
    "id": "clean",
@@ -483,9 +483,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 1612,
-   "sha256": "b05f6cc56628f2dab8403b94690f70af6db6c1322610b4b9854fcf45be41b50c"
+   "version": "1.2",
+   "size": 2300,
+   "sha256": "6dc27adfded3cb7f1a363d9850105021fa667452cff06d3eff08dafa30777cdf"
   },
   {
    "id": "dbltap",
@@ -512,9 +512,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 2628,
-   "sha256": "8297059129b4c729abf4138bb121ef4f935602fa9ccd3cd3f9a10d2f8c9f5f45"
+   "version": "1.1",
+   "size": 4157,
+   "sha256": "a128b278036f80b20f9feb0b161f8d6f6c2c8348e68fdeec0f6df15214a03b14"
   },
   {
    "id": "dense",
@@ -541,9 +541,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 1355,
-   "sha256": "5cc49ab11021b9472901b08115a87accde10f9bdf4a747db92627723e668df78"
+   "version": "1.2",
+   "size": 2915,
+   "sha256": "9633801a42191460b3df7d27dcfa08290a50b24b354b9e601d42497608457a65"
   },
   {
    "id": "drafts",
@@ -570,9 +570,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 4050,
-   "sha256": "4dfb0363d1d933b8d5a5769a7174c1fd26e34eef71521c42d52a3792a100fb87"
+   "version": "1.3",
+   "size": 5075,
+   "sha256": "b4168a1f0e24cab013df053a62fbc98031d72c03ffb57f6ea0836fb967b61091"
   },
   {
    "id": "embeds",
@@ -599,9 +599,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 8162,
-   "sha256": "90eecf1c4c84713787ed0427583d9356767125e85762f752c317f7d5fde18dd3"
+   "version": "1.2",
+   "size": 10029,
+   "sha256": "d84e843adaca7083819d8fab5a1101ab0282791de49bfe2737597286dec768b1"
   },
   {
    "id": "fold",
@@ -628,9 +628,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 6056,
-   "sha256": "b4bb3042b37a86545754fae3da52a56d51f5fc9d550278bc8da6bd061e538ef0"
+   "version": "1.2",
+   "size": 9468,
+   "sha256": "2f24a720ce24cb8772069bae19614f5b83d9275ede5879c0fce74e67d1015548"
   },
   {
    "id": "handle",
@@ -657,9 +657,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.4",
-   "size": 3621,
-   "sha256": "7996f4908e3f659ab9f7b44962061f184184b858a06254e1e55658fecdb532c2"
+   "version": "1.5",
+   "size": 6766,
+   "sha256": "c562aa409975de3ab3b7eeac6ec87b0d454f05cd0e815f46bad975346b206a27"
   },
   {
    "id": "hotkeys",
@@ -711,9 +711,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 2174,
-   "sha256": "ae2f7cd605ec4a7f67e34aa3c31b7ad3947a7ad7e2c1561782a407d1586bea55"
+   "version": "1.2",
+   "size": 2655,
+   "sha256": "430dc11b61393faf4a809479348086206ec00f2114c641d31bb69ea43fd97794"
   },
   {
    "id": "lite",
@@ -740,9 +740,9 @@
     ]
    },
    "author": "Dekavan",
-   "version": "1.1",
-   "size": 6340,
-   "sha256": "c8b9701e9583c231c3c814a8d256ae5ea3f473d1444dddf9d85a80d66994c728"
+   "version": "1.2",
+   "size": 8403,
+   "sha256": "496f374ed4ad31bc9e099ff4014a170c96fc955f910ca5a6390139a26ff791ce"
   },
   {
    "id": "mentions",
@@ -769,9 +769,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 7602,
-   "sha256": "3169a29d2adb529c5418a4e103e90a077fcb6ba24cad845bddc2833ea779e8b0"
+   "version": "1.2",
+   "size": 8591,
+   "sha256": "876604c9039c49294757ad772586e0d9032a8ebf6f638bb032e955d0a76cfcba"
   },
   {
    "id": "mute",
@@ -798,9 +798,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.3",
-   "size": 10250,
-   "sha256": "597bdc350fc93756ab2ca82c3b99f069b10af73bf4105555f5ef5783201624a4"
+   "version": "1.4",
+   "size": 17191,
+   "sha256": "9076741407fe996872aa5d3bc2fdd52c6778ee10d841ffcf047a8580850e8957"
   },
   {
    "id": "notes",
@@ -827,9 +827,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.4",
-   "size": 4662,
-   "sha256": "b094118cc5e8069a38b23b026f3ab1acac66383ac26736e347bc227c7dc6e9bd"
+   "version": "1.5",
+   "size": 10267,
+   "sha256": "59e0ed6d3091e7edc7fd0d2cf77ffc262f55851482decc160119136d4aff0155"
   },
   {
    "id": "phrases",
@@ -856,9 +856,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 4810,
-   "sha256": "3567eaa101d6e5b7f2cac6a25d7da5d15d13ae095a69cff9bd8f9d044ce5f028"
+   "version": "1.2",
+   "size": 7466,
+   "sha256": "d7a61e10a93e13553cb06951c4e8145938a7a3c53aa2ea7515cffa8f2d165f66"
   },
   {
    "id": "pictures",
@@ -883,9 +883,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 2764,
-   "sha256": "964ebcdba17ddca5d6d8dcf311b8b3a48be9916f5ac35a566b5fcd6b2dec25f0"
+   "version": "1.3",
+   "size": 2587,
+   "sha256": "f97309dad9dc2b84fe68568964731c21c1b02f674bad76845ddefd9e01086ddb"
   },
   {
    "id": "quiet",
@@ -910,9 +910,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 3227,
-   "sha256": "7e56941be4cd2eadb81be09922e34df47c6972795e00f22d63b75de596f330d2"
+   "version": "1.3",
+   "size": 4164,
+   "sha256": "d512dcb4cac8366236422f426f8813a28e73915573e279f22f77edf128d1a8a7"
   },
   {
    "id": "scroll",
@@ -939,9 +939,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.3",
-   "size": 4222,
-   "sha256": "da5cb2e2b7342dbd4a992436915a24b8f63417dc4692d46b5d81e0e8d38599f3"
+   "version": "1.4",
+   "size": 5536,
+   "sha256": "134ad9f1a1b5ac044b4ccc0504b8d788e1a3d830ad5abe78d006b6dfee8bb3b2"
   },
   {
    "id": "still",
@@ -968,9 +968,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 4179,
-   "sha256": "91a67881d83009362c35607cab72a000c23ad427ab2a5426f8acd11b215dcb48"
+   "version": "1.3",
+   "size": 7212,
+   "sha256": "38f48e73fb953e4ebc539fe14b39360415bd3c301cd05ea0f4faf238aec0a15d"
   },
   {
    "id": "swipe",
@@ -997,9 +997,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.0",
-   "size": 4402,
-   "sha256": "a0ba1c5088b981e5994c50dc7e89860cab9d0139838597e3620b625cb03cba7f"
+   "version": "1.1",
+   "size": 5643,
+   "sha256": "2d0fa62db9af58c41a5c10e76b3b15b4a63dcf971b789ac2348f701a1af96c72"
   },
   {
    "id": "time",
@@ -1026,9 +1026,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 11604,
-   "sha256": "5f078c4f411a3141516168614a1853190527a3c63a9978d802da927b5ef98724"
+   "version": "1.2",
+   "size": 14690,
+   "sha256": "e84bb81af6e90c525100e646848b60ff394b403a2b9cc185ab9dbeb4b7d83d9c"
   },
   {
    "id": "top",
@@ -1053,9 +1053,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.2",
-   "size": 3855,
-   "sha256": "6cd271a7d97ddac94769c664b4fddd5876c1ce15d3998972440404f3e6d48f7f"
+   "version": "1.3",
+   "size": 5298,
+   "sha256": "1f216724a3b531fef4c9d1334ccc24406f4f0e0d8c3a265f6ef250cfdf2de58d"
   },
   {
    "id": "warm",
@@ -1082,9 +1082,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 2734,
-   "sha256": "1231c764d4757037d66aa8f1ca15188018e4cfbf6cc66a481907ed7f44b304f0"
+   "version": "1.2",
+   "size": 2810,
+   "sha256": "623619937df22da8b8ac3225180a37d0403d4c8c25c7ea296cc47141c005a670"
   },
   {
    "id": "wide",
@@ -1109,9 +1109,9 @@
     ]
    },
    "author": "fucksynth",
-   "version": "1.1",
-   "size": 834,
-   "sha256": "5bbfbd82e7e1fd82d2187f0b1bf7edb2a616955552cfb7f77c07541d0f7f69ff"
+   "version": "1.2",
+   "size": 1924,
+   "sha256": "155d05f060a4e3edc45be6982884f59daf091583d49826485f1ac5aa9936f1ff"
   }
  ]
 }

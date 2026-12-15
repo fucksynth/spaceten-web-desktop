@@ -1015,6 +1015,9 @@
     "'s Relationships": "Связи {n}"
   };
 
+  // a function, so a "$$" or "$&" in somebody's name stays what it is
+  const poss = (k, n) => POSS[k].replace("{n}", () => n);
+
   // "<number>" + " Noun" split into separate text nodes
   const COUNTS = {
     "Replies": ["ответ", "ответа", "ответов"],
@@ -1083,7 +1086,7 @@
     { free: true, re: /^(.+) has ([\d.,   ]+) friends\.$/, to: (m) => "У " + m[1] + " " + m[2].trim() + " " + pl(m[2], "друг", "друга", "друзей") + "." },
     { free: true, re: /^Search Results (?:for "(.*)" )?\((\d+)\)$/, to: (m) => "Результаты поиска" + (m[1] !== undefined ? " «" + m[1] + "»" : "") + " (" + m[2] + ")" },
     { free: true, link: true, re: /^Back to (.+)'s Profile$/, to: (m) => "Назад в профиль " + m[1] },
-    { free: true, re: possRe, to: (m) => POSS[m[2]].replace("{n}", m[1]) },
+    { free: true, re: possRe, to: (m) => poss(m[2], m[1]) },
     { free: true, re: /^Hello, (.+)!$/, to: (m) => "Привет, " + m[1] + "!" },
     { free: true, re: /^Contacting (.+)$/, to: (m) => "Связаться с " + m[1] },
     { free: true, re: /^Reply to (.+)$/, to: (m) => "Ответ для " + m[1] },
@@ -1126,8 +1129,8 @@
     // post titles and layout tags (a topic called "Music" must stay "Music")
     ".blog-entry-title", ".blog-title", ".topic-title", ".bulletin-subject", ".layout-card h3",
     ".layout-tag", ".favorite-layout-info b", ".st-layout-import b", "code", "pre", "script", "style", "noscript",
-    // our own pages speak your language already
-    "#rf", ".rf-line-back", "[translate=\"no\"]"
+    // our own pages and chat speak your language already
+    "#rf", "#stx", ".rf-line-back", "[translate=\"no\"]"
   ];
   const SKIP = SKIP_LIST.join(",");
   // zones with nothing to do inside (inputs need attrs, blog text has "continue reading" links)
@@ -1136,16 +1139,19 @@
   const INLINE = new Set(["B", "STRONG", "SPAN", "EM", "I", "SMALL", "U", "KBD"]);
   const ATTRS = ["placeholder", "title", "aria-label"];
 
-  const TS = new WeakMap(); // text node -> { o: original, a: applied, e: element-level }
+  const TS = new WeakMap(); // text node -> { o: original, a: applied, e: element it was translated with as a whole }
+  const whole = new WeakMap(); // that element -> its text nodes
   const AS = new WeakMap(); // element -> { attr: { o, a } }
   const touchedT = new Set();
   const touchedE = new Set();
   const roots = new Set();
 
+  // translated together with the element around it: the sentence sits in the first text, the rest are empty
+  const held = (t) => { const r = TS.get(t); return r && r.e && t.data === r.a ? r.e : null; };
   const origOf = (t) => { const r = TS.get(t); return r && t.data === r.a ? r.o : t.data; };
 
   function put(t, o, val, e) {
-    TS.set(t, { o, a: val, e: !!e });
+    TS.set(t, { o, a: val, e: e || null });
     touchedT.add(t);
     if (t.data !== val) t.data = val;
   }
@@ -1247,22 +1253,32 @@
       return true;
     };
     if (!walk(el) || list.length < 2) return false;
+    // an element further out already has these as one sentence
+    if (list.some((t) => { const e = held(t); return e && e !== el && e.contains(el); })) return false;
     const origs = list.map(origOf);
     if (origs.filter((s) => /\S/.test(s)).length < 2) return false;
     const joined = origs.join("").replace(/\s+/g, " ").trim();
     if (!joined || joined.length > 240 || !/[A-Za-z]/.test(joined)) return false;
     const tr = lookup(joined, { link });
-    if (tr == null || tr === joined) {
-      // undo an older element-level write if the text no longer matches
-      for (const t of list) {
-        const r = TS.get(t);
-        if (r && r.e && t.data === r.a) { t.data = r.o; TS.delete(t); }
-      }
-      return false;
-    }
+    if (tr == null || tr === joined) return false;
     const lead = /^\s*/.exec(origs[0])[0];
     const trail = /\s*$/.exec(origs[origs.length - 1])[0];
-    list.forEach((t, i) => put(t, origs[i], i === 0 ? lead + tr + trail : "", true));
+    list.forEach((t, i) => put(t, origs[i], i === 0 ? lead + tr + trail : "", el));
+    whole.set(el, list);
+    return true;
+  }
+
+  // the element changed and isn't one sentence anymore: give the texts back, or they'd stay empty
+  function undo(el) {
+    const list = whole.get(el);
+    if (!list) return false;
+    whole.delete(el);
+    for (const t of list) {
+      const r = TS.get(t);
+      if (!r || r.e !== el) continue;
+      if (t.data === r.a) t.data = r.o;
+      TS.delete(t);
+    }
     return true;
   }
 
@@ -1271,7 +1287,7 @@
     for (const c of el.childNodes) {
       if (c.nodeType !== 3) continue;
       const p = c.previousSibling;
-      if (!p || p.nodeType !== 3) continue;
+      if (!p || p.nodeType !== 3 || held(c) || held(p)) continue;
       const co = origOf(c);
       const [, key, trail] = splitWs(co);
       const po = origOf(p);
@@ -1279,7 +1295,7 @@
         const name = po.trim();
         if (!name) continue;
         const lead = /^\s*/.exec(po)[0];
-        put(p, po, lead + POSS[key].replace("{n}", name));
+        put(p, po, lead + poss(key, name));
         put(c, co, trail);
       } else if (own(COUNTS, key) && /^\s*[\d.,   ]+\s*$/.test(po) && /\d/.test(po)) {
         const lead = /^\s*/.exec(co)[0];
@@ -1294,7 +1310,10 @@
     if (mode === 0 || mode === 4) doAttrs(el);
     if (mode === 4) return;
     const link = mode === 2 || !!el.closest("a");
-    if (mode === 0 && elemTry(el, link)) return;
+    if (mode === 0) {
+      if (elemTry(el, link)) return;
+      if (undo(el)) for (const c of el.children) scanEl(c);
+    }
     for (const c of el.childNodes) if (c.nodeType === 3) doText(c, mode, link);
     if (mode === 0 || mode === 2) pairPass(el);
   }
@@ -1320,8 +1339,8 @@
   }
 
   function scanAll() {
+    roots.clear(); // the walk finds every open one again, so each gets scanned once
     scanRoot(document);
-    for (const r of roots) if (r.host && r.host.isConnected) scanRoot(r);
     obs.takeRecords(); // everything is fresh now, drop the echo of our own writes
   }
 
@@ -1341,21 +1360,40 @@
   }
 
   // keep the weakmap records: a node that comes back is re-tracked by doText/doAttr
+  // one text node keeps its whole old page in memory, so don't wait for thousands of them.
+  // the limit follows what's really on the page, a long one isn't checked again on every change
+  const limit = new Map([[touchedT, 800], [touchedE, 400], [roots, 8]]);
   function prune() {
-    if (touchedT.size > 4000) for (const t of touchedT) if (!t.isConnected) touchedT.delete(t);
-    if (touchedE.size > 2000) for (const e of touchedE) if (!e.isConnected) touchedE.delete(e);
-    if (roots.size > 50) for (const r of roots) if (!r.host || !r.host.isConnected) roots.delete(r);
+    for (const [set, max] of limit) {
+      if (set.size <= max) continue;
+      for (const n of set) if (!n.isConnected) set.delete(n);
+      limit.set(set, Math.max(set === roots ? 8 : 400, set.size * 2));
+    }
   }
 
   const OPTS = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title", "aria-label", "value"] };
 
+  // our own pages and chat change all the time, and there's nothing to translate there
+  const ours = (n) => {
+    for (;;) {
+      const e = n.nodeType === 1 ? n : n.parentElement;
+      if (e && e.closest("#rf, #stx")) return true;
+      const rt = n.getRootNode();
+      if (rt.nodeType !== 11 || !rt.host) return false;
+      n = rt.host;
+    }
+  };
+
   const obs = new MutationObserver((recs) => {
     if (lang !== "ru") return;
+    let last = null, skip = false;
     const deep = new Set();
     const shallow = new Set();
     const attrs = new Set();
     const up = (el) => { for (let i = 0; el && i < 3; i++, el = el.parentElement) shallow.add(el); };
     for (const r of recs) {
+      if (r.target !== last) skip = ours(last = r.target);
+      if (skip) continue;
       if (r.type === "childList") {
         for (const n of r.addedNodes) {
           if (n.nodeType === 1) deep.add(n);
@@ -1383,10 +1421,11 @@
   });
 
   function addRoot(sr) {
-    if (!sr || roots.has(sr)) return;
+    // in english there's nothing to watch. switching to russian finds the open roots by itself
+    if (!sr || lang !== "ru" || roots.has(sr)) return;
     roots.add(sr);
     obs.observe(sr, OPTS);
-    if (lang === "ru") scanRoot(sr);
+    scanRoot(sr);
   }
 
   // catch open shadow roots (custom profile layouts) as soon as they are made
@@ -1404,10 +1443,10 @@
     const nl = l === "ru" ? "ru" : "en";
     if (nl === lang) return;
     lang = nl;
-    if (lang === "ru") scanAll(); else restoreAll();
+    if (lang === "ru") start(); else { obs.disconnect(); roots.clear(); restoreAll(); }
   };
 
-  obs.observe(document, OPTS);
-  if (lang === "ru" && document.documentElement) scanAll();
+  const start = () => { obs.observe(document, OPTS); scanAll(); };
+  if (lang === "ru") start();
   document.addEventListener("DOMContentLoaded", () => { if (lang === "ru") scanAll(); });
 })();

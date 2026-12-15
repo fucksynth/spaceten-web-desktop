@@ -24,7 +24,7 @@ fn pile(acct: &str, group: &str) -> String {
 
 fn esc(s: &str) -> String {
     // xml can't carry control chars or U+FFFE/U+FFFF at all, LoadXml would fail
-    s.chars().filter(|c| (*c >= ' ' || *c == '\n') && *c != '\u{FFFE}' && *c != '\u{FFFF}').fold(String::new(), |mut o, c| {
+    s.chars().filter(|c| (*c >= ' ' || *c == '\n' || *c == '\t') && *c != '\u{FFFE}' && *c != '\u{FFFF}').fold(String::new(), |mut o, c| {
         match c {
             '&' => o += "&amp;",
             '<' => o += "&lt;",
@@ -34,6 +34,14 @@ fn esc(s: &str) -> String {
         }
         o
     })
+}
+
+/// no more than `n` characters, with a "…" when there was more
+fn short(s: &str, n: usize) -> String {
+    match s.char_indices().nth(n) {
+        Some((i, _)) => format!("{}…", s[..i].trim_end()),
+        None => s.into(),
+    }
 }
 
 /// good enough for a file name or a tag? these come from the site, so better check
@@ -51,6 +59,7 @@ fn deed(kind: &str) -> String {
         "relationship.accepted" => tr!("теперь с тобой в отношениях", "accepted your relationship request"),
         "relationship.declined" => tr!("отклоняет запрос на отношения", "declined your relationship request"),
         "mention" => tr!("упоминает тебя", "mentioned you"),
+        "blog.subscribed" => tr!("подписывается на твой блог", "subscribed to your blog"),
         _ if act == "reply" => tr!("отвечает на твой комментарий", "replied to your comment"),
         _ => "",
     };
@@ -67,7 +76,8 @@ fn deed(kind: &str) -> String {
     };
     match act {
         "liked" => format!("{} {thing}", tr!("лайкает", "liked")),
-        "" => tr!("что-то новое в активности", "something new in your activity").into(),
+        // some new kind we've never heard of, it's surely not a comment
+        _ if act.is_empty() || what == "friend" || what == "relationship" => tr!("что-то новое в активности", "something new in your activity").into(),
         _ => format!("{} {thing}", tr!("комментирует", "commented on")),
     }
 }
@@ -75,8 +85,12 @@ fn deed(kind: &str) -> String {
 /// message text. `null` in the list is a photo with no caption
 fn words(v: &Value, set: &Settings) -> String {
     let lines: Vec<&str> = v["text"].as_array().into_iter().flatten().map(|x| x.as_str().unwrap_or(tr!("фото", "photo"))).collect();
-    if set.text && !lines.is_empty() {
-        lines.join("\n")
+    if set.text && lines.len() > 1 {
+        // windows shows four lines and drops the rest. they have to share, or a long first message hides the newest one
+        let room = if lines.len() == 2 { 80 } else { 40 };
+        lines.iter().map(|l| short(&l.split_whitespace().collect::<Vec<_>>().join(" "), room)).collect::<Vec<_>>().join("\n")
+    } else if let (true, Some(l)) = (set.text, lines.first()) {
+        l.to_string()
     } else if v["n"].as_u64().unwrap_or(1) > 1 {
         format!("{}: {}", tr!("новых сообщений", "new messages"), v["n"])
     } else {
@@ -102,20 +116,28 @@ fn picture(v: &Value) -> Option<String> {
     Some(p.to_string_lossy().into_owned())
 }
 
-/// avatars pile up. when there's too many we just wipe the folder on start
+/// avatars pile up. when there's too many the old ones go on start. notifications live for three days and still need theirs
 pub fn sweep() {
-    let d = dir().join("avatars");
-    if std::fs::read_dir(&d).is_ok_and(|r| r.count() > 300) {
-        let _ = std::fs::remove_dir_all(d);
+    let files: Vec<_> = std::fs::read_dir(dir().join("avatars")).into_iter().flatten().flatten().collect();
+    if files.len() <= 300 {
+        return;
+    }
+    for f in files {
+        let age = f.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        if age.is_some_and(|a| a.as_secs() > 3 * 86400) {
+            let _ = std::fs::remove_file(f.path());
+        }
     }
 }
 
-fn xml(title: &str, body: &str, path: &str, img: Option<String>, sound: &str, answer: bool) -> String {
+/// `answer` adds the reply box, with this text already in it
+fn xml(title: &str, body: &str, path: &str, img: Option<String>, sound: &str, answer: Option<&str>) -> String {
     let img = img.map(|p| format!("<image placement=\"appLogoOverride\" src=\"{}\"/>", esc(&p))).unwrap_or_default();
-    let actions = if answer {
+    let actions = if let Some(t) = answer {
         format!(
-            "<actions><input id=\"text\" type=\"text\" placeHolderContent=\"{}\"/><action content=\"{}\" arguments=\"reply\" activationType=\"foreground\" hint-inputId=\"text\"/></actions>",
+            "<actions><input id=\"text\" type=\"text\" placeHolderContent=\"{}\" defaultInput=\"{}\"/><action content=\"{}\" arguments=\"reply\" activationType=\"foreground\" hint-inputId=\"text\"/></actions>",
             tr!("ответить", "reply"),
+            esc(t),
             tr!("отправить", "send")
         )
     } else {
@@ -139,8 +161,15 @@ fn typed(args: &IInspectable) -> Option<String> {
     (!s.is_empty()).then(|| s.chars().take(8000).collect())
 }
 
+/// shows it. when windows says no, there's at least a line in the log
+fn send(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) {
+    if let Err(e) = pop(xml, tag, group, answer) {
+        win::log(&format!("toast: {e}"));
+    }
+}
+
 /// `answer` is the account and the chat, for notifications you can reply to
-fn send(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) -> Result<()> {
+fn pop(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) -> Result<()> {
     let d = XmlDocument::new()?;
     d.LoadXml(&HSTRING::from(xml))?;
     let n = ToastNotification::CreateToastNotification(&d)?;
@@ -169,12 +198,13 @@ fn send(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) -> 
 
 pub fn show(v: &Value, set: &Settings) {
     let s = |k: &str| v[k].as_str().unwrap_or("");
-    let Some(path) = crate::path(s("path")) else { return };
+    let group = if clean(s("group")) { s("group") } else { "activity" };
+    let msg = group == "messages";
+    // an odd or missing address is no reason to keep quiet, the list itself is close enough
+    let path = crate::path(s("path")).filter(|p| p != "/").unwrap_or_else(|| String::from(if msg { "/messenger" } else { "/activity" }));
     let acct = if clean(s("acct")) { s("acct") } else { "a0" };
     // a click from another account's notification has to bring that account up first
     let path = if acct == "a0" { path } else { format!("/~{acct}{path}") };
-    let group = if clean(s("group")) { s("group") } else { "activity" };
-    let msg = group == "messages";
     let quiet = !set.sound || v["quiet"] == true;
     let sound = if quiet { "<audio silent=\"true\"/>" } else if msg { "<audio src=\"ms-winsoundevent:Notification.IM\"/>" } else { "" };
     let (title, body, tag) = if s("t") == "many" {
@@ -196,6 +226,9 @@ pub fn show(v: &Value, set: &Settings) {
             };
             let title: String = s("title").chars().filter(|c| !c.is_control()).take(120).collect();
             if title.trim().is_empty() { what.into() } else { format!("{what}: {}", title.trim()) }
+        } else if !s("service").trim().is_empty() {
+            // the site's own words, like what the moderators decided
+            short(s("service").trim(), 300)
         } else {
             deed(s("kind"))
         };
@@ -205,23 +238,22 @@ pub fn show(v: &Value, set: &Settings) {
         return;
     }
     let answer = (msg && tag != "many").then(|| (acct.to_string(), tag.to_string()));
-    let r = send(&xml(&title, &body, &path, picture(v), sound, answer.is_some()), tag, &pile(acct, group), answer);
-    if let Err(e) = r {
-        win::log(&format!("toast: {e}"));
-    }
+    send(&xml(&title, &body, &path, picture(v), sound, answer.is_some().then_some("")), tag, &pile(acct, group), answer);
 }
 
 /// when the app itself has something to say
 pub fn plain(title: &str, body: &str) {
-    let _ = send(&xml(title, body, "", None, "<audio silent=\"true\"/>", false), "tip", "app", None);
+    send(&xml(title, body, "", None, "<audio silent=\"true\"/>", None), "tip", "app", None);
 }
 
-/// the answer from a notification didn't go through. says so, and a click opens that chat
+/// the answer from a notification didn't go through. says so and gives the text back, ready to send again. a click opens that chat
 pub fn failed(acct: &str, chat: &str, text: &str) {
     let path = if acct == "a0" { format!("/messenger/{chat}") } else { format!("/~{acct}/messenger/{chat}") };
-    let short: String = text.chars().take(80).collect();
-    let body = format!("{}: {short}", tr!("не отправилось, открой чат и попробуй ещё раз", "didn't send, open the chat and try again"));
-    let _ = send(&xml(crate::NAME, &body, &path, None, "", false), "failed", &pile(acct, "app"), None);
+    let body = format!("{}: {}", tr!("не отправилось, попробуй ещё раз", "didn't send, try again"), short(text, 80));
+    // windows won't take a notification over 5 kb. half a message in the box would be worse than none
+    let again = if esc(text).len() <= 3000 { text } else { "" };
+    // one per chat, so two failed answers don't cover each other
+    send(&xml(crate::NAME, &body, &path, None, "", Some(again)), chat, &pile(acct, "app"), Some((acct.into(), chat.into())));
 }
 
 /// you've read it, so it goes away from the action center
@@ -257,15 +289,24 @@ mod tests {
         set.text = false;
         assert!(!words(&v, &set).contains("hey"));
         assert!(words(&v, &set).ends_with(": 2"));
+        // several messages share the room, a single one keeps its lines
+        set.text = true;
+        let long = "word ".repeat(50);
+        let w = words(&json!({"text": [long, "a\nb", "last"], "n": 3}), &set);
+        assert!(w.lines().count() == 3 && w.lines().all(|l| l.chars().count() <= 41) && w.ends_with("a b\nlast"));
+        assert_eq!(words(&json!({"text": ["a\nb"], "n": 1}), &set), "a\nb");
+        assert_eq!([short("приве", 5), short("привет", 5)], ["приве", "приве…"]);
         assert_eq!(esc("<a & \"b\">\u{1}"), "&lt;a &amp; &quot;b&quot;&gt;");
-        for k in ["friend.request", "blog.liked", "feed.comment", "forum.reply", "mention", "whatever"] {
+        for k in ["friend.request", "blog.liked", "feed.comment", "forum.reply", "blog.subscribed", "friend.new", "mention", "whatever"] {
             assert!(!deed(k).is_empty());
         }
+        assert_eq!(deed("friend.new"), deed("whatever"));
+        assert_ne!(deed("blog.subscribed"), deed("blog.comment"));
         assert_eq!([pile("a0", "messages"), pile("a2", "messages")], ["messages", "a2-messages"]);
         assert_eq!(pile("a2", &"x".repeat(64)).len(), 64);
         assert_eq!(esc("a\u{FFFF}b"), "ab");
         // the reply box has to be valid xml windows accepts
-        let x = xml("a", "b", "/messenger/x", None, "", true);
+        let x = xml("a", "b", "/messenger/x", None, "", Some("say \"hi\" & <go>"));
         let d = XmlDocument::new().unwrap();
         d.LoadXml(&HSTRING::from(x)).unwrap();
         assert_eq!(d.GetElementsByTagName(&HSTRING::from("input")).unwrap().Length().unwrap(), 1);
