@@ -333,13 +333,58 @@ fn later(v: &Value) -> Result<Value, String> {
             let urls: Vec<String> = (0..show).map(|n| format!("{HOME}_cache/{sid}-{n}.webp")).collect();
             Ok(json!({ "id": sid, "name": m["name"], "count": count, "have": have, "link": format!("{SERVER}/p/{sid}"), "urls": urls }))
         }
+        // all packs with their pictures inside, for the one file that moves everything to another computer
+        Some("pack-up") => {
+            let packs = { let _g = lock(); load() };
+            Ok(json!({ "all": packs.iter().map(|p| {
+                let items: Vec<(&String, String)> = p.items.iter().filter_map(|f| Some((f, b64(&std::fs::read(root().join(&p.id).join(f)).ok()?)))).collect();
+                json!({ "id": p.id, "name": p.name, "shared": p.shared, "key": p.key, "numbered": p.numbered, "items": items })
+            }).collect::<Vec<_>>() }))
+        }
+        // and back. a pack that's here already stays as it is, so loading the same file twice changes nothing
+        Some("unpack") => {
+            for x in v["packs"].as_array().into_iter().flatten() {
+                let Some(id) = x["id"].as_str().filter(|s| clean(s) && s.starts_with('p')) else { continue };
+                let shared = x["shared"].as_str().and_then(code);
+                let _g = lock();
+                let mut packs = load();
+                if packs.len() >= PACKS {
+                    return Err(tr!("слишком много паков", "too many packs").into());
+                }
+                if packs.iter().any(|p| p.id == id || shared.is_some() && p.shared == shared) {
+                    continue;
+                }
+                let folder = root().join(id);
+                std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+                let mut items = vec![];
+                for f in x["items"].as_array().into_iter().flatten().take(ITEMS) {
+                    let Some(file) = f[0].as_str().filter(|f| clean(f) && !items.iter().any(|i| i == f)) else { continue };
+                    let Some(b) = f[1].as_str().filter(|s| s.len() < BIG * 4 / 3 + 8).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()) else { continue };
+                    // the name says what it is, and it has to be true
+                    let fits = match file.rsplit('.').next() {
+                        Some("webp") => webp(&b),
+                        Some("png") => b.starts_with(b"\x89PNG"),
+                        Some("jpg") => b.starts_with(&[0xff, 0xd8]),
+                        _ => false,
+                    };
+                    if fits && std::fs::write(folder.join(file), b).is_ok() {
+                        items.push(file.to_string());
+                    }
+                }
+                let key = x["key"].as_str().filter(|k| k.len() <= 64 && k.bytes().all(|c| c.is_ascii_alphanumeric())).map(String::from);
+                let numbered = x["numbered"].as_array().into_iter().flatten().filter_map(|f| f.as_str().filter(|f| clean(f)).map(String::from)).take(120).collect();
+                packs.push(Pack { id: id.into(), name: name(&x["name"]), items, key: key.filter(|_| shared.is_some()), shared, numbered });
+                save(&packs);
+            }
+            Ok(list())
+        }
         _ => Err("?".into()),
     }
 }
 
-/// the ones that need the network
+/// the ones that need the network, or move a lot of files
 pub fn slow(what: &str) -> bool {
-    ["share", "unshare", "import", "sent", "lookup", "view"].contains(&what)
+    ["share", "unshare", "import", "sent", "lookup", "view", "pack-up", "unpack"].contains(&what)
 }
 
 /// one thing the page asked for. answers with the new list, or an error to show

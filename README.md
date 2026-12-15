@@ -68,6 +68,9 @@ and lets you pick the language.
 - **stickers**: a button next to the paperclip opens your packs. make a pack from pictures or a whole
   folder, or hit "to stickers" on any picture in a chat. one click sends, the same sticker goes up only
   once. people without the app see a small picture
+- **shared packs**: "share" gives you a link, anyone can add the pack with it. click a sticker in a chat and
+  the whole pack opens. the pack server never learns what pictures are in your chats: we ask it with
+  four letters of a hash and find the match at home
 
 ### hotkeys
 all of them live in settings → hotkeys, click one and press your own. backspace turns it off.
@@ -103,6 +106,10 @@ all of them live in settings → hotkeys, click one and press your own. backspac
   autoplay, no letter counters, notes on people, hide people, videos and music from links, keep your
   scroll, back to top, fold long stuff, warm screen at night, username next to the name, bookmarks, exact time, mention highlight, the old hotkeys, lite pages,
   swipe to reply, quick phrases, blurred pictures, double tap to like and short times in chat
+
+### everything in one file
+- settings → general → "save": settings, your themes, plugins, notes, bookmarks and stickers in one
+  file. "load" it on another computer and it's all there. your login never goes in
 
 ### updates
 - **updates itself**. sees a new version, downloads it, checks it, restarts on the same page. it

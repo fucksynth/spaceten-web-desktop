@@ -28,8 +28,11 @@
     waiting.set(k, [yes, no]);
     st.say({ t: "stickers", do: what, n: k, ...more });
     // sharing and importing talk to a server and move pictures, give them time
-    setTimeout(() => { if (waiting.delete(k)) no(Error("timeout")); }, ["share", "import"].includes(what) ? 120000 : 20000);
+    setTimeout(() => { if (waiting.delete(k)) no(Error("timeout")); }, ["share", "import", "pack-up", "unpack"].includes(what) ? 120000 : 20000);
   });
+  // everything in one file, see backup in panel.js
+  st.stickers.pack = () => ask("pack-up").then(r => r.all);
+  st.stickers.unpack = list => ask("unpack", { packs: list });
   // for the chat: which pictures are stickers, a whole shared pack, and taking one in
   st.stickers.lookup = ids => ask("lookup", { ids });
   st.stickers.view = (id, few) => ask("view", few ? { id, few } : { id });

@@ -19,6 +19,7 @@
       off: "выключено", hour: "на час", morning: "до утра", hours: "по расписанию", until: "до", hours2: "с какого и до какого времени",
       github: "темы и плагины с github", inside: "github не ответил, список из программы", soon: "есть новая версия, поставлю, как отвлечёшься", stuck: "не могу обновиться в этой папке",
       updates: "обновления", check: "проверить обновления", checking: "проверяю…", latest: "у тебя последняя версия", fail: "не получилось проверить, попробуй позже", test: "тестовая сборка сама не обновляется", now: "обновить сейчас",
+      carry: "всё в один файл", carry2: "настройки, свои темы, плагины, заметки, закладки и стикеры. вход в аккаунт туда не попадает. в файле твои заметки и ключи от твоих общих наборов, не кидай его никому", cout: "сохранить", cin: "загрузить", cwait: "собираю…", cbad: "это не тот файл", cask: "в файле: {x}. загрузить?", cyes: "да, загрузить", cno: "не надо", cdone: "загружаю…", c_set: "настройки", c_themes: "темы", c_plugins: "плагины", c_data: "данные плагинов", c_follow: "за кем следишь", c_packs: "наборы стикеров",
       own: "своя тема", name: "название", my: "моя тема", save: "сохранить", cancel: "отмена", copy: "скопировать код темы", copied: "скопировал, кидай друзьям", colors: ["фон", "карточки", "поля и выделение", "линии", "текст", "второй текст", "заголовки", "ссылки"],
       fine: "всё читается", badtext: "текст плохо видно на фоне", badmuted: "второй текст плохо видно", badlink: "ссылки плохо видно",
       accounts: "аккаунты", accounts2: "у каждого свой вход и свои уведомления", add: "добавить аккаунт", nobody: "не вошёл", here: "открыт сейчас", fresh: "новых", open: "открыть", forget: "убрать", forget2: "точно убрать? выйти из него тут",
@@ -45,6 +46,7 @@
       off: "off", hour: "for an hour", morning: "until morning", hours: "on schedule", until: "until", hours2: "from when to when",
       github: "themes and plugins from github", inside: "github didn't answer, using the built-in list", soon: "got a new version, i'll install it once you're idle", stuck: "can't update in this folder",
       updates: "updates", check: "check for updates", checking: "checking…", latest: "you're on the latest version", fail: "couldn't check, try later", test: "a test build doesn't update itself", now: "update now",
+      carry: "everything in one file", carry2: "settings, your themes, plugins, notes, bookmarks and stickers. your login never goes in. it has your notes and the keys to your shared packs, so don't hand it to anyone", cout: "save", cin: "load", cwait: "packing…", cbad: "that's not the right file", cask: "in the file: {x}. load it?", cyes: "yes, load", cno: "never mind", cdone: "loading…", c_set: "settings", c_themes: "themes", c_plugins: "plugins", c_data: "plugin data", c_follow: "who you follow", c_packs: "sticker packs",
       own: "your theme", name: "name", my: "my theme", save: "save", cancel: "cancel", copy: "copy the theme code", copied: "copied, send it to friends", colors: ["background", "cards", "fields and selection", "lines", "text", "quiet text", "headings", "links"],
       fine: "everything is readable", badtext: "text is hard to see", badmuted: "quiet text is hard to see", badlink: "links are hard to see",
       accounts: "accounts", accounts2: "each one has its own login and its own notifications", add: "add an account", nobody: "not logged in", here: "open now", fresh: "new", open: "open", forget: "remove", forget2: "remove for real? logs out of it here",
@@ -294,7 +296,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         check("friends", w.friends, w.friends2),
         check("fresh", w.live, w.live2),
         pick(w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
-        slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), site || null, about(w)];
+        slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), carry(w), site || null, about(w)];
     },
     music(w) {
       const song = state.song, [artist, track] = song ? [song.artist, song.title] : w.sample;
@@ -477,6 +479,92 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     return a;
   };
   const lang = (title, about) => pick(title, about, state.speak, [["", words().system], ["ru", "русский"], ["en", "english"]], v => send("lang", v));
+
+  // ---- everything in one file: save it here, load it on another computer.
+  // loading goes through the very same switches you click in settings, so the app checks every value as usual
+  const PLAIN = ["notify", "text", "sound", "tray", "news", "fresh", "player", "tint", "mood", "slim", "friends", "volume", "sounds", "zoom", "field", "games", "own_games", "template", "from", "to"];
+  const PLUG = "spaceten-plugin:", KIND = "spaceten web desktop";
+  let cargo = null, cnote = "";
+  const followed = async () => "spaceten-desktop:follow:" + await st.account?.();
+  const stored = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  async function packUp() {
+    const data = {};
+    for (const k of Object.keys(localStorage)) {
+      // who you are is found out again by itself, and it's different in another account
+      if (k.startsWith(PLUG) && k !== PLUG + "mentions:me") data[k.slice(PLUG.length)] = stored(k);
+    }
+    const own = state.themes.filter(t => String(t.id).startsWith("my-"));
+    return {
+      kind: KIND, v: 1, made: new Date().toISOString(), app: state.version,
+      settings: { ...Object.fromEntries(PLAIN.map(k => [k, state[k]])), lang: state.speak, sources: state.sources, keys: state.keys, quiet: state.quiet === "hours" ? "hours" : "off" },
+      theme: state.theme, themes: own.map(t => ({ id: t.id, name: name(t.name), ...palette(t.colors) })),
+      plugins: { on: state.plugins.filter(p => p.on).map(p => p.id), off: state.plugins.filter(p => p.installed && !p.on).map(p => p.id) },
+      data, follow: stored(await followed()) || [], packs: await st.stickers?.pack().catch(() => []) ?? [], recent: stored("spaceten-sticker-recent") || [],
+    };
+  }
+  // lists grow together, anything else comes from the file
+  const join = (a, b) => {
+    if (!Array.isArray(a) || !Array.isArray(b)) return b;
+    const id = x => x && typeof x === "object" ? x.id ?? x.url ?? x.name ?? JSON.stringify(x) : JSON.stringify(x);
+    const have = new Set(a.map(id));
+    return [...a, ...b.filter(x => !have.has(id(x)))];
+  };
+  async function unpack(c) {
+    const s = c.settings || {};
+    for (const k of PLAIN) if (["boolean", "number", "string"].includes(typeof s[k])) send(k, s[k]);
+    if (typeof s.lang === "string") send("lang", s.lang);
+    send("quiet", s.quiet === "hours" ? "hours" : "off");
+    if (Array.isArray(s.sources)) for (const k of ["spotify", "yandex", "apple", "players", "browsers"]) send("source." + k, s.sources.includes(k));
+    for (const [id, key] of Object.entries(s.keys || {})) send("keys", { id, key });
+    for (const t of (Array.isArray(c.themes) ? c.themes : []).slice(0, 50)) st.say({ t: "theme", do: "save", theme: t });
+    if (typeof c.theme === "string") send("theme", c.theme);
+    // only plugins from the market, and the app downloads them itself. the file has no code in it
+    const known = new Set(state.plugins.map(p => p.id)), on = (c.plugins?.on || []).filter(id => known.has(id)), off = (c.plugins?.off || []).filter(id => known.has(id));
+    for (const id of on) if (!state.plugins.find(p => p.id === id).on) st.say({ t: "plugin", id, on: true });
+    for (const id of off) if (state.plugins.find(p => p.id === id).on) st.say({ t: "plugin", id, on: false });
+    for (const [k, v] of Object.entries(c.data && typeof c.data === "object" ? c.data : {})) {
+      if (v == null || !/^[\w%.-]{1,64}:/.test(k) || k === "mentions:me") continue;
+      try { localStorage.setItem(PLUG + k, JSON.stringify(join(stored(PLUG + k), v))); } catch {}
+    }
+    const f = await followed();
+    if (Array.isArray(c.follow)) localStorage.setItem(f, JSON.stringify(join(stored(f) || [], c.follow).slice(0, 30)));
+    if (Array.isArray(c.packs) && c.packs.length) await st.stickers?.unpack(c.packs);
+    if (Array.isArray(c.recent)) localStorage.setItem("spaceten-sticker-recent", JSON.stringify(join(stored("spaceten-sticker-recent") || [], c.recent).filter(u => typeof u === "string").slice(0, 24)));
+    // plugins read their stuff when they start, so start them over. the downloads above need a moment
+    setTimeout(() => location.reload(), on.length ? 2500 : 600);
+  }
+  function carry(w) {
+    const out = btn(w.cout, async () => {
+      cnote = w.cwait;
+      draw();
+      const blob = new Blob([JSON.stringify(await packUp())], { type: "application/json" }), href = URL.createObjectURL(blob), a = el("a", { href });
+      a.download = "spaceten-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(href), 60000);
+      cnote = "";
+      draw();
+    });
+    const load = btn(w.cin, () => {
+      const f = el("input", { type: "file", accept: ".json,application/json" });
+      f.onchange = async () => {
+        try {
+          const c = JSON.parse(await f.files[0].text());
+          if (c?.kind !== KIND || c.v !== 1) throw 0;
+          [cargo, cnote] = [c, ""];
+        } catch { [cargo, cnote] = [null, w.cbad]; }
+        draw();
+      };
+      f.click();
+    });
+    const rows = [el("div", { className: "row" }, label(w.carry, cnote || w.carry2), el("div", { className: "hint" }, out, load))];
+    if (cargo) {
+      const n = (k, x) => x ? w[k] + (x === true ? "" : " (" + x + ")") : "";
+      const what = [n("c_set", !!cargo.settings), n("c_themes", cargo.themes?.length), n("c_plugins", (cargo.plugins?.on?.length || 0) + (cargo.plugins?.off?.length || 0)), n("c_data", !!Object.keys(cargo.data || {}).length), n("c_follow", cargo.follow?.length), n("c_packs", cargo.packs?.length)].filter(Boolean).join(", ");
+      rows.push(el("div", { className: "row" }, label(w.cask.replace("{x}", what)), el("div", { className: "hint" },
+        btn(w.cyes, () => { const c = cargo; [cargo, cnote] = [null, w.cdone]; draw(); unpack(c).catch(e => { cnote = e.message; draw(); }); }), btn(w.cno, () => { cargo = null; draw(); }))));
+    }
+    return rows;
+  }
 
   function about(w) {
     // one button: look for a new version, or put the found one in place right away
