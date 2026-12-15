@@ -104,6 +104,7 @@ html.rf-on,html.rf-on body{overflow:hidden!important;scrollbar-gutter:auto!impor
 .rf-find{position:relative}.rf-find .rf-i{position:absolute;left:13px;top:11px;color:var(--muted)}.rf-find .rf-in{padding-left:40px;background:var(--card);border-radius:12px}
 .rf-note-row{display:flex;align-items:center;gap:14px;padding:12px 16px;position:relative;transition:border-color .15s}.rf-note-row:hover{border-color:color-mix(in srgb,var(--muted) 55%,var(--line))}.rf-note-row.new{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}.rf-note-row>div{min-width:0;overflow-wrap:anywhere}
 .rf-sign{position:absolute;left:44px;top:37px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on)}.rf-sign .rf-i{width:12px;height:12px;stroke-width:2.2}
+.rf-mid{justify-content:center}
 .rf-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:20px}.rf-form h2{font-size:16px}.rf-field{display:grid;gap:5px;align-content:start}.rf-field>span{font-weight:600;font-size:13px}.rf-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rf-two:empty{display:none}.rf-line{display:flex;align-items:center;gap:9px;cursor:pointer}
 .rf-form>.rf-btn{justify-self:start}.rf-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .rf-check{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}

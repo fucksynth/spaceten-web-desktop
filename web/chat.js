@@ -1056,6 +1056,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   let was = null;
   function sync() {
     const h = here();
+    if (!document.documentElement) return;
     document.documentElement.classList.toggle("stx-on", !!h);
     if (!h) {
       if (root?.isConnected) {

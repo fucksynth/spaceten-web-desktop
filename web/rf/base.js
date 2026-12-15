@@ -446,15 +446,18 @@
   R.sync = sync;
   // the theme or the switch in settings changed while you look
   R.look = () => { if (root?.isConnected) paint(); };
-  // the app flips this when you change the view in settings
+  // the app flips this when you change the view in settings. it also says which one it is before every page, in the same
+  // script with the theme and the volume: there's no document yet, so just remember it and touch nothing
+  let started = false;
   window.__stpages_set = v => {
-    if (window.__stpages === v) return;
+    const was = window.__stpages;
     window.__stpages = v;
+    if (!started || was === v) return;
     plain = "";
     sync();
     st.chatSync?.();
     if (!R.takes(location.pathname)) wake();
   };
-  R.start = () => { const go = () => { sync(); }; document.body ? go() : addEventListener("DOMContentLoaded", go, { once: true }); };
+  R.start = () => { const go = () => { started = true; sync(); }; document.body ? go() : addEventListener("DOMContentLoaded", go, { once: true }); };
   setInterval(R.look, 1000);
 })();

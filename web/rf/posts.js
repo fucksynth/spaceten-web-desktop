@@ -121,7 +121,7 @@
   route(/^\/home\/?$/, async (m, q, ctx) => {
     ctx.head(T("главная", "home"));
     const me = await R.me(), tab = q.get("feed") || "";
-    if (!me) { R.original(); return null; }
+    if (!me) return [R.empty(T("сначала войди", "log in first"), T("или посмотри, что пишут другие", "or look at what others write")), div("rf-row rf-mid", link("/login", "rf-btn go", T("войти", "log in")), link("/blog", "rf-btn", T("в блоги", "to the blogs")))];
     const load = tab === "subs" ? entries("blog", { subscribed_only: "true" }) : tab === "friends" ? entries("bulletin", { friends_only: "true" }) : mixed();
     const [my, online, inc] = await Promise.all([
       R.get("/people/" + me.id),
