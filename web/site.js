@@ -471,7 +471,11 @@
     t.addEventListener("keydown", k => {
       k.stopPropagation();
       if (k.key === "Escape") gone();
-      if (k.key === "Enter" && k.ctrlKey) f.requestSubmit();
+      // the same as in the chat: enter sends, shift+enter is a new line
+      if (k.key === "Enter" && !k.shiftKey && !k.isComposing) {
+        k.preventDefault();
+        f.requestSubmit();
+      }
     });
     f.onsubmit = async k => {
       k.preventDefault();

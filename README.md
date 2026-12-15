@@ -71,7 +71,7 @@ people's html and css, `classic.js` is a themed profile the site's way, the othe
 - **pictures** the site opens "in a new window" show right over the page, with a download button
 - **quick reply**: "reply" and "add comment" on profiles, blogs, bulletins and layouts, and "post
   forum reply", open a box right there, no separate page. up to 4 pictures in a comment: button,
-  paste or drop. `ctrl` + `enter` sends
+  paste or drop. `enter` sends, `shift` + `enter` is a new line
 - **pictures in blog posts without code**: "insert picture" in the blog editor puts the photo right
   into the text, paste and drop work too
 - **search**: `ctrl` + `k` looks through all your chats at once, and people too

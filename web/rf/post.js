@@ -8,6 +8,9 @@
   // comments you began and didn't send. they wait here till the app closes
   const drafts = new Map();
 
+  // the same as in the chat: enter sends, shift+enter is a new line
+  const sends = e => e.key === "Enter" && !e.shiftKey && !e.isComposing;
+
   // ---- comments. `home` is "/people/id" or "/entries/id". to: "comments" or "write" when the address asks for that place
   R.comments = (home, { can = true, why = "", owner = false, captcha = false, pin = false, count = 0, classic = false, to = "" } = {}) => {
     // classic: the same rows, in the table the site's themes expect
@@ -79,10 +82,10 @@
             draw();
           }
           close();
-        }, "go", T("сохранить (ctrl+enter)", "save (ctrl+enter)"));
+        }, "go", T("сохранить: enter, новая строка: shift+enter", "save: enter, new line: shift+enter"));
         form = div("rf-edit", t, div("rf-row", save, btn(T("отмена", "cancel"), close)));
         form.addEventListener("keydown", e => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save.click(); }
+          if (e.target === t && sends(e)) { e.preventDefault(); save.click(); }
           // esc doesn't throw away what you changed
           if (e.key === "Escape" && t.value === (c.body ?? "")) { e.stopPropagation(); close(); }
         });
@@ -216,8 +219,9 @@
         const p = await me;
         done({ created_at: new Date().toISOString(), editable_until: new Date(Date.now() + 18e5).toISOString(), reactions: {}, body, media, parent_id: parent, author_id: meId, username: p?.username, display_name: p?.display_name, avatar_id: p?.avatar_id, verified: p?.verified, ...c });
         show();
-      }, "send", T("отправить (ctrl+enter)", "send (ctrl+enter)"));
-      t.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go.click(); } });
+      }, "send", T("отправить: enter, новая строка: shift+enter", "send: enter, new line: shift+enter"));
+      // from the captcha box too, it comes later
+      node.addEventListener("keydown", e => { if (e.target.matches("textarea,input:not([type=file])") && sends(e)) { e.preventDefault(); go.click(); } });
       node.append(div("rf-wbox", pics.button, t, go), pics.row, pics.pick);
       if (parent) ask(true); else node.addEventListener("focusin", () => ask());
       return { node, focus: () => t.focus(), blank: () => !t.value.trim() && !pics.files.length };

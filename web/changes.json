@@ -1,4 +1,12 @@
 {
+ "1.1.2": {
+  "ru": [
+   "комментарии отправляются по enter, как сообщения в чате. новая строка — shift+enter"
+  ],
+  "en": [
+   "enter sends a comment, just like a message in the chat. shift+enter is a new line"
+  ]
+ },
  "1.1.1": {
   "ru": [
    "исправлено: в 1.1.0 тема программы и громкость слетали после загрузки страницы",
