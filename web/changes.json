@@ -1,4 +1,24 @@
 {
+ "1.1.0": {
+  "ru": [
+   "reforged ui: главная, блоги, бюллетени, форум, лейауты, люди, активность, профили и редакторы теперь наши, в цветах твоей темы. вернуть сайтовые: настройки → общее → «вид страниц» → original",
+   "старые темы профилей работают как есть, а сверху профиля есть переключатель reforged / original",
+   "стикеры стали заметно легче: новые хранятся в webp, а старые наборы сожмутся сами, когда откроешь панель",
+   "панель стикеров не мигает и не теряет прокрутку, когда что-то меняется",
+   "добавил стикеры в общий набор — они догружаются по той же ссылке, новую кидать не надо",
+   "всё в один файл: настройки, свои темы, плагины, заметки, закладки и стикеры сохраняются и загружаются в настройках → общее. вход в аккаунт туда не попадает",
+   "сервер стикеров больше не узнаёт, какие именно картинки у тебя в чатах: ему уходят только 4 знака от их хеша"
+  ],
+  "en": [
+   "reforged ui: home, blogs, bulletins, the forum, layouts, people, activity, profiles and editors are ours now, in your theme's colors. to get the site's back: settings → general → \"pages\" → original",
+   "old profile themes work as they are, and every profile has a reforged / original switch on top",
+   "stickers got a lot lighter: new ones are kept as webp, and your old packs shrink by themselves when you open the panel",
+   "the sticker panel doesn't blink or lose its scroll when something changes",
+   "add stickers to a shared pack and they go up under the same link, no need to send a new one",
+   "everything in one file: settings, your themes, plugins, notes, bookmarks and stickers are saved and loaded in settings → general. your login never goes in",
+   "the sticker server no longer learns which pictures are in your chats: it only gets 4 characters of their hash"
+  ]
+ },
  "1.0.6": {
   "ru": [
    "большие наборы стикеров снова можно выложить: они уходят на сервер частями, а не одним куском"

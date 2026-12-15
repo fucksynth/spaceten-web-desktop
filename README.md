@@ -26,7 +26,7 @@ and lets you pick the language.
 
 ## reforged ui
 
-this is the `reforged` branch. only the api is left from spaceten here, the pages are ours: home,
+since 1.1.0 it's almost only the api that's left from spaceten, the pages are ours: home,
 blogs, bulletins, the forum, layouts, posts with comments, people, friends and requests, activity,
 profiles, editors, the account and reports.
 
