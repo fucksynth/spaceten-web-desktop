@@ -7,8 +7,8 @@
 // @tags ru: картинки, вид
 // @tags en: pictures, look
 // @author: fucksynth
-// @version: 1.0
-const SEL = [".chat-media img", ".stm-feed .pic", "#stm-entry .pics img", ".blog-entry-box img:not(.icon-small)", ".legacy-forum-topic img:not(.icon-small)", ".bulletin-body img", ".bubble img:not(.reaction-avatar img)"].join(",");
+// @version: 1.1
+const SEL = [".chat-media img", ".stm-feed .pic", "#stm-entry .pics img", "#stm-entry .body img", "#stm-chat .m:not(.stk) .pics img", "#stx .stx-m:not(.stx-stk) .stx-media img", ".blog-entry-box img:not(.icon-small)", ".legacy-forum-topic img:not(.icon-small)", ".bulletin-body img", ".bubble img:not(.reaction-avatar img)"].join(",");
 spaceten.css(`
 :is(${SEL}):not(.stp-seen) { filter: blur(22px) saturate(.6); transform: scale(1.02); transition: filter .35s ease, transform .35s ease; cursor: pointer; }
 :is(${SEL}).stp-seen { filter: none; transform: none; transition: filter .35s ease, transform .35s ease; }`);

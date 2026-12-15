@@ -7,12 +7,12 @@
 // @tags ru: чат, удобство
 // @tags en: chat, handy
 // @author: fucksynth
-// @version: 1.0
+// @version: 1.1
 spaceten.css(`
 .stp-ph { display: flex; gap: 6px; overflow-x: auto; padding: 6px 2px 8px; scrollbar-width: none; -webkit-user-select: none; user-select: none; }
 .stp-ph::-webkit-scrollbar { display: none; }
-.stp-ph button { all: unset; flex: none; box-sizing: border-box; max-width: 220px; height: 32px; padding: 0 13px; border-radius: 16px; font: 14px/32px -apple-system, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; background: rgba(127,127,127,.16); cursor: pointer; transition: transform .14s, background-color .14s; }
-.stp-ph button:active { transform: scale(.94); background: rgba(127,127,127,.28); }
+.stp-ph button { all: unset; flex: none !important; box-sizing: border-box; max-width: 220px; width: auto !important; height: 32px !important; padding: 0 13px !important; border-radius: 16px !important; font: 14px/32px -apple-system, system-ui, sans-serif !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; background: rgba(127,127,127,.16) !important; cursor: pointer; transition: transform .14s, background-color .14s; }
+.stp-ph button:active { transform: scale(.94); background: rgba(127,127,127,.28) !important; }
 .stp-ph button.add { padding: 0 12px; font-weight: 600; opacity: .8; }`);
 const ru = () => window.__sttr === "ru" || (window.__sttr == null && /^ru/.test(navigator.language));
 const START = { ru: ["привет!", "щас отвечу", "ахах", "спасибо!", "ок"], en: ["hey!", "one sec", "haha", "thanks!", "ok"] };
@@ -61,8 +61,9 @@ const draw = (row, t) => {
     return a;
   })());
 };
-spaceten.each(".legacy-messenger .new-message textarea[name=body]", t => {
-  const form = t.closest(".new-message");
+// the site's chat, and the ones the windows and the phone app bring
+spaceten.each(".legacy-messenger .new-message textarea[name=body], #stx .stx-compose textarea, #stm-chat .in-row textarea", t => {
+  const form = t.closest(".new-message, .stx-compose, .in-row");
   if (!form || form.previousElementSibling?.classList.contains("stp-ph")) return;
   const row = document.createElement("div");
   row.className = "stp-ph";
