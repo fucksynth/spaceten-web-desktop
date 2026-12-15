@@ -3,6 +3,10 @@
 //! when a sticker is sent in a chat, the app tells us which spaceten picture it became, so the other side
 //! can ask "is this picture a sticker, and from which pack?"
 //!
+//! what people send each other is none of our business, so we never learn the ids of pictures in chats:
+//! a sent sticker is stored as a hash, and a question is only the first 4 letters of a hash. we hand back every sticker
+//! that starts like that and the app finds its own at home. an ordinary photo looks to us like any of thousands others.
+//!
 //! plain http on purpose: the host in front of it (amvera, or cloudflare) does the https part.
 //! everything lives in files under one folder, no database to look after
 
@@ -10,10 +14,10 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
-use std::io::{Cursor, Read};
+use std::collections::{BTreeMap, HashMap};
+use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tiny_http::{Header, Method, Request, Response, Server};
 
@@ -25,8 +29,14 @@ const MAX_IN: usize = 600 * 1024;
 const SIDE: u32 = 256;
 /// a whole upload, all pictures in base64
 const MAX_BODY: usize = 64 << 20;
-/// how many picture ids one lookup may ask about
+/// how many pictures one lookup may ask about
 const MAX_LOOKUP: usize = 200;
+/// sent stickers we remember. about 40 bytes of memory each, so this is ~80 mb at the very worst
+const MAX_SEEN: usize = 2_000_000;
+/// one address may upload this much in an hour
+const BYTES_PER_HOUR: u64 = 80 << 20;
+/// one piece of a whole-pack download. the host in front doesn't like answers past ~10 mb
+const PIECE: usize = 6 << 20;
 /// past this the server takes no new packs, the old ones keep working. the cheap plan has 5 gb
 const DISK: u64 = 4_500 << 20;
 
@@ -65,19 +75,30 @@ struct Meta {
     key: String,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
-struct Seen {
+/// how the old version kept a sent sticker, one json file per first two letters of the id
+#[derive(Deserialize)]
+struct OldSeen {
     pack: String,
     n: usize,
 }
 
+/// a picture's id as we keep it: the first half of its sha256. the id is random, so there's no way back from this
+fn mark(media: &str) -> u128 {
+    u128::from_be_bytes(Sha256::digest(media.to_ascii_lowercase().as_bytes())[..16].try_into().unwrap())
+}
+
+fn hex(s: &str, len: usize) -> Option<u128> {
+    (s.len() == len && s.bytes().all(|c| c.is_ascii_hexdigit())).then(|| u128::from_str_radix(s, 16).ok()).flatten()
+}
+
 /// a few tries per address per hour, so one person can't fill the disk or the picture map
+#[derive(Default)]
 struct Limits {
-    hits: HashMap<(String, &'static str), (Instant, u32)>,
+    hits: HashMap<(String, &'static str), (Instant, u64)>,
 }
 
 impl Limits {
-    fn ok(&mut self, ip: &str, what: &'static str, per_hour: u32) -> bool {
+    fn take(&mut self, ip: &str, what: &'static str, n: u64, per_hour: u64) -> bool {
         // don't let the table grow forever
         if self.hits.len() > 50_000 {
             self.hits.retain(|_, v| v.0.elapsed() < Duration::from_secs(3600));
@@ -86,27 +107,119 @@ impl Limits {
         if e.0.elapsed() > Duration::from_secs(3600) {
             *e = (Instant::now(), 0);
         }
-        e.1 += 1;
+        e.1 += n;
         e.1 <= per_hour
     }
 }
 
+/// everything small lives in memory, the disk is only for pictures and for surviving a restart
+struct State {
+    packs: HashMap<String, Meta>,
+    /// hash of a spaceten picture -> index into `names`, sticker number. sorted, so "starts with" is one quick walk
+    seen: BTreeMap<u128, (u32, u8)>,
+    names: Vec<String>,
+    index: HashMap<String, u32>,
+    /// one line per sent sticker, only ever added to
+    log: std::fs::File,
+    /// bytes in the data folder
+    used: u64,
+    limits: Limits,
+}
+
 struct Store {
     root: PathBuf,
-    groups: Mutex<()>,
-    /// bytes in the data folder
-    used: Mutex<u64>,
+    state: Mutex<State>,
+    /// whoever may take any pack down, for complaints. off without STICKERS_ADMIN
+    admin: Option<String>,
+}
+
+impl State {
+    fn name(&mut self, pack: &str) -> u32 {
+        if let Some(i) = self.index.get(pack) {
+            return *i;
+        }
+        let i = self.names.len() as u32;
+        self.names.push(pack.into());
+        self.index.insert(pack.into(), i);
+        i
+    }
+    /// the first word on a picture stays
+    fn remember(&mut self, m: u128, pack: &str, n: usize) {
+        if self.seen.len() >= MAX_SEEN || self.seen.contains_key(&m) {
+            return;
+        }
+        let i = self.name(pack);
+        self.seen.insert(m, (i, n as u8));
+        let line = format!("{m:032x} {pack} {n}\n");
+        self.used += line.len() as u64;
+        let _ = self.log.write_all(line.as_bytes());
+    }
+    /// a pack that was taken down doesn't count anymore
+    fn sticker(&self, at: (u32, u8)) -> Option<Value> {
+        let m = self.packs.get(&self.names[at.0 as usize])?;
+        Some(json!({ "pack": m.id, "n": at.1, "name": m.name }))
+    }
 }
 
 impl Store {
-    fn pack_dir(&self, id: &str) -> PathBuf {
-        self.root.join("packs").join(id)
+    fn open(root: PathBuf, admin: Option<String>) -> std::io::Result<Store> {
+        std::fs::create_dir_all(root.join("packs"))?;
+        let mut packs = HashMap::new();
+        for e in std::fs::read_dir(root.join("packs"))?.flatten() {
+            let meta = std::fs::read(e.path().join("meta.json")).ok().and_then(|b| serde_json::from_slice::<Meta>(&b).ok());
+            match meta {
+                Some(m) if is_id(&m.id) => drop(packs.insert(m.id.clone(), m)),
+                // an upload that never finished
+                _ => drop(std::fs::remove_dir_all(e.path())),
+            }
+        }
+        let path = root.join("seen.log");
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let log = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
+        let mut st = State { packs, seen: BTreeMap::new(), names: vec![], index: HashMap::new(), log, used: 0, limits: Limits::default() };
+        let (mut lines, mut kept) = (0usize, 0usize);
+        for l in text.lines() {
+            lines += 1;
+            let mut p = l.split(' ');
+            let (Some(m), Some(pack), Some(n)) = (p.next().and_then(|h| hex(h, 32)), p.next(), p.next().and_then(|n| n.parse::<u8>().ok())) else { continue };
+            if st.packs.contains_key(pack) && !st.seen.contains_key(&m) {
+                let i = st.name(pack);
+                st.seen.insert(m, (i, n));
+                kept += 1;
+            }
+        }
+        // mostly leftovers of packs that are gone? write it again without them
+        if lines > 1000 && kept * 2 < lines {
+            let fresh: String = st.seen.iter().map(|(m, (i, n))| format!("{m:032x} {} {n}\n", st.names[*i as usize])).collect();
+            Store::write(&path, fresh.as_bytes())?;
+            st.log = std::fs::OpenOptions::new().append(true).open(&path)?;
+        }
+        // the old version knew real picture ids. they turn into hashes once, and the files with ids go away
+        let old = root.join("media");
+        if old.is_dir() {
+            for e in std::fs::read_dir(&old)?.flatten() {
+                let g: HashMap<String, OldSeen> = std::fs::read(e.path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+                for (media, s) in g {
+                    if st.packs.get(&s.pack).is_some_and(|m| s.n < m.count) {
+                        st.remember(mark(&media), &s.pack, s.n);
+                    }
+                }
+            }
+            st.log.sync_all()?;
+            std::fs::remove_dir_all(&old)?;
+        }
+        st.used = size_of(&root);
+        Ok(Store { root, state: Mutex::new(st), admin })
+    }
+    /// a request that panicked while holding it must not stop all the others
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
     fn meta(&self, id: &str) -> Option<Meta> {
-        if !is_id(id) {
-            return None;
-        }
-        serde_json::from_slice(&std::fs::read(self.pack_dir(id).join("meta.json")).ok()?).ok()
+        self.state().packs.get(id).cloned()
+    }
+    fn pack_dir(&self, id: &str) -> PathBuf {
+        self.root.join("packs").join(id)
     }
     /// write aside and rename in, so a crash never leaves half a file
     fn write(path: &Path, data: &[u8]) -> std::io::Result<()> {
@@ -114,27 +227,9 @@ impl Store {
         std::fs::write(&tmp, data)?;
         std::fs::rename(&tmp, path)
     }
-    /// sent stickers are kept in a few hundred group files, not a file each: a million tiny files would eat the disk in blocks
-    fn group(&self, media: &str) -> PathBuf {
-        self.root.join("media").join(format!("{}.json", media[..2.min(media.len())].to_ascii_lowercase()))
-    }
-    fn read_group(&self, media: &str) -> HashMap<String, Seen> {
-        std::fs::read(self.group(media)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
-    }
-    fn seen(&self, media: &str) -> Option<Seen> {
-        if !is_media(media) {
-            return None;
-        }
-        self.read_group(media).remove(media)
-    }
-    /// the first word on a picture stays
-    fn remember(&self, media: &str, s: Seen) -> std::io::Result<()> {
-        let mut g = self.read_group(media);
-        if g.contains_key(media) {
-            return Ok(());
-        }
-        g.insert(media.into(), s);
-        Store::write(&self.group(media), &serde_json::to_vec(&g).unwrap())
+    /// is this the uploader of the pack, or the one who runs the server
+    fn may(&self, m: &Meta, key: &str) -> bool {
+        !key.is_empty() && (hash(key) == m.key || self.admin.as_ref().is_some_and(|a| hash(a) == hash(key)))
     }
 }
 
@@ -148,7 +243,24 @@ fn size_of(p: &Path) -> u64 {
     }).sum()
 }
 
-/// any picture in, a clean lossless webp out (a third smaller than png). redrawing also drops anything hidden inside the file
+/// a webp with nothing but the picture in it: no metadata, no animation, no tail after the end
+fn bare_webp(b: &[u8]) -> bool {
+    if b.len() < 20 || &b[..4] != b"RIFF" || &b[8..12] != b"WEBP" || u32::from_le_bytes(b[4..8].try_into().unwrap()) as usize != b.len() - 8 {
+        return false;
+    }
+    let mut at = 12;
+    while at + 8 <= b.len() {
+        if ![b"VP8 ", b"VP8L", b"VP8X", b"ALPH"].iter().any(|k| *k == &b[at..at + 4]) {
+            return false;
+        }
+        let n = u32::from_le_bytes(b[at + 4..at + 8].try_into().unwrap()) as usize;
+        at += 8 + n + (n & 1);
+    }
+    at == b.len()
+}
+
+/// any picture in, a clean webp out. redrawing drops anything hidden inside the file.
+/// a small webp with only a picture inside stays as it came: the app already squeezed it, and redrawing would make it bigger
 fn clean_picture(b: &[u8]) -> Result<Vec<u8>, String> {
     if b.len() > MAX_IN {
         return Err("a picture is too big".into());
@@ -159,6 +271,9 @@ fn clean_picture(b: &[u8]) -> Result<Vec<u8>, String> {
         return Err("a picture has an odd size".into());
     }
     let img = image::ImageReader::new(Cursor::new(b)).with_guessed_format().map_err(|e| e.to_string())?.decode().map_err(|_| "not a picture".to_string())?;
+    if w <= SIDE && h <= SIDE && bare_webp(b) {
+        return Ok(b.to_vec());
+    }
     let img = if w > SIDE || h > SIDE { img.resize(SIDE, SIDE, image::imageops::FilterType::Lanczos3) } else { img };
     let rgba = img.to_rgba8();
     let mut out = Vec::new();
@@ -194,105 +309,108 @@ fn body(r: &mut Request, limit: usize) -> Result<Value, &'static str> {
     serde_json::from_slice(&b).map_err(|_| "bad json")
 }
 
-/// the proxy in front tells us who is really asking. without it, the socket address
+fn header(r: &Request, name: &'static str) -> Option<String> {
+    r.headers().iter().find(|h| h.field.equiv(name)).map(|h| h.value.as_str().to_string())
+}
+
+/// the proxy in front tells us who is really asking. amvera's is envoy, it writes the first one itself.
+/// in a forwarded-for list only the last address is the proxy's own word, the rest anyone can make up
 fn who(r: &Request) -> String {
-    r.headers()
-        .iter()
-        .find(|h| h.field.equiv("CF-Connecting-IP"))
-        .or_else(|| r.headers().iter().find(|h| h.field.equiv("X-Real-IP")))
-        .map(|h| h.value.as_str().chars().take(64).collect())
+    header(r, "X-Envoy-External-Address")
+        .or_else(|| header(r, "X-Real-IP"))
+        .or_else(|| header(r, "X-Forwarded-For").and_then(|v| v.rsplit(',').next().map(|x| x.trim().to_string())))
+        .filter(|s| !s.is_empty())
+        .map(|s| s.chars().take(64).collect())
         .unwrap_or_else(|| r.remote_addr().map(|a| a.ip().to_string()).unwrap_or_default())
 }
 
-fn handle(mut r: Request, store: &Store, limits: &Mutex<Limits>) {
+/// the stickers of an upload, checked and cleaned. `have` is how many the pack already holds
+fn pictures(r: &mut Request, store: &Store, ip: &str, have: usize) -> Result<(Value, Vec<Vec<u8>>), (u16, String)> {
+    let size = r.body_length().unwrap_or(0) as u64;
+    {
+        let mut st = store.state();
+        if st.used > DISK {
+            return Err((507, "the server is full, new packs are off for now".into()));
+        }
+        if !st.limits.take(ip, "bytes", size, BYTES_PER_HOUR) {
+            return Err((429, "too much at once, try in an hour".into()));
+        }
+    }
+    let v = body(r, MAX_BODY).map_err(|e| (400, e.to_string()))?;
+    let list = v["stickers"].as_array().map(Vec::as_slice).unwrap_or_default();
+    if list.is_empty() || have + list.len() > MAX_STICKERS {
+        return Err((400, "a pack holds 1 to 120 stickers".into()));
+    }
+    let mut pics = Vec::with_capacity(list.len());
+    for s in list {
+        let b = s.as_str().and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()).ok_or((400, "a sticker isn't base64".to_string()))?;
+        pics.push(clean_picture(&b).map_err(|e| (400, e))?);
+    }
+    Ok((v, pics))
+}
+
+fn handle(mut r: Request, store: &Store) {
     let ip = who(&r);
+    let ok = |what, per_hour| store.state().limits.take(&ip, what, 1, per_hour);
+    let query = r.url().split_once('?').map(|q| q.1.to_string()).unwrap_or_default();
     let url = r.url().split('?').next().unwrap_or("").to_string();
     let parts: Vec<&str> = url.trim_matches('/').split('/').collect();
     let method = r.method().clone();
     match (method, parts.as_slice()) {
         // a new pack: {name, stickers: [base64...]} -> {id, key}
         (Method::Post, ["v1", "packs"]) => {
-            if !limits.lock().unwrap().ok(&ip, "pack", 10) {
+            if !ok("pack", 10) {
                 return fail(r, 429, "too many packs, try in an hour");
             }
-            if *store.used.lock().unwrap() > DISK {
-                return fail(r, 507, "the server is full, new packs are off for now");
-            }
-            let v = match body(&mut r, MAX_BODY) {
-                Ok(v) => v,
-                Err(e) => return fail(r, 400, e),
+            let (v, pics) = match pictures(&mut r, store, &ip, 0) {
+                Ok(x) => x,
+                Err((code, why)) => return fail(r, code, &why),
             };
             let name: String = v["name"].as_str().unwrap_or("").chars().filter(|c| !c.is_control()).take(40).collect();
             let name = if name.trim().is_empty() { "stickers".to_string() } else { name.trim().to_string() };
-            let list = v["stickers"].as_array().cloned().unwrap_or_default();
-            if list.is_empty() || list.len() > MAX_STICKERS {
-                return fail(r, 400, "a pack holds 1 to 120 stickers");
-            }
-            let mut pics = Vec::with_capacity(list.len());
-            for s in &list {
-                let Some(b) = s.as_str().and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()) else {
-                    return fail(r, 400, "a sticker isn't base64");
-                };
-                match clean_picture(&b) {
-                    Ok(p) => pics.push(p),
-                    Err(e) => return fail(r, 400, &e),
-                }
-            }
             let id = random(10);
             let key = random(32);
             let dir = store.pack_dir(&id);
+            let meta = Meta { id: id.clone(), name: name.clone(), count: pics.len(), created: now(), key: hash(&key) };
             let saved = (|| -> std::io::Result<()> {
                 std::fs::create_dir_all(&dir)?;
                 for (n, p) in pics.iter().enumerate() {
                     Store::write(&dir.join(format!("{n}.webp")), p)?;
                 }
-                let meta = Meta { id: id.clone(), name: name.clone(), count: pics.len(), created: now(), key: hash(&key) };
                 Store::write(&dir.join("meta.json"), &serde_json::to_vec(&meta).unwrap())
             })();
             if saved.is_err() {
                 let _ = std::fs::remove_dir_all(&dir);
                 return fail(r, 500, "couldn't save the pack");
             }
-            *store.used.lock().unwrap() += pics.iter().map(|p| p.len() as u64).sum::<u64>();
+            {
+                let mut st = store.state();
+                st.used += pics.iter().map(|p| p.len() as u64).sum::<u64>();
+                st.packs.insert(id.clone(), meta);
+            }
             println!("pack {id} \"{name}\" {} stickers from {ip}", pics.len());
             reply(r, 200, json!({ "id": id, "key": key, "name": name, "count": pics.len() }))
         }
         // more stickers for a pack you made: X-Key header, {stickers: [base64...]}.
         // big packs go up in parts, the host in front cuts off anything past ~10 mb in one request
         (Method::Post, ["v1", "packs", id, "add"]) => {
-            if !limits.lock().unwrap().ok(&ip, "add", 200) {
+            if !ok("add", 200) {
                 return fail(r, 429, "slow down");
             }
-            let key = r.headers().iter().find(|h| h.field.equiv("X-Key")).map(|h| h.value.as_str().to_string()).unwrap_or_default();
-            let Some(mut m) = store.meta(id) else { return fail(r, 404, "no such pack") };
-            if key.is_empty() || hash(&key) != m.key {
+            let Some(m) = store.meta(id) else { return fail(r, 404, "no such pack") };
+            if hash(&header(&r, "X-Key").unwrap_or_default()) != m.key {
                 return fail(r, 403, "wrong key");
             }
-            if *store.used.lock().unwrap() > DISK {
-                return fail(r, 507, "the server is full, new packs are off for now");
-            }
-            let v = match body(&mut r, MAX_BODY) {
-                Ok(v) => v,
-                Err(e) => return fail(r, 400, e),
+            let (_, pics) = match pictures(&mut r, store, &ip, m.count) {
+                Ok(x) => x,
+                Err((code, why)) => return fail(r, code, &why),
             };
-            let list = v["stickers"].as_array().cloned().unwrap_or_default();
-            if list.is_empty() || m.count + list.len() > MAX_STICKERS {
+            // two parts of one pack landing at once would number their stickers the same, so this bit is one at a time
+            let mut st = store.state();
+            let Some(mut m) = st.packs.get(*id).cloned() else { return fail(r, 404, "no such pack") };
+            if m.count + pics.len() > MAX_STICKERS {
                 return fail(r, 400, "a pack holds 1 to 120 stickers");
             }
-            let mut pics = Vec::with_capacity(list.len());
-            for s in &list {
-                let Some(b) = s.as_str().and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()) else {
-                    return fail(r, 400, "a sticker isn't base64");
-                };
-                match clean_picture(&b) {
-                    Ok(p) => pics.push(p),
-                    Err(e) => return fail(r, 400, &e),
-                }
-            }
-            // two parts of one pack landing at once would number their stickers the same
-            let _g = store.groups.lock().unwrap();
-            let Some(fresh) = store.meta(id) else { return fail(r, 404, "no such pack") };
-            m.count = fresh.count;
             let dir = store.pack_dir(id);
             for (i, p) in pics.iter().enumerate() {
                 if Store::write(&dir.join(format!("{}.webp", m.count + i)), p).is_err() {
@@ -303,7 +421,9 @@ fn handle(mut r: Request, store: &Store, limits: &Mutex<Limits>) {
             if Store::write(&dir.join("meta.json"), &serde_json::to_vec(&m).unwrap()).is_err() {
                 return fail(r, 500, "couldn't save the pack");
             }
-            *store.used.lock().unwrap() += pics.iter().map(|p| p.len() as u64).sum::<u64>();
+            st.used += pics.iter().map(|p| p.len() as u64).sum::<u64>();
+            st.packs.insert(m.id.clone(), m.clone());
+            drop(st);
             reply(r, 200, json!({ "id": m.id, "count": m.count }))
         }
         // what's in a pack
@@ -330,15 +450,37 @@ fn handle(mut r: Request, store: &Store, limits: &Mutex<Limits>) {
                 _ => fail(r, 404, "no such sticker"),
             }
         }
-        // the uploader takes the pack down: X-Key header
+        // a whole pack in one go: for each sticker four bytes of length (little end first) and the webp itself.
+        // starts at ?from=n and stops when the piece is full, X-Count says how many stickers the pack has
+        (Method::Get, ["v2", "packs", id, "all"]) => {
+            if !ok("all", 600) {
+                return fail(r, 429, "slow down");
+            }
+            let Some(m) = store.meta(id) else { return fail(r, 404, "no such pack") };
+            let from = query.split('&').find_map(|p| p.strip_prefix("from=")).and_then(|n| n.parse::<usize>().ok()).unwrap_or(0);
+            let mut out = Vec::new();
+            for n in from..m.count {
+                let Ok(b) = std::fs::read(store.pack_dir(id).join(format!("{n}.webp"))) else { return fail(r, 404, "no such sticker") };
+                if !out.is_empty() && out.len() + b.len() > PIECE {
+                    break;
+                }
+                out.extend((b.len() as u32).to_le_bytes());
+                out.extend(b);
+            }
+            let h = |k: &str, v: &str| Header::from_bytes(k.as_bytes(), v.as_bytes()).unwrap();
+            let _ = r.respond(Response::from_data(out).with_header(h("Content-Type", "application/octet-stream")).with_header(h("X-Count", &m.count.to_string())));
+        }
+        // the uploader takes the pack down: X-Key header. the server's owner can too
         (Method::Delete, ["v1", "packs", id]) => {
-            let key = r.headers().iter().find(|h| h.field.equiv("X-Key")).map(|h| h.value.as_str().to_string()).unwrap_or_default();
+            let key = header(&r, "X-Key").unwrap_or_default();
             match store.meta(id) {
-                Some(m) if !key.is_empty() && hash(&key) == m.key => {
+                Some(m) if store.may(&m, &key) => {
                     let freed = size_of(&store.pack_dir(id));
+                    let mut st = store.state();
+                    st.packs.remove(*id);
+                    st.used = st.used.saturating_sub(freed);
+                    drop(st);
                     let _ = std::fs::remove_dir_all(store.pack_dir(id));
-                    let mut u = store.used.lock().unwrap();
-                    *u = u.saturating_sub(freed);
                     println!("pack {id} deleted");
                     reply(r, 200, json!({ "ok": true }))
                 }
@@ -346,46 +488,83 @@ fn handle(mut r: Request, store: &Store, limits: &Mutex<Limits>) {
                 None => fail(r, 404, "no such pack"),
             }
         }
-        // "this spaceten picture is sticker n of that pack". the first word on a picture stays
-        (Method::Post, ["v1", "media"]) => {
-            if !limits.lock().unwrap().ok(&ip, "media", 1200) {
+        // "the picture with this hash is sticker n of that pack". the first word on a picture stays.
+        // v1 sent the real id, v2 sends only the hash: {h, pack, n}
+        (Method::Post, [v @ ("v1" | "v2"), "media"]) => {
+            let v2 = *v == "v2";
+            if !ok("media", 1200) {
                 return fail(r, 429, "slow down");
             }
             let v = match body(&mut r, 4096) {
                 Ok(v) => v,
                 Err(e) => return fail(r, 400, e),
             };
-            let (media, pack, n) = (v["media"].as_str().unwrap_or(""), v["pack"].as_str().unwrap_or(""), v["n"].as_u64().unwrap_or(u64::MAX) as usize);
-            match store.meta(pack) {
-                Some(m) if is_media(media) && n < m.count => {
-                    // two writers on one group file would lose an entry, so they take turns
-                    let _g = store.groups.lock().unwrap();
-                    let _ = store.remember(media, Seen { pack: pack.into(), n });
+            let m = if v2 { v["h"].as_str().and_then(|h| hex(h, 32)) } else { v["media"].as_str().filter(|m| is_media(m)).map(mark) };
+            let (pack, n) = (v["pack"].as_str().unwrap_or(""), v["n"].as_u64().unwrap_or(u64::MAX) as usize);
+            let mut st = store.state();
+            match (m, st.packs.get(pack).map(|p| p.count)) {
+                (Some(m), Some(count)) if n < count => {
+                    st.remember(m, pack, n);
+                    drop(st);
                     reply(r, 200, json!({ "ok": true }))
                 }
-                _ => fail(r, 400, "unknown pack or sticker"),
+                _ => {
+                    drop(st);
+                    fail(r, 400, "unknown pack or sticker")
+                }
             }
         }
-        // which of these spaceten pictures are stickers: {ids: [...]} -> {id: {pack, n, name}}
+        // the old question, with real ids: {ids: [...]} -> {id: {pack, n, name}}. nothing about it is written down
         (Method::Post, ["v1", "lookup"]) => {
-            if !limits.lock().unwrap().ok(&ip, "lookup", 6000) {
+            if !ok("lookup", 6000) {
                 return fail(r, 429, "slow down");
             }
             let v = match body(&mut r, 64 * 1024) {
                 Ok(v) => v,
                 Err(e) => return fail(r, 400, e),
             };
+            let st = store.state();
+            let out: serde_json::Map<String, Value> = v["ids"].as_array().into_iter().flatten().take(MAX_LOOKUP)
+                .filter_map(|x| x.as_str().filter(|s| is_media(s)))
+                .filter_map(|id| Some((id.to_string(), st.sticker(*st.seen.get(&mark(id))?)?)))
+                .collect();
+            drop(st);
+            reply(r, 200, Value::Object(out))
+        }
+        // the new question: {p: ["a1b2", ...]}, first 4 letters of each hash -> every sticker that starts like that
+        (Method::Post, ["v2", "lookup"]) => {
+            if !ok("lookup", 6000) {
+                return fail(r, 429, "slow down");
+            }
+            let v = match body(&mut r, 64 * 1024) {
+                Ok(v) => v,
+                Err(e) => return fail(r, 400, e),
+            };
+            let st = store.state();
             let mut out = serde_json::Map::new();
-            let mut names: HashMap<String, Option<String>> = HashMap::new();
-            for id in v["ids"].as_array().into_iter().flatten().take(MAX_LOOKUP).filter_map(|x| x.as_str()) {
-                let Some(s) = store.seen(id) else { continue };
-                // a pack that was taken down doesn't count anymore
-                let name = names.entry(s.pack.clone()).or_insert_with(|| store.meta(&s.pack).map(|m| m.name)).clone();
-                if let Some(name) = name {
-                    out.insert(id.into(), json!({ "pack": s.pack, "n": s.n, "name": name }));
+            for p in v["p"].as_array().into_iter().flatten().take(MAX_LOOKUP).filter_map(|x| x.as_str().and_then(|p| hex(p, 4))) {
+                let low = p << 112;
+                for (m, at) in st.seen.range(low..=low | (u128::MAX >> 16)).take(500) {
+                    if let Some(s) = st.sticker(*at) {
+                        out.insert(format!("{m:032x}"), s);
+                    }
                 }
             }
+            drop(st);
             reply(r, 200, Value::Object(out))
+        }
+        // what's on the server, for its owner: X-Key is STICKERS_ADMIN
+        (Method::Get, ["v2", "admin", "packs"]) => {
+            let key = header(&r, "X-Key").unwrap_or_default();
+            if !ok("admin", 60) || !store.admin.as_ref().is_some_and(|a| hash(a) == hash(&key)) {
+                return fail(r, 403, "wrong key");
+            }
+            let st = store.state();
+            let mut list: Vec<&Meta> = st.packs.values().collect();
+            list.sort_by_key(|m| m.created);
+            let out = json!({ "used": st.used, "sent": st.seen.len(), "packs": list.iter().map(|m| json!({ "id": m.id, "name": m.name, "count": m.count, "created": m.created })).collect::<Vec<_>>() });
+            drop(st);
+            reply(r, 200, out)
         }
         // a link someone sent: a small page that says what this is
         (Method::Get, ["p", id]) => {
@@ -412,22 +591,23 @@ fn handle(mut r: Request, store: &Store, limits: &Mutex<Limits>) {
 fn main() {
     let addr = std::env::var("STICKERS_ADDR").unwrap_or_else(|_| "127.0.0.1:8880".into());
     let root = PathBuf::from(std::env::var("STICKERS_DATA").unwrap_or_else(|_| "data".into()));
-    std::fs::create_dir_all(root.join("packs")).expect("can't make the data folder");
-    std::fs::create_dir_all(root.join("media")).expect("can't make the data folder");
+    // short keys are guessable, and this one can delete everything
+    let admin = std::env::var("STICKERS_ADMIN").ok().filter(|k| k.len() >= 16);
+    let store = Arc::new(Store::open(root, admin).expect("can't open the data folder"));
     let server = Arc::new(Server::http(&addr).expect("can't listen"));
-    let used = size_of(&root);
-    println!("data takes {} mb", used >> 20);
-    let store = Arc::new(Store { root, groups: Mutex::new(()), used: Mutex::new(used) });
-    let limits = Arc::new(Mutex::new(Limits { hits: HashMap::new() }));
+    {
+        let st = store.state();
+        println!("{} packs, {} sent stickers, {} mb", st.packs.len(), st.seen.len(), st.used >> 20);
+    }
     println!("stickers on http://{addr}");
     // a few workers, uploads take a moment to redraw
     let workers: Vec<_> = (0..4)
         .map(|_| {
-            let (server, store, limits) = (server.clone(), store.clone(), limits.clone());
+            let (server, store) = (server.clone(), store.clone());
             std::thread::spawn(move || {
                 for r in server.incoming_requests() {
                     // one bad request must not take the worker down with it
-                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(r, &store, &limits)));
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(r, &store)));
                 }
             })
         })
@@ -457,5 +637,46 @@ mod tests {
         let img = image::load_from_memory(&out).unwrap();
         assert_eq!((img.width(), img.height()), (256, 128));
         assert!(clean_picture(b"nope").is_err());
+        // what's clean already stays byte for byte, anything extra gets it redrawn
+        assert_eq!(clean_picture(&out).unwrap(), out);
+        let mut tail = out.clone();
+        tail.extend(b"hidden");
+        assert!(!bare_webp(&tail) && clean_picture(&tail).map_or(true, |c| !c.ends_with(b"hidden")));
+    }
+
+    #[test]
+    fn remembers() {
+        let dir = std::env::temp_dir().join(format!("stickers-test-{}", random(8)));
+        let pack = |id: &str| {
+            std::fs::create_dir_all(dir.join("packs").join(id)).unwrap();
+            let m = Meta { id: id.into(), name: "cats".into(), count: 3, created: 1, key: hash("k") };
+            std::fs::write(dir.join("packs").join(id).join("meta.json"), serde_json::to_vec(&m).unwrap()).unwrap();
+        };
+        pack("abcdefgh");
+        pack("gonegone");
+        let (a, b) = ("9358a089-684b-4bfe-89c8-afbf6b918be1", "de3fca7d-c521-4ae2-a490-5f457018c621");
+        // the old files with real ids move over and disappear
+        std::fs::create_dir_all(dir.join("media")).unwrap();
+        std::fs::write(dir.join("media/93.json"), format!("{{\"{a}\":{{\"pack\":\"abcdefgh\",\"n\":2}}}}")).unwrap();
+        let s = Store::open(dir.clone(), Some("0123456789abcdef".into())).unwrap();
+        assert!(!dir.join("media").exists() && !std::fs::read_to_string(dir.join("seen.log")).unwrap().contains(a));
+        {
+            let mut st = s.state();
+            st.remember(mark(b), "gonegone", 0);
+            // a second word on the same picture doesn't count
+            st.remember(mark(a), "gonegone", 1);
+            assert_eq!(st.sticker(st.seen[&mark(a)]).unwrap()["n"], 2);
+            st.packs.remove("gonegone");
+            assert!(st.sticker(st.seen[&mark(b)]).is_none());
+        }
+        let m = s.meta("abcdefgh").unwrap();
+        assert!(s.may(&m, "k") && s.may(&m, "0123456789abcdef") && !s.may(&m, "") && !s.may(&m, "x"));
+        drop(s);
+        // and it's all there after a restart
+        std::fs::remove_dir_all(dir.join("packs/gonegone")).unwrap();
+        let s = Store::open(dir.clone(), None).unwrap();
+        assert_eq!(s.state().seen.len(), 1);
+        drop(s);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
