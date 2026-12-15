@@ -20,10 +20,10 @@ const SEL = [
 const NOT = ":not(.icon, .icon-small, .st-avatar, .pfp-fallback, .reaction-avatar img, .msg-box.self img, .st-sticker img)";
 const PAGE = `:is(${SEL})${NOT}`, INNER = `.st-body img${NOT}`;
 // the clip keeps the blur from spilling over the text around.
-// the "no motion" plugin lays a still frame over gifs, that one would show everything
+// the "no motion" plugin lays a still frame over gifs, that one would show everything, and the picture under it is see-through
 const look = s => `
-${s}:not(.stp-seen) { filter: blur(22px) saturate(.6) !important; clip-path: inset(0 round 12px); cursor: pointer; }
-${s}:not(.stp-seen) + .stp-still { visibility: hidden; }
+${s}:not(.stp-seen) { filter: blur(22px) saturate(.6) !important; opacity: 1 !important; clip-path: inset(0 round 12px); cursor: pointer; }
+${s}:not(.stp-seen) + .stp-still { visibility: hidden !important; }
 @media (prefers-reduced-motion: no-preference) { ${s} { transition: filter .3s ease-out; } }`;
 spaceten.css(look(PAGE));
 

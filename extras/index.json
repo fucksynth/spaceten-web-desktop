@@ -1,5 +1,5 @@
 {
- "rev": 1797353634,
+ "rev": 1797355878,
  "format": 1,
  "themes": [
   {
@@ -399,8 +399,8 @@
    },
    "author": "fucksynth",
    "version": "1.2",
-   "size": 3894,
-   "sha256": "057e0512e8c197d5b4d0ef53b1b9cddc1648541e9af57329d36943869608e34f"
+   "size": 3969,
+   "sha256": "0f21fe66f3e603883fee8489a1f10f7ebc20c7fa061d3540b7c2f663f7560551"
   },
   {
    "id": "bookmarks",
@@ -629,8 +629,8 @@
    },
    "author": "fucksynth",
    "version": "1.2",
-   "size": 9468,
-   "sha256": "2f24a720ce24cb8772069bae19614f5b83d9275ede5879c0fce74e67d1015548"
+   "size": 9493,
+   "sha256": "7845ac0a37269919d44a45eb731103a98e7276abd8222b85c9822b429d3e39bd"
   },
   {
    "id": "handle",
@@ -828,8 +828,8 @@
    },
    "author": "fucksynth",
    "version": "1.5",
-   "size": 10267,
-   "sha256": "59e0ed6d3091e7edc7fd0d2cf77ffc262f55851482decc160119136d4aff0155"
+   "size": 10294,
+   "sha256": "28aec4728677dae969bdc2064d0d73c7bafc6a80f12bd0641cc3aaafbedb13bb"
   },
   {
    "id": "phrases",

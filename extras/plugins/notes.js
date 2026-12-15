@@ -22,9 +22,9 @@ box.append(bar, inner);
 // the phone's own screen has no boxes to look like, so there it gets its own clothes.
 // nothing can be selected on that screen, and ios won't let you type into a thing like that
 spaceten.css(`
-.stp-notes-stm { margin: 12px 16px 0; padding: 11px 14px 12px; border-radius: 14px; background: var(--stm-card); color: var(--stm-text); font-size: 16px; -webkit-user-select: text; user-select: text; }
-.stp-notes-stm h4 { margin: 0 0 6px; padding: 0; color: var(--stm-muted); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
-.stp-notes-stm textarea { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; color: inherit; }`);
+#stm-scr .stp-notes-stm { margin: 12px 16px 0; padding: 11px 14px 12px; border-radius: 14px; background: var(--stm-card); color: var(--stm-text); font-size: 16px; -webkit-user-select: text; user-select: text; }
+#stm-scr .stp-notes-stm h4 { margin: 0 0 6px; padding: 0; color: var(--stm-muted); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+#stm-scr .stp-notes-stm textarea { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; color: inherit; }`);
 let worn = null;
 const dress = kind => {
   if (worn === kind) return;

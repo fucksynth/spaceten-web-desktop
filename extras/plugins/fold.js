@@ -14,7 +14,7 @@ let live = true;
 const SEL = [
   ".st-comment-main .st-body", ".msg-box .bubble-text",
   ".rf-comments .rf-ctext", "#stx .stx-t",
-  "#stm-chat .m .b>span", "#stm-scr .wc .s>div",
+  "#stm-chat .m .b>span", "#stm-scr .wc .s>div", "#stm-comments .c .txt",
 ].join(",");
 const TALL = 420, SHORT = 280;
 const PROPS = ["max-height", "overflow", "mask-image", "-webkit-mask-image"];
