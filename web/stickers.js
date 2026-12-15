@@ -17,10 +17,10 @@
       const w = waiting.get(k);
       waiting.delete(k);
       // the list comes back bare, or with an import inside; lookups and views carry something else
-      if (ok && Array.isArray(data)) packs = data;
-      else if (ok && Array.isArray(data?.list)) packs = data.list;
+      const list = ok && (Array.isArray(data) ? data : Array.isArray(data?.list) ? data.list : null);
+      if (list) { packs = list; rev++; }
       w?.[ok ? 0 : 1](ok ? data : Error(String(data)));
-      draw();
+      if (list) draw();
     },
   };
   const ask = (what, more = {}) => new Promise((yes, no) => {
@@ -38,22 +38,37 @@
     if (r?.pack) { tab = r.pack; localStorage.setItem("spaceten-sticker-tab", JSON.stringify(tab)); draw(); }
     return r;
   };
-  let packs = null;
+  // rev goes up with every new list, so the panel knows whether it has to change anything
+  let packs = null, rev = 0;
 
   // ---- pictures
-  // any picture, made into a png no bigger than SIDE, keeping the transparent parts
-  async function shrink(blob) {
-    const img = await createImageBitmap(blob);
-    const k = Math.min(1, SIDE / Math.max(img.width, img.height));
-    const c = document.createElement("canvas");
-    [c.width, c.height] = [Math.max(1, Math.round(img.width * k)), Math.max(1, Math.round(img.height * k))];
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    img.close?.();
-    const png = await new Promise(r => c.toBlob(r, "image/png"));
-    const b = new Uint8Array(await png.arrayBuffer());
+  // a webp this good looks the same at this size and is several times smaller than a png. that's less to keep, send and load
+  const GOOD = 0.92;
+  const b64 = async blob => {
+    const b = new Uint8Array(await blob.arrayBuffer());
     let s = "";
     for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
     return btoa(s);
+  };
+  const paint = (img, w, h) => {
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [w, h];
+    const x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.drawImage(img, 0, 0, w, h);
+    return new Promise((yes, no) => c.toBlob(b => b ? yes(b) : no(Error("canvas")), "image/webp", GOOD));
+  };
+  // any picture, no bigger than SIDE, keeping the see-through parts. a still webp that's small already stays as it is
+  async function shrink(blob) {
+    const img = await createImageBitmap(blob);
+    const k = Math.min(1, SIDE / Math.max(img.width, img.height));
+    const out = await paint(img, Math.max(1, Math.round(img.width * k)), Math.max(1, Math.round(img.height * k)));
+    img.close?.();
+    if (k === 1 && blob.type === "image/webp" && blob.size <= out.size) {
+      const t = new TextDecoder("latin1").decode(await blob.slice(0, 64).arrayBuffer());
+      if (!/ANIM|EXIF|XMP |ICCP/.test(t)) return b64(blob);
+    }
+    return b64(out);
   }
   // one picture into the pack you looked at last, or the first one. a fresh "my stickers" only when there are none yet
   async function save(blob) {
@@ -78,19 +93,52 @@
 
   // ---- sending
   // the site lets a page show pictures from anywhere but fetch only from itself, so the file comes through a picture and a canvas.
-  // our address allows the site to read it back, and the png goes through without a change
+  // our address allows the site to read it back
   const blobOf = url => new Promise((yes, no) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      [c.width, c.height] = [img.naturalWidth, img.naturalHeight];
-      c.getContext("2d").drawImage(img, 0, 0);
-      c.toBlob(b => b ? yes(b) : no(Error("canvas")), "image/png");
-    };
+    img.onload = () => paint(img, img.naturalWidth, img.naturalHeight).then(yes, no);
     img.onerror = () => no(Error(T("картинка стикера пропала", "the sticker picture is gone")));
     img.src = url;
   });
+
+  // packs made before 1.0.7 are full of heavy pngs. the first time you open one, it gets lighter by itself
+  const light = new Set();
+  let tidying = null;
+  function tidy(id) {
+    return tidying ??= (async () => {
+      const pack = (packs || []).find(p => p.id === id);
+      const old = (pack?.items || []).filter(i => !/\.webp$/.test(i.file) && !light.has(i.url));
+      for (let i = 0; i < old.length; i += 8) {
+        const swap = [], moved = [];
+        for (const it of old.slice(i, i + 8)) {
+          light.add(it.url);
+          try {
+            swap.push([it.file, await b64(await blobOf(it.url))]);
+            moved.push([it.url, it.url.replace(/\.\w+$/, ".webp")]);
+          } catch {}
+        }
+        if (!swap.length) continue;
+        await ask("swap", { pack: id, swap });
+        // what we remember about a sticker goes by its address
+        const to = new Map(moved);
+        for (const k of Object.keys(localStorage)) {
+          if (!k.startsWith("spaceten-sticker:")) continue;
+          const url = k.slice(k.indexOf(":", 17) + 1), now = to.get(url);
+          if (now) { localStorage.setItem(k.replace(url, now), localStorage.getItem(k)); localStorage.removeItem(k); }
+        }
+        const recent = read("spaceten-sticker-recent");
+        if (recent) localStorage.setItem("spaceten-sticker-recent", JSON.stringify(recent.map(u => to.get(u) ?? u)));
+        rev++;
+        draw();
+      }
+    })().catch(() => {}).finally(() => { tidying = null; });
+  }
+  const told = new Set();
+  // pictures that are our own sent stickers. the chat asks about every picture, so the answer is kept
+  let mine = null;
+  const sent = () => mine ??= new Set(Object.keys(localStorage).filter(k => k.startsWith("spaceten-sticker:")).map(k => read(k)).filter(v => typeof v === "string"));
+  st.stickers.sent = sent;
   const chat = () => location.pathname.match(/^\/messenger\/([\w-]{8,64})/)?.[1];
   async function send(item) {
     const id = chat(), me = await st.account?.();
@@ -100,8 +148,9 @@
     let media = read(key), fresh = false;
     if (!media) {
       const blob = await blobOf(item.url);
-      media = await st.upload(new File([blob], item.file.replace(/\.\w+$/, ".png"), { type: "image/png" }));
+      media = await st.upload(new File([blob], item.file.replace(/\.\w+$/, ".webp"), { type: "image/webp" }));
       localStorage.setItem(key, JSON.stringify(media));
+      mine = null;
       fresh = true;
     }
     const post = m => fetch("/api/v1/chat/conversations/" + id + "/messages", {
@@ -114,14 +163,19 @@
     if (!r.ok && !fresh && r.status >= 400 && r.status < 500 && r.status !== 429) {
       localStorage.removeItem(key);
       const blob = await blobOf(item.url);
-      media = await st.upload(new File([blob], item.file.replace(/\.\w+$/, ".png"), { type: "image/png" }));
+      media = await st.upload(new File([blob], item.file.replace(/\.\w+$/, ".webp"), { type: "image/webp" }));
       localStorage.setItem(key, JSON.stringify(media));
+      mine = null;
       r = await post(media);
     }
     if (!r.ok) throw Error(r.status === 429 ? T("слишком часто, подожди немного", "too fast, wait a bit") : String(r.status));
     // a shared pack: tell the server which picture this sticker became, so the other side can tell what it is
     const from = (packs || []).find(p => p.shared && p.items.some(i => i.url === item.url));
-    if (from) st.say({ t: "stickers", do: "sent", pack: from.id, file: item.file, media });
+    // once is enough: the same sticker is the same picture every time you send it
+    if (from && !told.has(from.shared + media)) {
+      told.add(from.shared + media);
+      st.say({ t: "stickers", do: "sent", pack: from.id, file: item.file, media });
+    }
     const recent = (read("spaceten-sticker-recent") || []).filter(u => u !== item.url);
     recent.unshift(item.url);
     localStorage.setItem("spaceten-sticker-recent", JSON.stringify(recent.slice(0, 24)));
@@ -181,7 +235,7 @@
   };
   const all = () => (packs || []).flatMap(p => p.items);
 
-  function grid(box) {
+  function grid() {
     const g = el("div", { className: "stk-grid" });
     let items;
     if (tab === "recent") {
@@ -189,7 +243,7 @@
       items = (read("spaceten-sticker-recent") || []).map(u => have.get(u)).filter(Boolean);
     } else items = (packs || []).find(p => p.id === tab)?.items || [];
     for (const it of items) {
-      const b = el("button", { type: "button", title: edit ? T("убрать из пака", "remove from the pack") : T("отправить", "send") }, el("img", { src: it.url, alt: "", loading: "lazy" }), edit && tab !== "recent" ? el("i", { textContent: "×" }) : null);
+      const b = el("button", { type: "button", title: edit ? T("убрать из пака", "remove from the pack") : T("отправить", "send") }, el("img", { src: it.url, alt: "", loading: "lazy", decoding: "async" }), edit && tab !== "recent" ? el("i", { textContent: "×" }) : null);
       b.onclick = async () => {
         if (edit && tab !== "recent") {
           await ask("remove", { pack: tab, file: it.file }).catch(e => say(e.message, true));
@@ -200,7 +254,7 @@
         try {
           await send(it);
           say("");
-          box.closest("form")?.parentElement?.querySelector("textarea")?.focus();
+          compose()?.querySelector("textarea")?.focus();
         } catch (e) { say(T("не отправилось: ", "didn't send: ") + e.message, true); }
         b.disabled = false;
       };
@@ -215,7 +269,8 @@
   function bar() {
     const b = el("div", { className: "stk-bar" });
     const pack = (packs || []).find(p => p.id === tab);
-    const busy = async (f) => { try { await f(); say(""); } catch (e) { say(e.message, true); } };
+    // whatever f said last stays, like "link copied"
+    const busy = async (f) => { const was = note; try { await f(); if (note === was || note[0]?.endsWith("…")) say(""); } catch (e) { say(e.message, true); } };
     if (pack) {
       const btn = (t, f) => { const x = el("button", { type: "button", textContent: t }); x.onclick = f; return x; };
       b.append(
@@ -225,8 +280,17 @@
       );
       // sharing: one button puts the pack up and copies the link, after that it just copies it
       const copy = link => { navigator.clipboard?.writeText(link).catch(() => {}); say(T("ссылка на набор скопирована — кидай в чат", "pack link copied, drop it in a chat")); };
+      const share = () => busy(async () => {
+        say(T("выгружаю набор…", "uploading the pack…"));
+        await tidying;
+        await tidy(pack.id);
+        const p = (await ask("share", { pack: pack.id })).find(x => x.id === pack.id);
+        if (p?.link) copy(p.link);
+      });
       if (pack.shared) b.append(btn(T("🔗 ссылка", "🔗 link"), () => copy(pack.link)));
-      else b.append(btn(T("поделиться", "share"), () => { say(T("выгружаю набор…", "uploading the pack…")); busy(async () => { const l = await ask("share", { pack: pack.id }); const p = l.find(x => x.id === pack.id); if (p?.link) copy(p.link); }); }));
+      else b.append(btn(T("поделиться", "share"), share));
+      // you added stickers after sharing: the same link gets them too
+      if (pack.fresh) b.append(btn(T("выгрузить новые: ", "upload new: ") + pack.fresh, share));
       if (edit) {
         const name = el("input", { type: "text", value: pack.name, maxLength: 40, ariaLabel: T("название пака", "pack name") });
         name.onchange = () => busy(() => ask("rename", { pack: pack.id, name: name.value }));
@@ -274,8 +338,7 @@
     } catch (e) { say(e.message, true); }
   });
 
-  function panel(form) {
-    const box = el("div", { className: "stk" });
+  function row() {
     const tabs = el("div", { className: "stk-tabs" });
     const t = (id, name) => {
       const b = el("button", { type: "button", className: tab === id ? "on" : "", textContent: name });
@@ -286,23 +349,39 @@
     const plus = el("button", { type: "button", textContent: T("+ пак", "+ pack"), title: T("новый пак: по ссылке или из картинок", "a new pack: from a link or from pictures") });
     plus.onclick = () => { adding = !adding; draw(); };
     tabs.append(plus);
-    box.append(tabs, grid(box), bar());
-    return box;
+    return tabs;
   }
 
+  // the panel is three rows, and only a row that has something new is made again.
+  // so "sending…" doesn't reload a hundred pictures or throw you back to the top
+  let box = null, was = [];
   function draw() {
     const form = compose();
     if (!form) return;
-    form.parentElement.querySelector(":scope > .stk")?.remove();
-    if (!open) return;
+    for (const old of form.parentElement.querySelectorAll(":scope > .stk")) if (old !== box || !open) old.remove();
+    if (!open) { box = null; return; }
     if (packs === null) { ask("list").catch(() => {}); return; }
     if (tab !== "recent" && !packs.some(p => p.id === tab)) tab = "recent";
-    form.before(panel(form));
+    if (!box) { box = el("div", { className: "stk" }, el("i"), el("i"), el("i")); was = []; }
+    const now = [
+      [rev, tab],
+      [rev, tab, edit, tab === "recent" && localStorage.getItem("spaceten-sticker-recent")],
+      [rev, tab, edit, note, adding],
+    ].map(x => JSON.stringify(x));
+    [row, grid, bar].forEach((make, i) => {
+      if (now[i] === was[i]) return;
+      const old = box.children[i], top = old.scrollTop, left = old.scrollLeft, same = was[i] && JSON.parse(was[i])[1] === tab;
+      const fresh = make();
+      old.replaceWith(fresh);
+      if (i === 0 || same) { fresh.scrollTop = top; fresh.scrollLeft = left; }
+    });
+    was = now;
+    if (box.nextSibling !== form || !box.isConnected) form.before(box);
+    if (tab !== "recent") tidy(tab);
   }
 
   // ---- the button, and stickers in the chat
   // a photo is a photo, even a small one. a sticker has see-through parts, or it's one we sent from a pack
-  const sent = () => new Set(Object.keys(localStorage).filter(k => k.startsWith("spaceten-sticker:")).map(k => read(k)).filter(v => typeof v === "string"));
   function clear(img) {
     try {
       const c = document.createElement("canvas");

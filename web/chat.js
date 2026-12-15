@@ -596,7 +596,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     return n;
   }
   // a small lone picture with see-through parts is a sticker: no bubble
-  const sentStickers = () => new Set(Object.keys(localStorage).filter(k => k.startsWith("spaceten-sticker:")).map(k => read(k)).filter(v => typeof v === "string"));
+  const sentStickers = () => st.stickers?.sent?.() ?? new Set();
   const known = new Map(), asking = new Set();
   let lookupSoon = 0;
   // ask the sticker server about lone pictures we haven't asked about, a batch at a time
