@@ -1126,7 +1126,8 @@
     // post titles and layout tags (a topic called "Music" must stay "Music")
     ".blog-entry-title", ".blog-title", ".topic-title", ".bulletin-subject", ".layout-card h3",
     ".layout-tag", ".favorite-layout-info b", ".st-layout-import b", "code", "pre", "script", "style", "noscript",
-    "[translate=\"no\"]"
+    // our own pages speak your language already
+    "#rf", ".rf-line-back", "[translate=\"no\"]"
   ];
   const SKIP = SKIP_LIST.join(",");
   // zones with nothing to do inside (inputs need attrs, blog text has "continue reading" links)

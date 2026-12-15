@@ -233,6 +233,15 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         .with_initialization_script_for_main_only(include_str!("../web/chat.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/theme.js"), false)
         .with_initialization_script_for_main_only(include_str!("../web/panel.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/base.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/clean.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/style.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/posts.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/post.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/people.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/profile.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/account.js"), false)
+        .with_initialization_script_for_main_only(include_str!("../web/rf/start.js"), false)
         .with_background_color(bg)
         .with_hotkeys_zoom(true)
         .with_clipboard(true)
@@ -776,7 +785,7 @@ impl App {
         let until = (clock as u64 * 60 + s.until.saturating_sub(now)) / 60 % 1440;
         let song = self.track.as_ref();
         json!({
-            "slim": s.slim, "news": s.news, "speak": s.lang, "player": s.player, "tint": s.tint, "mood": s.mood, "template": self.template(), "sources": s.sources,
+            "slim": s.slim, "pages": s.pages, "news": s.news, "speak": s.lang, "player": s.player, "tint": s.tint, "mood": s.mood, "template": self.template(), "sources": s.sources,
             "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist, self.room())})),
             "field": s.field, "games": s.games, "own_games": s.own_games, "game": self.game,
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
@@ -788,8 +797,14 @@ impl App {
         })
     }
 
+    /// whose pages to show, see web/rf/base.js
+    fn pages(&self) -> String {
+        let p = &self.set.pages;
+        format!("window.__stpages_set?__stpages_set({p:?}):(window.__stpages={p:?})")
+    }
+
     fn boot(&self) -> String {
-        format!("{};window.__stv&&__stv({},{});window.__st&&(__st.keepup={},__st.friends={},__st.theme({}),__st.state({}))", speak(), self.set.volume, self.set.sounds, self.set.fresh, self.set.friends, self.theme().unwrap_or(&Value::Null), self.state())
+        format!("{};{};window.__stv&&__stv({},{});window.__st&&(__st.keepup={},__st.friends={},__st.theme({}),__st.state({}))", speak(), self.pages(), self.set.volume, self.set.sounds, self.set.fresh, self.set.friends, self.theme().unwrap_or(&Value::Null), self.state())
     }
 
     fn plugin(&self, id: &str, sha: &str) -> Option<String> {
@@ -991,6 +1006,7 @@ impl App {
             ("field", ..) => s.field = v.as_str().filter(|f| ["status", "mood"].contains(f)).unwrap_or("status").into(),
             ("own_games", ..) => s.own_games = v.as_str().unwrap_or("").chars().take(4000).collect(),
             ("slim", Some(on), _) => s.slim = on,
+            ("pages", ..) => s.pages = if v.as_str() == Some("original") { "original" } else { "reforged" }.into(),
             ("friends", Some(on), _) => s.friends = on,
             ("keys", ..) => match (v["id"].as_str(), v["key"].as_str()) {
                 (Some(id), Some(k)) if id.len() <= 24 && k.len() <= 40 && id.chars().chain(k.chars()).all(|c| c.is_ascii_alphanumeric() || c == '+') && !id.is_empty() => {
@@ -1052,6 +1068,9 @@ impl App {
         }
         if key == "lang" {
             self.all(&speak());
+        }
+        if key == "pages" {
+            self.all(&self.pages());
         }
         if key == "friends" {
             self.all(&format!("window.__st&&(__st.friends={});window.__st?.friendsNow?.()", self.set.friends));

@@ -24,6 +24,24 @@ don't, the app tells you where to get it.
 sign in once, same as on the site, and it remembers you. on the first start a small window says hi
 and lets you pick the language.
 
+## reforged ui
+
+this is the `reforged` branch. only the api is left from spaceten here, the pages are ours: home,
+blogs, bulletins, the forum, layouts, posts with comments, people, friends and requests, activity,
+profiles, editors, the account and reports.
+
+- **the switch**: settings → general → "pages". `reforged` is ours, `original` is the way the site
+  makes them. it changes right away, no restart
+- **profiles get old themes**: same code, same classes and tags, nothing to rewrite. every profile
+  has `reforged` / `original` on top, so you can see how the site itself shows it
+- **a theme stays in its profile**: it repaints everything inside and nothing outside. people's code
+  is taken apart and put together again from a short list of safe things, scripts never get in
+- **colors come from your app theme**, nothing extra to set up
+- login, signup, two-factor, help and the moderators' pages still open the site's own
+
+how it's built: `web/rf/`. `base.js` is addresses, requests and the small parts, `clean.js` cleans
+people's html and css, the other files are the pages.
+
 ## what it does
 
 ### notifications

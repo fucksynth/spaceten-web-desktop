@@ -29,6 +29,8 @@ pub struct Settings {
     pub lang: String,
     /// the panel: icons only, all sections open, the "who wrote" row
     pub slim: bool,
+    /// whose pages you see: "reforged" is ours, "original" is the site's
+    pub pages: String,
     pub more: bool,
     pub news: bool,
     /// new posts and comments show up on the page by themselves
@@ -97,6 +99,7 @@ impl Default for Settings {
             zoom: 1.0,
             lang: String::new(),
             slim: false,
+            pages: "reforged".into(),
             more: false,
             news: true,
             fresh: true,
@@ -217,6 +220,9 @@ impl Settings {
         }
         if self.template.chars().count() > 60 || self.template.chars().any(char::is_control) {
             self.template = self.template.chars().filter(|c| !c.is_control()).take(60).collect();
+        }
+        if !["reforged", "original"].contains(&self.pages.as_str()) {
+            self.pages = d.pages.clone();
         }
         if !["status", "mood"].contains(&self.field.as_str()) {
             self.field = d.field.clone();

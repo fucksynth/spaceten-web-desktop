@@ -287,7 +287,12 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     ui.pinBtn = icon("pin", T("закреплённые", "pinned"));
     ui.pinBtn.onclick = () => ui.pins.classList.toggle("open");
     const old = icon("site", T("чат сайта", "the site's chat"));
-    old.onclick = () => { localStorage.setItem(SITE, "1"); sync(); };
+    old.onclick = () => {
+      localStorage.setItem(SITE, "1");
+      sync();
+      // the site slept under our pages, it has to look at the address first
+      if (st.rf?.on()) { st.rf.sync(); st.rf.wake(); }
+    };
     ui.head = el("header", { className: "stx-head" }, ui.face, el("div", {}, ui.name, ui.status), ui.pinBtn, old);
     ui.pins = el("div", { className: "stx-pins" });
     ui.top = el("div", { className: "stx-top" });
@@ -348,6 +353,11 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   }
 
   function paint() {
+    // our pages are around: the same colors they have
+    if (st.rf?.on()) {
+      const p = st.rf.palette();
+      return [["--b", p.bg], ["--t", p.text], ["--a", p.accent]].forEach(x => root.style.setProperty(...x));
+    }
     const site = document.querySelector("main.legacy-messenger");
     const rgb = c => /^rgba?\(/.test(c || "") && !/,\s*0\)$/.test(c) ? c : null;
     let bg = null;
@@ -1079,7 +1089,8 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     else if (e.key === "Escape" && ui.sheet) closeSheet();
   });
   // back to ours from the site's chat
-  st.chatBack = () => { localStorage.removeItem(SITE); sync(); };
+  st.chatBack = () => { localStorage.removeItem(SITE); sync(); st.rf?.sync(); };
+  st.chatSync = sync;
   const start = () => { sync(); setInterval(() => { if (root?.isConnected) { loadList(); } }, 45000); };
   if (document.body) start(); else addEventListener("DOMContentLoaded", start, { once: true });
 })();

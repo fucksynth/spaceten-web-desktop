@@ -8,7 +8,7 @@
     ru: {
       title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "кнопка «следить за записями» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль и нажми кнопку справа сверху", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
-      speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
+      pages: "вид страниц", pages2: "reforged — наши страницы, original — как их делает сайт. у чата свой переключатель, в его шапке", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
       player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в профиль", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний текст", field: "куда писать", field2: "статус видно под ником в чатах и у аватарки в профиле", fstatus: "статус", fmood: "настроение (mood)", games: "игра в профиль", games2: "запущена игра из списка — пишет «🎮 играет в …». важнее трека", own: "свои игры", own2: "по одной в строке: файл.exe = название", game: "сейчас запущена", nogame: "игр не видно",
       how: "как писать", tint: "плеер в цвет обложки", from: "откуда брать", spotify: "spotify", yandex: "яндекс музыка", apple: "apple music и itunes", players: "другие плееры", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer и похожие",
@@ -35,7 +35,7 @@
     en: {
       title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "the \"follow posts\" button on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and hit the button in the top right", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
-      speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
+      pages: "pages", pages2: "reforged is ours, original is the way the site makes them. the chat has its own switch, in its header", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
       player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your profile", mood2: "changes with the song. when you pause or quit, your old text comes back", field: "where to put it", field2: "the status shows under your name in chats and next to your avatar on the profile", fstatus: "status", fmood: "mood", games: "game in your profile", games2: "a game from the list is running — writes \"🎮 playing …\". wins over the song", own: "your own games", own2: "one per line: file.exe = name", game: "running now", nogame: "no games seen",
       how: "how to write it", tint: "player takes the cover's color", from: "where to look", spotify: "spotify", yandex: "yandex music", apple: "apple music and itunes", players: "other players", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer and the like",
@@ -292,6 +292,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       return [head(w.general),
         lang(w.speak, w.speak2),
         pick(w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
+        st.site && pick(w.pages, w.pages2, state.pages, [["reforged", "reforged"], ["original", "original"]], v => send("pages", v)),
         check("news", w.news, w.news2),
         check("friends", w.friends, w.friends2),
         check("fresh", w.live, w.live2),
@@ -482,7 +483,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   // ---- everything in one file: save it here, load it on another computer.
   // loading goes through the very same switches you click in settings, so the app checks every value as usual
-  const PLAIN = ["notify", "text", "sound", "tray", "news", "fresh", "player", "tint", "mood", "slim", "friends", "volume", "sounds", "zoom", "field", "games", "own_games", "template", "from", "to"];
+  const PLAIN = ["notify", "text", "sound", "tray", "news", "fresh", "player", "tint", "mood", "slim", "friends", "volume", "sounds", "zoom", "pages", "field", "games", "own_games", "template", "from", "to"];
   const PLUG = "spaceten-plugin:", KIND = "spaceten web desktop";
   let cargo = null, cnote = "";
   const followed = async () => "spaceten-desktop:follow:" + await st.account?.();
@@ -680,12 +681,19 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     request = Object.values(m).find(f => typeof f === "function" && String(f).includes("X-SpaceTen-Request")) ?? null;
     return request;
   }
+  // our own profile page asks for the draft here, see R.get in rf/base.js
+  st.draft = () => pd && { ...pd.me, now: shown() };
   let soon = 0;
   function redraw() {
     clearTimeout(soon);
     soon = setTimeout(async () => {
       // without a draft the fetch hook lets this through, and the server would get a junk save
       if (!pd || pd.closing) return;
+      if (st.rf?.takes(location.pathname)) {
+        st.rf.again();
+        if (ined && !ined.hidden) setTimeout(stick, 60);
+        return;
+      }
       const rq = await helper().catch(() => null);
       if (!pd || pd.closing) return;
       if (!rq) return say(words().pbroke);
@@ -717,6 +725,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     document.documentElement.toggleAttribute("data-spaceten-canvas", true);
     // labels get edited right on the page, so they have to be the real ones, not our translation
     window.__sttr_set?.("en");
+    if (st.rf?.takes(location.pathname)) st.rf.again();
     st.say({ t: "design-open", id, nick: p.username, now: only(saved, FIELDS) });
     say(words().phello, [], 7000);
   }
@@ -735,7 +744,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     document.documentElement.removeAttribute("data-spaceten-canvas");
     window.__sttr_set?.(state?.lang ?? "en");
     st.say({ t: "design-close" });
-    helper().then(rq => rq?.("/me/profile", "PATCH", { __spaceten_preview: 1 })).catch(() => {}).finally(() => pd === last && (pd = null));
+    helper().then(rq => rq?.("/me/profile", "PATCH", { __spaceten_preview: 1 })).catch(() => {}).finally(() => {
+      if (pd === last) pd = null;
+      if (st.rf?.takes(location.pathname)) st.rf.forget(), st.rf.again();
+    });
   }
   // both hold on to their own pd: the editor can get closed while the site is still answering
   async function keep(f) {

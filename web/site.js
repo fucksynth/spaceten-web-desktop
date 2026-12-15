@@ -137,7 +137,14 @@
     if (moving) return;
     // a reply link opens its little box right here (see below), no page to move to
     if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download") || replyOf(a)) return;
-    const u = new URL(a.href, location.href);
+    const u = new URL(a.href, location.href), rf = window.__st?.rf;
+    // our own pages have a router of their own. a link on the site's page that leads to ours goes there too
+    if (rf?.root && e.composedPath().includes(rf.root)) return;
+    if (u.origin === location.origin && rf?.takes(u.pathname)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return rf.go(u.pathname + u.search + u.hash);
+    }
     if (u.origin !== location.origin || /^\/(api|public|assets)\//.test(u.pathname) || /^\/log(out|in)\b/.test(u.pathname)) return;
     if (u.pathname === location.pathname && u.search === location.search) return;
     e.preventDefault();
@@ -163,6 +170,7 @@
     if (!u || u.origin !== location.origin) return;
     p = u.pathname + u.search + u.hash;
     if (location.pathname + location.search === p) return;
+    if (window.__st?.rf?.takes(u.pathname)) return window.__st.rf.go(p);
     smooth(() => {
       history.pushState(null, "", p);
       dispatchEvent(new PopStateEvent("popstate", { state: null }));
@@ -170,7 +178,7 @@
   } });
 
   // back and forward, from the panel, alt+arrows and the side buttons of the mouse
-  const step = d => smooth(() => new Promise(done => {
+  const step = d => window.__st?.rf?.on() ? history.go(d) : smooth(() => new Promise(done => {
     // no popstate (start of history)? drop the listener too, or it'd hang around for some later one
     const pop = () => { clearTimeout(t); done(); };
     const t = setTimeout(() => { removeEventListener("popstate", pop); done(); }, 500);
@@ -202,6 +210,7 @@
     const st = window.__st;
     if (st?.keepup === false || st?.editing?.() || moving || real.call(document) !== "visible" || Date.now() - nudged < (soon ? 4000 : 20000)) return;
     if (/^\/(login|signup|banned|edit_|settings)/.test(location.pathname)) return;
+    if (st?.rf?.takes(location.pathname)) return nudged = Date.now(), void st.rf.fresh();
     // half-typed comment or inline edit? a redraw could eat it, wait till the box is empty or left
     const el = document.activeElement;
     const box = el && (el.isContentEditable || el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|search|url|email|tel)$/.test(el.type)));
@@ -716,6 +725,14 @@
   if (window.__st) Object.assign(window.__st, {
     following: () => me ? following().map(f => ({ id: f.id, name: f.name })) : [],
     unfollow: id => { keep(following().filter(f => f.id !== id)); bell(); },
+    follows: id => following().some(f => f.id === id),
+    // on and off with one call, says which one it is now
+    follow: p => {
+      const list = following(), on = list.some(f => f.id === p.id);
+      keep(on ? list.filter(f => f.id !== p.id) : [{ id: p.id, name: p.username }, ...list]);
+      if (!on) watch().catch(() => {});
+      return !on;
+    },
     watchNow: () => watch().catch(() => {}),
   });
 
