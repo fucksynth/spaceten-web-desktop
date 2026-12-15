@@ -28,7 +28,10 @@ const folded = new Map();
 const opened = new Set();
 const keyOf = el => {
   const n = el.closest("[data-c], .stx-m, #stm-chat .m, [id^='msg-']");
-  return n && (n.dataset.c || n.dataset.id || n.id);
+  if (n) return n.dataset.c || n.dataset.id || n.id;
+  // comments under a post on the phone have no id. who wrote it and what it says will do
+  const c = el.closest("#stm-comments .c");
+  return c && location.pathname + "|" + (c.querySelector(".who b")?.textContent ?? "") + "|" + el.textContent.length + "|" + el.textContent.slice(0, 120);
 };
 const back = (el, f, p) => {
   el.style.removeProperty(p);
@@ -89,7 +92,10 @@ const turn = (el, f) => {
   else {
     // folding a long one back up shouldn't leave you somewhere far below it
     squeeze(el, f, true);
+    // the phone's top bar lies over the page, don't slide the start under it
+    el.style.scrollMarginTop = "var(--stm-top, 0px)";
     el.scrollIntoView({ block: "nearest" });
+    el.style.scrollMarginTop = "";
   }
 };
 const fold = (el, inline) => {
