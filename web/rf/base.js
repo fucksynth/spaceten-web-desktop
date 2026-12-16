@@ -499,12 +499,17 @@
 
   // ---- the router
   const routes = [];
-  // new posts, if you're near the top to see them come in
+  // parts that keep up by themselves wherever you've scrolled to, the comments. on: it has been on the page, so once it's off it's gone for good
+  const living = new Set();
+  R.live = (box, f) => { living.add({ box, f, on: false }); if (living.size > 20) living.delete(living.values().next().value); };
+  // new posts, if you're near the top to see them come in. new comments always
   R.fresh = () => {
-    if (!root?.isConnected || root.scrollTop >= 300) return null;
-    const some = within([view]).filter(l => l.fresh);
+    if (!root?.isConnected) return null;
+    const now = [];
+    for (const l of living) if (l.box.isConnected) { l.on = true; now.push(l.f); } else if (l.on) living.delete(l);
+    const some = root.scrollTop < 300 ? within([view]).filter(l => l.fresh) : [];
     if (some.length) kept.clear();
-    return Promise.all(some.map(l => l.fresh())).catch(() => {});
+    return Promise.all([...some.map(l => l.fresh()), ...now.map(f => f())]).catch(() => {});
   };
   R.route = (re, f, o = {}) => routes.push({ re, f, ...o });
   // the chat is ours too, but it lives in chat.js and draws itself
@@ -683,7 +688,8 @@
     const t = again ? 0 : setTimeout(() => { if (mine === now) view.classList.add("busy"); }, 160), t2 = again ? 0 : setTimeout(() => { if (mine === now) { key = ""; view.classList.remove("busy"); view.replaceChildren(...(same && view.firstElementChild?.matches(".rf-head") ? [view.firstElementChild] : []), R.wait()); } }, before ? 900 : 250);
     (async () => r.f(r.m, q, ctx))().then(async node => {
       const got = [node].flat(4).filter(Boolean);
-      await Promise.race([Promise.all(within(got).map(l => l.ready)), new Promise(r => setTimeout(r, 600))]);
+      // nothing on screen yet: the top of the page shows right away and the list comes in under it
+      await Promise.race([Promise.all(within(got).map(l => l.ready)), new Promise(r => setTimeout(r, before ? 600 : 60))]);
       return got;
     }).catch(e => {
       if (!titled && mine === now) document.title = "spaceten";

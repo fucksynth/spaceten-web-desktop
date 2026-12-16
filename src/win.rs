@@ -59,7 +59,9 @@ pub fn log(text: &str) {
     static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // a hundred lines but each one capped, so one giant error can't bloat the file
-    let text: String = text.lines().collect::<Vec<_>>().join(" | ").chars().take(1000).collect();
+    let t = unsafe { GetLocalTime() };
+    let text: String = text.lines().map(str::trim).collect::<Vec<_>>().join(" | ").chars().take(1000).collect();
+    let text = format!("{:02}.{:02} {:02}:{:02} {} {text}", t.wDay, t.wMonth, t.wHour, t.wMinute, crate::update::LABEL);
     let p = dir().join("log.txt");
     let old = std::fs::read_to_string(&p).unwrap_or_default();
     let mut lines: Vec<&str> = old.lines().rev().take(99).collect();

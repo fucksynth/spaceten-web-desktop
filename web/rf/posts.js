@@ -241,6 +241,8 @@
     ctx.head(T("блог", "blog"));
     const me = await R.me(), mine = location.pathname.startsWith("/manage_blog"), view = q.get("view");
     if (mine && !me) return door();
+    // nothing to look up first? then the posts are on their way already, R.feed picks them up
+    if (!mine && !m[1] && !m[2]) entries("blog", { ...(view === "top" ? { view: "popular" } : {}), ...(view === "subscriptions" ? { subscribed_only: "true" } : {}) })(1).catch(() => {});
     const [p, { cats, c, key }] = await Promise.all([mine ? me : person(dec(m[2])), section("blog", m[1])]);
     const more = { ...(p ? { author: p.id } : {}), ...(c ? { category: c.id } : {}), ...(view === "top" ? { view: "popular" } : {}), ...(view === "subscriptions" ? { subscribed_only: "true" } : {}) };
     return [
@@ -257,6 +259,8 @@
     ctx.head(T("бюллетени", "bulletins"));
     const me = await R.me(), mine = location.pathname.startsWith("/user_bulletins"), view = q.get("view");
     if (mine && !me) return door();
+    // nothing to look up first? then the posts are on their way already, R.feed picks them up
+    if (!mine && !m[1] && !m[2]) entries("bulletin", { ...(view === "top" ? { view: "popular" } : {}), ...(view === "friends" ? { friends_only: "true" } : {}) })(1).catch(() => {});
     const [p, { cats, c, key }] = await Promise.all([mine ? me : person(dec(m[1])), section("bulletin", m[2])]);
     const more = { ...(p ? { author: p.id } : {}), ...(c ? { category: c.id } : {}), ...(view === "top" ? { view: "popular" } : {}), ...(view === "friends" ? { friends_only: "true" } : {}) };
     return [
@@ -276,6 +280,7 @@
     ctx.head(T("форум", "forum"));
     const me = await R.me(), tab = m[1] || "", mine = tab === "my_topics", who = !mine && q.get("author");
     if (mine && !me) return door();
+    if (!mine && !who && !m[2]) entries("forum", { view: tab === "top" ? "popular" : "recent", ...(q.get("closed") === "true" ? { closed: "true" } : {}) })(1).catch(() => {});
     const [p, { cats, c, key }] = await Promise.all([who ? person(who).catch(() => null) : null, section("forum", m[2])]);
     const author = mine ? me.id : p?.id ?? who, closed = q.get("closed") === "true";
     const more = { view: tab === "top" ? "popular" : "recent", ...(author ? { author } : {}), ...(c ? { category: c.id } : {}), ...(closed ? { closed: "true" } : {}) };

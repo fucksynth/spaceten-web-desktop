@@ -12,6 +12,13 @@ macro_rules! tr {
     };
 }
 
+/// a script for the page, with its name on it. without one an error in the log says which line, but not of what
+macro_rules! web {
+    ($file:literal) => {
+        concat!(include_str!(concat!("../web/", $file)), "\n//# sourceURL=spaceten/", $file, "\n")
+    };
+}
+
 mod extras;
 mod games;
 mod icon;
@@ -226,26 +233,26 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
             Response::builder().header("Content-Type", "text/html; charset=utf-8").body(Cow::Owned(wait_page().into_bytes())).unwrap()
         })
         // "false" is the one that runs before the page and inside frames too. the plain version is late to the party
-        .with_initialization_script_for_main_only(include_str!("../web/frame.js"), false)
-        .with_initialization_script_for_main_only(&js(include_str!("../web/core.js")), false)
-        .with_initialization_script_for_main_only(&js(include_str!("../web/site.js")), false)
-        .with_initialization_script_for_main_only(&js(include_str!("../web/tr.js")), false)
-        .with_initialization_script_for_main_only(include_str!("../web/mood.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/stickers.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/chatui.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/chat.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/theme.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/panel.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/base.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/clean.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/style.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/posts.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/post.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/people.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/classic.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/profile.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/account.js"), false)
-        .with_initialization_script_for_main_only(include_str!("../web/rf/start.js"), false)
+        .with_initialization_script_for_main_only(web!("frame.js"), false)
+        .with_initialization_script_for_main_only(&js(web!("core.js")), false)
+        .with_initialization_script_for_main_only(&js(web!("site.js")), false)
+        .with_initialization_script_for_main_only(&js(web!("tr.js")), false)
+        .with_initialization_script_for_main_only(web!("mood.js"), false)
+        .with_initialization_script_for_main_only(web!("stickers.js"), false)
+        .with_initialization_script_for_main_only(web!("chatui.js"), false)
+        .with_initialization_script_for_main_only(web!("chat.js"), false)
+        .with_initialization_script_for_main_only(web!("theme.js"), false)
+        .with_initialization_script_for_main_only(web!("panel.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/base.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/clean.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/style.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/posts.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/post.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/people.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/classic.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/profile.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/account.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/start.js"), false)
         .with_background_color(bg)
         .with_hotkeys_zoom(true)
         .with_clipboard(true)
@@ -837,12 +844,12 @@ impl App {
             format!("window.__st&&__st.theme({})", self.theme().unwrap_or(&Value::Null)),
             format!("window.__st&&__st.state({})", self.state()),
         ]
-        .map(|js| format!("try{{{js}}}catch(e){{console.error('boot',e)}}\n"))
+        .map(|js| format!("try{{{js}}}catch(e){{(window.__st?.broke||console.error)('boot',e)}}\n"))
         .concat()
     }
 
     fn plugin(&self, id: &str, sha: &str) -> Option<String> {
-        extras::code(id, sha).map(|c| format!("window.__st&&__st.plugin({},spaceten=>{{\n{c}\n}})", json!(id)))
+        extras::code(id, sha).map(|c| format!("window.__st&&__st.plugin({},spaceten=>{{\n{c}\n}})\n//# sourceURL=spaceten/plugin-{id}.js", json!(id)))
     }
 
     /// volume, theme and plugins have to be there before the page starts, so the engine keeps them and runs them every time.
@@ -1520,7 +1527,7 @@ impl App {
         let here = k == self.cur;
         let kind = v["t"].as_str().unwrap_or("").to_string();
         // the accounts in the background only get to say what's new and where they are
-        if !here && !["at", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free"].contains(&kind.as_str()) {
+        if !here && !["at", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free", "oops"].contains(&kind.as_str()) {
             return;
         }
         v["acct"] = json!(acct);
@@ -1538,6 +1545,7 @@ impl App {
                 _ => {}
             },
             Some("sent") => self.sent(&v),
+            Some("oops") => win::log(&format!("page: {}", v["text"].as_str().unwrap_or(""))),
             Some("pulled") => {
                 let status = v["status"].as_i64().unwrap_or(-1);
                 let r = if v["ok"] == true {
@@ -1753,6 +1761,8 @@ fn main() {
     }
     update::sweep();
     let _ = std::fs::create_dir_all(dir());
+    // there's no console to see it in, so the last words go to the log
+    std::panic::set_hook(Box::new(|p| win::log(&format!("crash: {p}"))));
     if !engine() {
         win::message(tr!("на компе нет webview2, без него окно не открыть. поставь «evergreen bootstrapper» с сайта microsoft и запусти ещё раз", "webview2 isn't installed and the window needs it. get the \"evergreen bootstrapper\" from microsoft and try again"));
         win::open_url("https://developer.microsoft.com/microsoft-edge/webview2/");
@@ -1970,10 +1980,14 @@ fn main() {
                         let _ = app.tabs[k].view.load_url(&own(&p, true));
                     }
                 }
-                Msg::Crashed { acct, engine: false } => app.fell(&acct),
+                Msg::Crashed { acct, engine: false } => {
+                    win::log(&format!("the page crashed: {}", app.tab(&acct).map_or("", |k| &app.tabs[k].at)));
+                    app.fell(&acct);
+                }
                 // you're quitting anyway, don't come back to life
                 Msg::Crashed { engine: true, .. } if app.leaving => app.leave(),
                 Msg::Crashed { engine: true, .. } => {
+                    win::log("the engine crashed");
                     app.set.save();
                     // died right after start? it'll just keep dying, don't loop
                     if app.born.elapsed() > Duration::from_secs(30) {

@@ -1,10 +1,20 @@
 {
  "1.1.2": {
   "ru": [
-   "комментарии отправляются по enter, как сообщения в чате. новая строка — shift+enter"
+   "комментарии отправляются по enter, как сообщения в чате. новая строка — shift+enter",
+   "новые комментарии и ответы появляются сами, обновлять страницу не нужно",
+   "недописанный комментарий не пропадёт, даже если закрыть программу",
+   "чат: сообщения приходят в том порядке, в каком ты их отправил",
+   "страницы открываются заметно быстрее, а запросов к сайту меньше",
+   "если что-то сломалось, причина остаётся в log.txt на твоём компе, так проще починить"
   ],
   "en": [
-   "enter sends a comment, just like a message in the chat. shift+enter is a new line"
+   "enter sends a comment, just like a message in the chat. shift+enter is a new line",
+   "new comments and replies show up by themselves, no need to reload the page",
+   "a comment you didn't finish stays, even if you close the app",
+   "chat: messages arrive in the order you sent them",
+   "pages open noticeably faster, with fewer requests to the site",
+   "if something breaks, the reason stays in log.txt on your computer, so it's easier to fix"
   ]
  },
  "1.1.1": {

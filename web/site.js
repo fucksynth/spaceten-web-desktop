@@ -68,6 +68,24 @@
     d.media = [...new Set([...media, ...refs])];
     return { ...o, body: JSON.stringify(d) };
   }
+  // the site's own page still starts under ours, and both ask for the same things at the same moment. one answer does for two.
+  // only while the page starts, only the same plain question, and not after anything got changed
+  const ONCE = /^\/api\/v1\/(auth\/me$|layout-tags$|me\/requests\?|entries\?|entries\/[\w-]+(\?|$)|categories\/|people(\?|\/[^/]+(\?|$)|\/[^/]+\/friends$))/;
+  const shared = new Map();
+  let starting = true;
+  setTimeout(() => { starting = false; shared.clear(); }, 5000);
+  function once(path, u, o, ask) {
+    if (!starting) return ask();
+    if (!/^get$/i.test(o?.method || u?.method || "GET")) { shared.clear(); starting = false; return ask(); }
+    if (typeof u !== "string" || !ONCE.test(path)) return ask();
+    const was = shared.get(path);
+    if (was && performance.now() - was.at < 1500) return was.body.then(([b, r]) => new Response(b, r), ask);
+    const p = ask();
+    const body = p.then(async r => { if (!r.ok) throw 0; const c = r.clone(); return [await c.arrayBuffer(), { status: c.status, headers: c.headers }]; });
+    body.catch(() => {});
+    shared.set(path, { at: performance.now(), body });
+    return p;
+  }
   window.fetch = function (u, o) {
     let path = String(u?.url ?? u);
     if (path.startsWith(location.origin)) path = path.slice(location.origin.length);
@@ -77,7 +95,7 @@
     if (inlined.size && !o?.__stpics && /^\/api\/v1\/entries(\/[\w-]{1,64})?$/.test(path) && /^(post|patch)$/i.test(o?.method || "") && typeof o?.body === "string")
       return withPics(path, o).then(o2 => window.fetch(u, { ...o2, __stpics: 1 }));
     // always window: native fetch throws "illegal invocation" if someone calls it off another object
-    const p = fetch0.apply(window, arguments);
+    const p = once(path, u, o, () => fetch0.apply(window, arguments));
     if (path.startsWith("/api/v1/") && !path.startsWith("/api/v1/media/")) {
       flying++;
       const done = () => { flying--; };

@@ -1265,7 +1265,14 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   }
   // unsent ones always sit at the very end, in the order you wrote them
   let sentN = 0;
-  async function deliver(d) {
+  // one at a time in a conversation, or a short one gets ahead of the one before it that still has its picture on the way
+  const lines = new WeakMap();
+  function deliver(d) {
+    const p = (lines.get(d.home) ?? Promise.resolve()).then(() => send(d)).catch(() => {});
+    lines.set(d.home, p);
+    return p;
+  }
+  async function send(d) {
     const mine = () => d.home === msgs;
     try {
       if (d.pics.length > d.media.length) {
@@ -1279,7 +1286,8 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
         for (const [id, url] of local) { if (local.size <= 24) break; local.delete(id); URL.revokeObjectURL(url); }
       }
       await call("POST", "/chat/conversations/" + d.cid + "/messages", { client_id: d.client_id, body: d.body, reply_to: d.reply_to, media: d.media });
-      if (mine()) await refresh();
+      // the next in line doesn't wait for this
+      if (mine()) refresh();
     } catch (e) {
       // the answer got lost but the message didn't: it's already back from the server
       if (!d.home.has(d.id)) return;

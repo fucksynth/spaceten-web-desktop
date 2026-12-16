@@ -5,8 +5,23 @@
   const { T, el, div, btn, icon, link, route, KIND } = R;
   const EMO = ["❤️", "👍", "😂", "😮", "😢", "🔥", "👎", "💯"];
   const copy = async (text, said) => { await navigator.clipboard.writeText(text); R.toast(said); };
-  // comments you began and didn't send. they wait here till the app closes
-  const drafts = new Map();
+  // comments you began and didn't send. they outlive the page: a reload, an update, a closed app
+  const DRAFTS = "spaceten-rf-draft:comments";
+  const drafts = new Map((() => { try { const l = JSON.parse(localStorage.getItem(DRAFTS)); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : []; } catch { return []; } })());
+  let later = 0;
+  const store = () => {
+    clearTimeout(later);
+    later = 0;
+    try { drafts.size ? localStorage.setItem(DRAFTS, JSON.stringify([...drafts])) : localStorage.removeItem(DRAFTS); } catch {}
+  };
+  const keep = (key, text) => {
+    drafts.delete(key);
+    if (text.trim()) drafts.set(key, text);
+    // the oldest one makes room
+    if (drafts.size > 30) drafts.delete(drafts.keys().next().value);
+    later ||= setTimeout(store, 400);
+  };
+  addEventListener("pagehide", () => { if (later) store(); });
 
   // the same as in the chat: enter sends, shift+enter is a new line
   const sends = e => e.key === "Enter" && !e.shiftKey && !e.isComposing;
@@ -17,7 +32,8 @@
     const rows = classic ? el("tbody") : null, title = classic ? el("p", { className: "st-profile-comment-nav" }) : el("h2", { id: "comments" }), list = rows ? el("table", { className: "comments-table" }, rows) : div("rf-threads"), into = rows ?? list, foot = div("rf-foot"), box = div("rf-comments");
     // seen: threads that are here or were here. slip: a thread got deleted, so the next page starts one earlier than it did
     const seen = new Set(), threads = new Map();
-    let total = count || 0, page = 0, turn = 0, slip = 0, rest = false, meId = null, self = null, free = true;
+    // newest: when the latest thread was started. edits: you sent or deleted something, so an answer that was on its way is old news
+    let total = count || 0, page = 0, turn = 0, slip = 0, rest = false, meId = null, self = null, free = true, newest = 0, edits = 0, asking = false;
     const show = () => {
       if (!classic) return title.textContent = T("комментарии", "comments") + (total ? " · " + total : "");
       title.replaceChildren(T("Показано ", "Displaying "), el("span", { className: "count", textContent: Math.min(into.childElementCount, total) }), T(" из ", " of "), el("span", { className: "count", textContent: total }), T(" комментариев", " comments"));
@@ -94,7 +110,8 @@
         t.focus();
       };
       const gone = async () => {
-        await R.call("DELETE", "/comments/" + c.id);
+        edits++;
+        try { await R.call("DELETE", "/comments/" + c.id); } finally { edits++; }
         R.shut();
         // its answers go with it
         const top = !c.parent_id;
@@ -119,11 +136,13 @@
       ]), "icon soft", T("ещё", "more"));
       const answer = b => {
         if (slot.firstChild) return R.gone(slot.firstChild);
-        const w = writer({ to: R.name(c), parent: c.id, done: n => {
-          s.n++;
-          const x = one({ ...n, reply_to_name: n.reply_to_name ?? R.name(c) }, root, s);
-          root.append(x);
-          R.grow(x);
+        const w = writer({ to: R.name(c), parent: c.id, done: (n, here) => {
+          if (!here) {
+            s.n++;
+            const x = one({ ...n, reply_to_name: n.reply_to_name ?? R.name(c) }, root, s);
+            root.append(x);
+            R.grow(x);
+          }
           R.gone(w.node);
           b.focus({ preventScroll: true });
         } });
@@ -162,6 +181,7 @@
       const kids = div(classic ? "st-reply-list" : "rf-replies"), branch = classic ? div("st-reply-branch", kids) : null, first = one(t.root, kids, s), node = classic ? first : div("rf-thread", first, kids);
       seen.add(t.root.id);
       threads.set(t.root.id, s);
+      newest = Math.max(newest, Date.parse(t.root.created_at) || 0);
       kids.append(...(t.replies || []).map(c => one(c, kids, s)));
       const left = () => s.n - kids.childElementCount, label = () => T("показать ответы: ", "show replies: ") + left();
       // the next page of answers. the ones that are here already only take their place, yours and the preview's go after
@@ -183,6 +203,24 @@
       };
       const b = btn(label(), s.more, "soft");
       if (left() > 0) (branch ?? node).append(b);
+      // somebody answered while you look. what's here stays where it is, or it'd take the focus out of what you're typing
+      s.fresh = async n => {
+        if (n <= s.n) return;
+        const all = left() <= 0, at = Math.max(1, s.page), mine = edits;
+        // some were folded away anyway: only the number on the button grows
+        if (all) {
+          const got = (await R.get(`${home}/comments?threaded=true&thread_id=${t.root.id}&page=${at}`, 0)).threads?.[0]?.replies || [];
+          if (mine !== edits) return;
+          const have = new Set([...kids.children].map(x => x.dataset.c)), news = got.filter(c => !have.has(c.id)).map(c => one(c, kids, s));
+          got.forEach(c => placed.add(c.id));
+          s.page = at;
+          kids.append(...news);
+          come(news);
+        }
+        s.n = n;
+        b.textContent = label();
+        if (left() > 0) (branch ?? node).append(b); else b.remove();
+      };
       return node;
     };
     const writer = ({ to, parent = null, done }) => {
@@ -197,7 +235,7 @@
         pics.pick.before(cap.node);
         if (!still) R.grow(cap.node);
       };
-      t.addEventListener("input", () => { t.value.trim() ? drafts.set(key, t.value) : drafts.delete(key); });
+      t.addEventListener("input", () => keep(key, t.value));
       const go = btn(icon("send"), async () => {
         const body = t.value.trim();
         if (!body && !pics.files.length) return t.focus();
@@ -210,14 +248,15 @@
         // a captcha works once, right or wrong. an answer goes away with its captcha, it needs no new one
         try { c = await R.call("POST", home + "/comments", { body, media, parent_id: parent, ...(cap?.value ?? {}) }); }
         catch (e) { cap?.renew(); throw e; }
+        edits++;
         if (!parent) cap?.renew();
         // you may have typed on while it was going
         if (t.value.trim() === body) { t.value = ""; t.dispatchEvent(new Event("input")); }
         pics.clear();
-        total++;
         dispatchEvent(new Event("spaceten:comment-posted"));
-        const p = await me;
-        done({ created_at: new Date().toISOString(), editable_until: new Date(Date.now() + 18e5).toISOString(), reactions: {}, body, media, parent_id: parent, author_id: meId, username: p?.username, display_name: p?.display_name, avatar_id: p?.avatar_id, verified: p?.verified, ...c });
+        const p = await me, here = !!c?.id && !!find("comment-" + c.id);
+        if (!here) total++;
+        done({ created_at: new Date().toISOString(), editable_until: new Date(Date.now() + 18e5).toISOString(), reactions: {}, body, media, parent_id: parent, author_id: meId, username: p?.username, display_name: p?.display_name, avatar_id: p?.avatar_id, verified: p?.verified, ...c }, here);
         show();
       }, "send", T("отправить: enter, новая строка: shift+enter", "send: enter, new line: shift+enter"));
       // from the captcha box too, it comes later
@@ -266,6 +305,29 @@
         foot.replaceChildren(next);
       }
     };
+    // what others wrote while you look: new threads on top, new answers at the end of theirs
+    const fresh = async () => {
+      if (!page || asking) return;
+      const mine = turn, was = edits, old = () => mine !== turn || was !== edits || !box.isConnected;
+      asking = true;
+      try {
+        const d = await R.get(`${home}/comments?threaded=true&page=1`, 0);
+        if (old()) return;
+        const all = d.threads || [], known = all.filter(t => threads.has(t.root.id));
+        // an older one that moved up because something got deleted isn't news
+        const news = all.filter(t => !seen.has(t.root.id) && Date.parse(t.root.created_at) > newest).map(thread);
+        total = d.total ?? total;
+        if (news.length) {
+          const near = title.getBoundingClientRect().bottom > 0;
+          into.prepend(...news);
+          ends();
+          if (classic || !near) come(news); else news.forEach(R.grow);
+        }
+        show();
+        for (const t of known) { if (old()) return; await threads.get(t.root.id).fresh(t.reply_count || 0); }
+      } catch {} finally { asking = false; }
+    };
+    R.live(box, fresh);
     // a notification can lead to a comment that's far down or folded away: its thread comes on top, opened up to it
     const find = id => box.querySelector("#" + CSS.escape(id));
     const bring = async id => {
@@ -283,7 +345,8 @@
     };
     (async () => {
       meId = (await R.me().catch(() => null))?.id ?? null;
-      const w = meId && can ? writer({ done: c => {
+      const w = meId && can ? writer({ done: (c, here) => {
+        if (here) return;
         const x = thread({ root: c, replies: [], reply_count: 0 });
         into.prepend(x);
         if (!rest) ends();
