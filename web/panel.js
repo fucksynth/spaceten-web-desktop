@@ -6,7 +6,7 @@
 
   const T = {
     ru: {
-      title: "настройки", close: "закрыть", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
+      title: "настройки", close: "закрыть", g_look: "вид", g_show: "панель и лента", g_sound: "звук", g_run: "запуск", g_carry: "перенос", g_player: "плеер", g_mood: "в профиле", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
       pages: "вид страниц", pages2: "reforged — наши страницы, original — как их делает сайт. у чата свой переключатель, в его шапке", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
@@ -29,11 +29,11 @@
       aimw: "виджет", aiml: "надпись", aimint: "интересы", aimadd: "+ добавить сюда", aimwrite: "написать сюда", aimava: "имя и ава", aimbox: "блоки", aimbg: "фон", pkeys: "enter готово · esc отмена", pkeys2: "ctrl+enter готово · esc отмена",
       about: "о программе", about2: "неофициальный клиент spaceten. его делает один человек", gh: "код на github", tg: "канал в telegram", donate: "поддержать автора", bug: "нашёл баг? напиши", whatsnew: "что нового в этой версии",
       hi: "привет! это spaceten web desktop", hi1: "неофициальный клиент spaceten. его делает один человек в свободное время.", hi2: "поэтому баги тут вполне могут быть. нашёл — напиши в", hi3: "и я починю.", hilang: "язык программы и сайта", go: "понятно, поехали", newin: "что нового в {v}", cool: "круто",
-      market2: "плагины приходят из открытого репозитория на github. каждый проверен руками, свой можно предложить через pull request", repo: "открыть репозиторий", findp: "поиск плагинов", fall: "все", fmine: "установленные", fupd: "обновления", install: "установить", remove: "удалить", remove2: "точно удалить?", more: "подробнее", less: "свернуть", kb: "кб", none2: "ничего не нашлось", check: "проверить обновления", count: "установлено {n} из {m}",
+      market2: "плагины приходят из открытого репозитория на github. каждый проверен руками, свой можно предложить через pull request", repo: "открыть репозиторий", findp: "поиск плагинов", fall: "все", fmine: "установленные", fupd: "обновления", install: "установить", remove: "удалить", remove2: "точно удалить?", more: "подробнее", less: "свернуть", kb: "кб", none2: "ничего не нашлось", check: "проверить обновления",
       look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", deaf: "сайт не ответил, попробуй ещё раз", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
-      title: "settings", close: "close", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
+      title: "settings", close: "close", g_look: "looks", g_show: "the panel and the feed", g_sound: "sound", g_run: "startup", g_carry: "moving", g_player: "player", g_mood: "in your profile", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
       pages: "pages", pages2: "reforged is ours, original is the way the site makes them. the chat has its own switch, in its header", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
@@ -56,7 +56,7 @@
       aimw: "widget", aiml: "label", aimint: "interests", aimadd: "+ add here", aimwrite: "write here", aimava: "name and pic", aimbox: "boxes", aimbg: "background", pkeys: "enter done · esc cancel", pkeys2: "ctrl+enter done · esc cancel",
       about: "about", about2: "an unofficial spaceten client. one person makes it", gh: "code on github", tg: "telegram channel", donate: "support the author", bug: "found a bug? write", whatsnew: "what's new in this version",
       hi: "hi! this is spaceten web desktop", hi1: "an unofficial spaceten client. one person makes it in their free time.", hi2: "so bugs can totally show up here. found one? write to", hi3: "and i'll fix it.", hilang: "language of the app and the site", go: "got it, let's go", newin: "what's new in {v}", cool: "cool",
-      market2: "plugins come from an open repo on github. each one is checked by hand, and you can suggest yours with a pull request", repo: "open the repo", findp: "search plugins", fall: "all", fmine: "installed", fupd: "updates", install: "install", remove: "remove", remove2: "remove for real?", more: "more", less: "less", kb: "kb", none2: "nothing found", check: "check for updates", count: "{n} of {m} installed",
+      market2: "plugins come from an open repo on github. each one is checked by hand, and you can suggest yours with a pull request", repo: "open the repo", findp: "search plugins", fall: "all", fmine: "installed", fupd: "updates", install: "install", remove: "remove", remove2: "remove for real?", more: "more", less: "less", kb: "kb", none2: "nothing found", check: "check for updates",
       look: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", deaf: "the site didn't answer, try again", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
@@ -80,58 +80,78 @@
 @keyframes drop{from{opacity:0;translate:0 -6px}}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
-#set,#edit{position:fixed;top:0;right:0;bottom:0;z-index:2147483647;background:var(--card);color:var(--text);font:${FONT};text-align:left;color-scheme:light}
+#set,#edit{position:fixed;top:0;right:0;bottom:0;z-index:2147483647;color:var(--text);font:${FONT};text-align:left;color-scheme:light}
+#edit{background:var(--card)}
 #set.dark,#edit.dark,#find.dark,#hi.dark{color-scheme:dark}
-#set{left:0;display:grid;grid-template-columns:190px 1fr;outline:0;animation:fade .16s ease}
+/* the same bones as our own pages (rf/style.js): a column in the middle, tabs on top, cards under them */
+#set{left:0;background:var(--bg);font-size:14px;overflow:hidden auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line) transparent;outline:0;animation:fade .16s ease}
+.page{width:min(760px,100%);margin:0 auto;padding:0 20px 60px}
+.top{position:sticky;top:0;z-index:2;display:grid;gap:12px;margin:0 -20px;padding:22px 20px 10px;background:var(--bg)}
+.name{display:flex;align-items:center;gap:12px;min-height:36px}
+.name>div{flex:1}
+.name h1{font-size:24px;font-weight:750;line-height:1.2}
 button,input,select{font:inherit;color:inherit}
-button{background:none;border:0;padding:0;cursor:pointer;text-align:left;border-radius:6px;transition:background-color .15s,color .15s,opacity .15s,border-color .15s,box-shadow .15s,transform .12s}
-.btn:active,.go:active,.kb:active{transform:scale(.97)}
-:focus-visible{outline:2px solid var(--link);outline-offset:2px}
-h1{font-size:18px;font-weight:600;line-height:1.3;margin:0;flex:1}
-h2{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:28px 0 6px}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left;border-radius:6px;transition:background-color .16s,color .16s,opacity .16s,border-color .16s,transform .16s cubic-bezier(.2,.8,.2,1)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+h1{font-size:18px;font-weight:700;line-height:1.3;margin:0}
+h2{font-size:16px;font-weight:700;margin:0 0 2px}
+h2.out{margin:10px 2px 0}
 small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-.tabs{border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:2px}
-.tabs button{height:36px;padding:0 14px;color:var(--muted)}
-.tabs button:hover{color:var(--text);background:var(--raised)}
-.tabs button[aria-selected=true]{color:var(--text);background:var(--raised);font-weight:600}
-.ver{margin-top:auto;padding:0 14px;color:var(--muted);font-size:11px}
-.body{padding:22px 34px 34px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;scrollbar-gutter:stable;animation:rise .18s cubic-bezier(.2,.8,.3,1)}
-.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button{padding:7px 13px;border-radius:10px;font-weight:600;font-size:13px;color:var(--muted)}
+.tabs button:hover,.tabs button[aria-selected=true]{background:var(--raised);color:var(--text)}
+.body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:4px}
+.box{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.box>small{margin-bottom:4px}
+.tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tools>small{flex:1 1 260px}
+.b,.btn,.kb,.pill,#pbar button,#edit footer button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 14px;border-radius:10px;background:var(--raised);color:var(--text);font-weight:600;font-size:13px;line-height:1.2;text-decoration:none;white-space:nowrap}
+.b:hover,.pill:hover,.kb:hover,#pbar button:hover,#edit footer button:hover{background:var(--line)}
+.b:disabled{opacity:.55;cursor:default}
+.b:active:not(:disabled),.btn:active,.go:active,.kb:active,.pill:active{transform:scale(.96);transition-duration:.05s}
+.b.soft,button.quiet,#edit footer button.quiet{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:10px;background:none;color:var(--muted);font-weight:600;font-size:13px}
+.b.soft:hover,button.quiet:hover,#edit footer button.quiet:hover{background:var(--raised);color:var(--text)}
+.b.icon{flex:none;width:34px;padding:0}
+.b.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.btn,.go,#edit footer button:first-child{background:var(--accent);color:var(--on)}
+.btn:hover,.go:hover,#edit footer button:first-child:hover{background:color-mix(in srgb,var(--accent) 86%,var(--text))}
 .lnk{color:var(--link)}
-.lnk:hover,.quiet:hover{text-decoration:underline;text-underline-offset:3px}
+.lnk:hover{text-decoration:underline;text-underline-offset:3px}
 .quiet{color:var(--muted)}
-.row{display:flex;align-items:center;gap:20px;min-height:50px;padding:8px 12px;margin:0 -12px;border-radius:8px;max-width:664px;transition:background-color .15s,opacity .15s}
+.row{display:flex;align-items:center;gap:16px;min-height:46px;padding:6px 10px;margin:0 -10px;border-radius:10px;transition:background-color .15s,opacity .15s}
 .row>div:first-child{flex:1}
+.row>div:first-child:not(.hint){font-weight:600}
+.row small{font-weight:400}
 label.row{cursor:pointer}
-label.row:hover{background:var(--raised)}
+label.row:hover{background:color-mix(in srgb,var(--raised) 55%,transparent)}
 .dim{opacity:.45}
-input[type=checkbox]{appearance:none;width:36px;height:20px;margin:0;border-radius:10px;background:var(--line);flex:none;cursor:inherit;position:relative;transition:background-color .18s}
-input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s ease}
-input[type=checkbox]:checked{background:var(--link)}
+input[type=checkbox]{appearance:none;width:38px;height:22px;margin:0;border-radius:11px;background:var(--line);flex:none;cursor:inherit;position:relative;transition:background-color .18s}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+input[type=checkbox]:checked{background:var(--accent)}
 input[type=checkbox]:checked::after{transform:translateX(16px)}
-input[type=range]{appearance:none;background:none;height:18px;width:170px;margin:0;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--link) var(--p),var(--line) var(--p))}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--card);border:2px solid var(--link);transition:transform .15s}
+input[type=range]{appearance:none;background:none;height:18px;width:190px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--card);border:2px solid var(--accent);transition:transform .15s}
 input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15)}
 output{width:34px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.txt{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 10px;width:220px;height:34px;transition:border-color .15s}
-textarea.txt{height:auto;min-height:64px;width:260px;resize:vertical;font:inherit}
-.txt:hover{border-color:var(--muted)}
-.txt:focus{border-color:var(--link);outline:0}
-select.txt{width:190px}
+.txt{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 12px;width:240px;min-height:38px;transition:border-color .15s}
+textarea.txt{height:auto;min-height:72px;width:280px;resize:vertical;font:inherit}
+.txt:hover{border-color:color-mix(in srgb,var(--muted) 55%,var(--line))}
+.txt:focus{border-color:var(--accent);outline:0}
+select.txt{width:200px}
 input[type=time].txt{width:auto}
-.hint{display:flex;gap:14px;flex-wrap:wrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;margin-top:8px}
-.th{display:block;width:100%;padding:0}
-.th .n small{display:block;color:var(--muted);font-size:11px;font-weight:400}
-.pv{display:grid;grid-template-columns:30% 1fr;height:84px;border:1px solid var(--line);border-radius:10px;overflow:hidden;outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s,border-color .15s}
-.th:hover .pv{border-color:var(--muted)}
-.th[aria-checked=true] .pv{outline-color:var(--link)}
-.pv i{padding:9px 8px}
+.hint{display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:12px}
+.th{display:block;width:100%;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 0 0 0 var(--accent);transition:border-color .15s,box-shadow .15s}
+.th:hover{border-color:color-mix(in srgb,var(--muted) 55%,var(--line))}
+.th[aria-checked=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.th .n small{font-size:11px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.pv{display:grid;grid-template-columns:30% 1fr;height:88px;border-bottom:1px solid var(--line)}
+.pv i{padding:10px 9px}
 .pv b{display:block;height:3px;margin-bottom:6px;border-radius:2px}
 .pv i+i b:first-child{height:9px}
-.th span.n{display:block;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.act{display:flex;gap:12px;font-size:12px;margin-top:2px}
+.th span.n{display:block;padding:9px 12px 11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.act{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
 #edit{width:290px;display:flex;flex-direction:column;border-left:1px solid var(--line);animation:side .18s cubic-bezier(.2,.8,.3,1)}
 #edit .in{flex:1;padding:18px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #edit h1{font-size:15px;margin-bottom:12px}
@@ -143,23 +163,21 @@ input[type=time].txt{width:auto}
 .c input::-webkit-color-swatch-wrapper{padding:0}
 .c input::-webkit-color-swatch{border:0;border-radius:0}
 #edit p{color:var(--muted);margin:12px 0}
-#edit footer{display:flex;gap:18px;padding:14px 18px;border-top:1px solid var(--line)}
-#edit footer button:first-child{font-weight:600}
+#edit footer{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--line)}
 #aim{position:fixed;z-index:2147483646;pointer-events:none;outline:2px solid #1751d5;outline-offset:2px;border-radius:4px;transition:left .12s ease,top .12s ease,width .12s ease,height .12s ease}
 #aim b{position:absolute;left:-4px;bottom:100%;margin-bottom:4px;padding:2px 8px;border-radius:5px;background:#1751d5;color:#fff;font:11px/16px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
 #aim.under b{bottom:auto;top:100%;margin:4px 0 0}
-#ined{position:fixed;z-index:2147483647;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:pop .14s ease}
-#ined textarea,#ined input{width:100%;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);padding:6px 9px;font:inherit;outline:0;resize:vertical}
-#ined textarea:focus,#ined input:focus{border-color:var(--link)}
+#ined{position:fixed;z-index:2147483647;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:pop .14s ease}
+#ined textarea,#ined input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:7px 11px;font:inherit;outline:0;resize:vertical}
+#ined textarea:focus,#ined input:focus{border-color:var(--accent)}
 #ined textarea{min-height:90px}
 #ined small{color:var(--muted)}
-#pbar{position:fixed;z-index:2147483647;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:min(560px,90vw);padding:10px 18px;border-radius:12px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:fade .2s ease}
-#pbar button{font-weight:600;white-space:nowrap}
-#find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);z-index:2147483647;font:${FONT};color-scheme:light;animation:drop .16s cubic-bezier(.2,.8,.3,1)}
+#pbar{position:fixed;z-index:2147483647;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(560px,90vw);padding:10px 14px 10px 18px;border-radius:14px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:fade .2s ease}
+#find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);z-index:2147483647;font:${FONT};color-scheme:light;animation:drop .16s cubic-bezier(.2,.8,.3,1)}
 #find>input{border:0;border-bottom:1px solid var(--line);background:none;padding:15px 18px;font-size:15px;outline:0}
 #find .res{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:6px}
-#find h2{margin:10px 12px 4px;font-size:11px}
-#find .it{display:block;width:100%;padding:8px 12px;border-radius:8px}
+#find h2{margin:10px 12px 4px;font-size:12px;color:var(--muted)}
+#find .it{display:block;width:100%;padding:8px 12px;border-radius:10px}
 #find .it[aria-selected=true],#find .it:hover{background:var(--raised)}
 #find .it b{display:flex;gap:10px;font-weight:600}
 #find .it b span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -170,40 +188,35 @@ input[type=time].txt{width:auto}
 #find footer{border-top:1px solid var(--line);padding:8px 18px;color:var(--muted);font-size:11px}
 #hi{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);font:${FONT};color:var(--text);color-scheme:light;animation:fade .2s ease}
 #hi .card{width:min(480px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 30px 24px;box-shadow:0 24px 70px rgba(0,0,0,.4);animation:pop .22s ease}
-#hi h1{font-size:20px;margin-bottom:14px}
+#hi h1{font-size:21px;font-weight:750;margin-bottom:14px}
 #hi p{margin:0 0 10px}
 #hi ul{margin:0 0 6px;padding-left:18px}
 #hi li{margin:0 0 7px}
-#hi li::marker{color:var(--link)}
-#hi .row{margin:8px -12px 4px}
+#hi li::marker{color:var(--accent)}
+#hi .row{margin:8px -10px 4px}
 #hi .links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
-.pill{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none}
-.pill:hover{background:var(--raised);text-decoration:none}
-.go{display:block;width:100%;margin-top:18px;padding:11px;border-radius:10px;background:var(--link);color:var(--card);font-weight:600;text-align:center}
-.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0 16px}
-.seg{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--raised)}
-.seg button{padding:5px 12px;border-radius:7px;color:var(--muted)}
+.go{display:block;width:100%;margin-top:18px;padding:11px;border-radius:10px;font-weight:600;text-align:center}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar .txt{flex:1 1 220px;background:var(--card);border-radius:12px}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--raised)}
+.seg button{min-height:30px;padding:0 12px;border-radius:8px;color:var(--muted);font-weight:600;font-size:12px}
 .seg button:hover{color:var(--text)}
-.seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.pl{display:flex;gap:16px;align-items:flex-start;max-width:664px;margin-bottom:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;transition:border-color .15s,background-color .15s}
-.pl:hover{border-color:var(--muted)}
-.pl.on{background:var(--raised)}
-.pl .meta{flex:1;display:flex;flex-direction:column;gap:3px}
-.pl .n{font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--text)}
+.pl{display:flex;gap:16px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:border-color .15s}
+.pl:hover{border-color:color-mix(in srgb,var(--muted) 55%,var(--line))}
+.pl.on{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.pl .meta{flex:1;display:flex;flex-direction:column;gap:4px}
+.pl .n{font-size:15px;font-weight:700}
 .pl .v{color:var(--muted);font-size:12px;margin-left:8px}
 .pl p{margin:4px 0}
 .pl .acts{flex:none;display:flex;align-items:center;min-height:30px}
-.chips{display:flex;gap:6px 12px;margin-top:6px;flex-wrap:wrap;align-items:center}
-.chip{font-size:11px;padding:2px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
-.sm{font-size:12px}
-.btn{padding:7px 16px;border-radius:8px;background:var(--link);color:var(--card);font-weight:600;white-space:nowrap}
-.btn:hover{opacity:.9}
-.kb{min-width:92px;padding:6px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-weight:600;text-align:center;white-space:nowrap}
-.kb:hover{border-color:var(--muted)}
-.kb.on{border-color:var(--link);color:var(--link)}
-.go:hover{opacity:.9}
-.go:focus-visible{outline:0;box-shadow:0 0 0 3px var(--line)}
-@media(max-width:640px){#set{grid-template:auto 1fr/1fr}.tabs{flex-direction:row;flex-wrap:wrap;padding:6px 8px;border:0;border-bottom:1px solid var(--line)}.tabs button{padding:0 10px;height:30px}.ver{display:none}.body{padding:14px 16px}.row{gap:12px;flex-wrap:wrap}}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.chip{padding:3px 9px;border-radius:999px;background:var(--raised);color:var(--muted);font-size:12px}
+.b.sm,button.quiet.sm{min-height:26px;font-size:12px;padding:0 9px}
+.kb{min-width:104px}
+.kb.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:680px){.page{padding:0 12px 40px}.top{margin:0 -12px;padding:14px 12px 8px}.tabs button{padding:6px 10px}.row{gap:8px 12px;flex-wrap:wrap}.row>div:first-child{flex-basis:180px}}
 @media(prefers-reduced-motion:reduce){*,::after{animation:none!important;transition:none!important}}`;
 
   let pf = "all", pq = "", opened = new Set();
@@ -218,7 +231,7 @@ input[type=time].txt{width:auto}
     e.append(...kids.flat(9).filter(x => x !== null && x !== undefined && x !== false));
     return e;
   }
-  const btn = (text, f, cls = "lnk") => {
+  const btn = (text, f, cls = "b") => {
     const b = el("button", { type: "button", className: cls }, text);
     b.onclick = f;
     return b;
@@ -296,13 +309,14 @@ input[type=time].txt{width:auto}
         if (n.dataset.k) born.push(n);
         return n;
       }
-      if (held && o.contains(held)) {
-        stale = true;
-        return o;
-      }
-      if (o.className === "grid" && n.className === "grid") {
+      // a box of rows stays, and the rows in it are looked at one by one
+      if (o.className === n.className && /^(grid|box)$/.test(n.className)) {
         o.ariaLabel = n.ariaLabel;
         patch(o, n.children, held);
+        return o;
+      }
+      if (held && o.contains(held)) {
+        stale = true;
         return o;
       }
       if (fits(o, n, !!n.dataset.k)) {
@@ -350,6 +364,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const c = draft?.colors ?? (find(state.theme) ?? state.themes[0]).colors;
     for (const box of [set, edit, look, ined, pbar, hello].filter(Boolean)) {
       KEYS.forEach((k, i) => box.style.setProperty("--" + k, c[i]));
+      // text on the accent, whichever of the two reads better. the same rule as in rf/base.js
+      box.style.setProperty("--on", [1, 3, 5].reduce((s, i, n) => s + parseInt(c[6].slice(i, i + 2), 16) * [.299, .587, .114][n], 0) > 150 ? "#111" : "#fff");
       box.classList.toggle("dark", dark(c[0]));
     }
   }
@@ -388,7 +404,19 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     r.onchange = () => send(key, state[key]);
     return el("label", { className: "row", "data-k": key }, label(title), r, out);
   }
-  const head = (title, ...more) => el("div", { className: "top" }, el("h1", {}, title), ...more, btn(words().close, () => toggle(false), "quiet"));
+  // a line on top of a page: what it's about, and the buttons for all of it
+  const tools = (text, ...more) => el("div", { className: "tools" }, text && el("small", {}, text), ...more);
+  // rows go into cards, every heading starts a new one. grids, plugins and the like are cards themselves
+  function boxed(list) {
+    const out = [];
+    let box = null, n = 0;
+    for (const x of list.flat(9).filter(Boolean)) {
+      if (x.matches(".grid,.pl,.tools,.bar,.out,p")) { box = null; out.push(x); continue; }
+      if (!box || x.localName === "h2") out.push(box = el("section", { className: "box", "data-k": "box" + n++ }));
+      box.append(x);
+    }
+    return out;
+  }
   const time = m => String(m / 60 | 0).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
   // ---- pages
@@ -397,15 +425,15 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const z = Math.round(state.zoom * 100), steps = [...new Set([75, 90, 100, 110, 125, 150, 175, 200, z])].sort((a, b) => a - b);
       const site = st.site && [el("h2", {}, w.site), el("div", { className: "row" }, label(w.design, w.design2), btn(w.open, () => design())), el("div", { className: "row" }, el("div", { className: "hint" },
         btn(w.help, () => visit("/help")), btn(w.support, () => visit("/support")), btn(w.logout, logout)))];
-      return [head(w.general),
-        lang(w.speak, w.speak2),
+      return [el("h2", {}, w.g_look), lang(w.speak, w.speak2),
         pick("slim", w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
         st.site && pick("pages", w.pages, w.pages2, state.pages, [["reforged", "reforged"], ["original", "original"]], v => send("pages", v)),
-        check("news", w.news, w.news2),
+        pick("zoom", w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
+        el("h2", {}, w.g_show), check("news", w.news, w.news2),
         check("friends", w.friends, w.friends2),
         check("fresh", w.live, w.live2),
-        pick("zoom", w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
-        slider("volume", w.volume), slider("sounds", w.beeps), check("auto", w.auto), check("tray", w.tray), accounts(w), carry(w), site || null, about(w)];
+        el("h2", {}, w.g_sound), slider("volume", w.volume), slider("sounds", w.beeps),
+        el("h2", {}, w.g_run), check("auto", w.auto), check("tray", w.tray), accounts(w), carry(w), site || null, about(w)];
     },
     music(w) {
       const song = state.song;
@@ -424,7 +452,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const own = el("textarea", { className: "txt", value: state.own_games || "", maxLength: 4000, ariaLabel: w.mygames, spellcheck: false, placeholder: "mygame.exe = моя игра" });
       own.onchange = () => send("own_games", state.own_games = own.value);
       const playing = state.games ? (state.game ? w.game + ": " + state.game : w.nogame) : w.games2;
-      return [head(w.music), check("player", w.player, w.player2), check("tint", w.tint, "", state.tint, !state.player), check("mood", w.mood, w.mood2),
+      return [el("h2", {}, w.g_player), check("player", w.player, w.player2), check("tint", w.tint, "", state.tint, !state.player),
+        el("h2", {}, w.g_mood), check("mood", w.mood, w.mood2),
         el("label", { className: "row" + (state.mood ? "" : " dim"), "data-k": "template" }, el("div", {}, w.how, show), text),
         check("games", w.games, playing),
         el("label", { className: "row" + (state.games ? "" : " dim"), "data-k": "own_games" }, label(w.mygames, w.own2), own),
@@ -452,14 +481,14 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
           b.dataset.k = t.id;
           return b;
         }
-        return el("div", { "data-k": t.id }, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] })), btn(w.share, () => share(t)), btn(sure === t.id ? w.sure : w.drop, () => {
+        return el("div", { "data-k": t.id }, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] }), "b soft sm"), btn(w.share, () => share(t), "b soft sm"), btn(sure === t.id ? w.sure : w.drop, () => {
           if (sure !== t.id) {
             sure = t.id;
             return draw();
           }
           sure = "";
           st.say({ t: "theme", do: "drop", id: t.id });
-        }, "quiet")));
+        }, "b soft sm")));
       };
       const mine = state.themes.filter(t => t.id.startsWith("my-")), rest = state.themes.filter(t => !t.id.startsWith("my-"));
       const file = el("input", { type: "file", accept: ".json,.txt", hidden: true });
@@ -472,9 +501,9 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         take(text);
       };
       const grid = (l, title, k) => el("div", { className: "grid", role: "radiogroup", ariaLabel: title, "data-k": k }, l.map(card));
-      return [head(w.themes, btn(w.create, () => make({ id: fresh(), name: w.my, colors: [...(find(state.theme) ?? rest[0]).colors] })),
+      return [tools(w.thmarket, btn(w.create, () => make({ id: fresh(), name: w.my, colors: [...(find(state.theme) ?? rest[0]).colors] })),
         btn(w.paste, async () => take(await navigator.clipboard.readText().catch(() => ""))), btn(w.file, () => file.click()), file),
-      el("small", {}, w.thmarket), note && el("small", { role: "status" }, note), mine.length ? [el("h2", {}, w.mine), grid(mine, w.mine, "mine"), el("h2", {}, w.ready)] : null, grid(rest, w.ready, "ready")];
+      note && el("p", { className: "quiet", role: "status" }, note), mine.length ? [el("h2", { className: "out" }, w.mine), grid(mine, w.mine, "mine"), el("h2", { className: "out" }, w.ready)] : null, grid(rest, w.ready, "ready")];
     },
     plugins(w) {
       const all = state.plugins, mine = all.filter(p => p.installed), fresh = all.filter(p => p.update);
@@ -508,7 +537,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
           fold.textContent = on ? w.less : w.more;
           fold.ariaExpanded = String(on);
           if (on) rise(long);
-        }, "lnk sm") : null;
+        }, "b soft sm") : null;
         if (fold) fold.ariaExpanded = String(opened.has(p.id));
         const card = el("div", { className: "pl" + (p.on ? " on" : ""), "data-k": "pl:" + p.id },
           el("div", { className: "meta" },
@@ -518,7 +547,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
             p.state === "bad" && el("small", { role: "status" }, w.bad),
             el("div", { className: "chips" }, tags.map(t => el("span", { className: "chip" }, t)),
               fold,
-              p.update && btn(w.update, () => st.say({ t: "plugin", id: p.id, on: true }), "lnk sm"),
+              p.update && btn(w.update, () => st.say({ t: "plugin", id: p.id, on: true }), "b soft sm"),
               p.installed && btn(sure === p.id ? w.remove2 : w.remove, () => {
                 if (sure !== p.id) {
                   sure = p.id;
@@ -526,7 +555,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
                 }
                 sure = "";
                 st.say({ t: "plugin", id: p.id, do: "remove" });
-              }, "quiet sm"))),
+              }, "b soft sm"))),
           acts);
         card.dataset.find = (n + " " + name(p.about) + " " + more + " " + tags.join(" ")).toLowerCase();
         return card;
@@ -544,8 +573,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         filter([...set.querySelectorAll(".pl")], set.querySelector("[data-k=none]"));
       };
       filter(cards, none);
-      return [head(w.plugins, el("span", { className: "quiet" }, w.count.replace("{n}", mine.length).replace("{m}", all.length)), btn(w.check, () => st.say({ t: "plugin", do: "look" }))),
-        el("small", {}, w.market2, " · ", btn(w.repo, () => away(LINKS.gh + "/tree/main/extras/plugins"), "lnk")),
+      return [tools([w.market2, " · ", btn(w.repo, () => away(LINKS.gh + "/tree/main/extras/plugins"), "lnk")], btn(w.check, () => st.say({ t: "plugin", do: "look" }))),
         el("div", { className: "bar", "data-k": "bar" }, q, seg), cards.length ? cards : el("p", { className: "quiet" }, w.none), none];
     },
     alerts(w) {
@@ -557,7 +585,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const blocked = state.notify && !state.allowed && el("div", { className: "row" }, btn(w.blocked, () => send("windows", true)));
       // "until 14:30" is not something you pick, it's what you picked
       const modes = [["off", w.off], state.quiet === "until" && ["until", w.until + " " + time(state.until)], ["hour", w.hour], ["morning", w.morning], ["hours", w.hours]].filter(Boolean);
-      return [head(w.alerts), blocked || null, check("notify", w.notify), check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
+      return [blocked || null, check("notify", w.notify), check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
         pick("quiet", w.quiet, w.quiet2, state.quiet, modes, v => v !== "until" && send("quiet", v)),
         state.quiet === "hours" && el("div", { className: "row", "data-k": "hours" }, label(w.hours, w.hours2), clock("from"), "—", clock("to")),
         st.site && [el("h2", {}, w.follow), el("small", {}, w.follow2), (() => {
@@ -581,7 +609,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       b.ariaLabel = w["k_" + id] + ": " + text;
       return el("div", { className: "row", "data-k": id }, label(w["k_" + id]), b);
     };
-    return [head(w.keys, btn(w.reset, () => send("keys", null))), el("small", {}, w.keys2),
+    return [tools(w.keys2, btn(w.reset, () => send("keys", null))),
       el("h2", {}, w.ksite), HOT.filter(([id]) => GO[id]).map(row), el("h2", {}, w.kdo), HOT.filter(([id]) => !GO[id]).map(row)];
   };
 
@@ -683,7 +711,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       };
       f.click();
     });
-    const rows = [el("div", { className: "row", "data-k": "carry" }, label(w.carry, cnote || w.carry2), el("div", { className: "hint" }, out, load))];
+    const rows = [el("h2", {}, w.g_carry), el("div", { className: "row", "data-k": "carry" }, label(w.carry, cnote || w.carry2), el("div", { className: "hint" }, out, load))];
     if (cargo) {
       const n = (k, x) => x ? w[k] + (x === true ? "" : " (" + x + ")") : "";
       const what = [n("c_set", !!cargo.settings), n("c_themes", cargo.themes?.length), n("c_plugins", (cargo.plugins?.on?.length || 0) + (cargo.plugins?.off?.length || 0)), n("c_data", !!Object.keys(cargo.data || {}).length), n("c_follow", cargo.follow?.length), n("c_packs", cargo.packs?.length)].filter(Boolean).join(", ");
@@ -1321,8 +1349,9 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(t === tab));
       return b;
-    }), el("div", { className: "ver" }, state.update ? w[state.update] : ["themes", "plugins"].includes(tab) ? state.github ? w.github : w.inside : "", el("div", {}, state.version)));
-    const body = el("div", { className: "body", role: "tabpanel" }, pages[tab](w));
+    }));
+    const ver = ["themes", "plugins"].includes(tab) ? state.github ? w.github : w.inside : "spaceten web desktop · " + state.version + (state.update && state.update !== "latest" ? " · " + w[state.update] : "");
+    const body = el("div", { className: "body", role: "tabpanel" }, boxed([pages[tab](w)]));
     body.dataset.tab = tab;
     const was = set.querySelector(".body");
     if (!was) {
@@ -1334,14 +1363,26 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         b.focus();
         b.click();
       };
-      set.replaceChildren(tabs, body);
+      const x = btn("", () => toggle(false), "b icon");
+      x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      set.replaceChildren(el("div", { className: "page" }, el("div", { className: "top" }, el("div", { className: "name" }, el("div", {}, el("h1"), el("small", { role: "status" })), x), tabs), body));
     } else {
-      patch(set.firstElementChild, tabs.children);
+      patch(set.querySelector(".tabs"), tabs.children);
       // a new tab comes in whole, the same one only changes where something changed.
       // the field you're in is left alone till you leave it, and so is a list that may be hanging open
       const hold = inside && (busy.matches("input.txt,textarea,input[type=range]") || (busy.matches("select") && busy !== settled));
-      was.dataset.tab === tab ? patch(was, body.children, hold ? busy : null) : was.replaceWith(body);
+      if (was.dataset.tab === tab) patch(was, body.children, hold ? busy : null);
+      else {
+        was.replaceWith(body);
+        set.scrollTop = 0;
+        // the cards come in one after another, like on our pages
+        [...body.children].slice(0, 8).forEach((n, i) => still.matches || n.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: i * 18, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+      }
     }
+    const top = set.querySelector(".name"), put1 = (n, t) => { if (n.textContent !== t) n.textContent = t; };
+    put1(top.querySelector("h1"), w.title);
+    put1(top.querySelector("small"), ver);
+    top.querySelector("button").title = top.querySelector("button").ariaLabel = w.close;
     // whatever had the focus is gone? keep it in here, or esc has nowhere to land
     if (inside && !set.contains(root.activeElement)) set.focus({ preventScroll: true });
     set.setAttribute("aria-label", w.title);
