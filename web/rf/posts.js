@@ -45,21 +45,25 @@
     e.category_name && link(({ forum: "/forum", bulletin: "/bulletins" }[e.kind] ?? "/blog") + "/category/" + encodeURIComponent(e.category_slug || e.category_id), "rf-tag", e.category_name),
   ];
   // only real tags go (the last one may be cut in half), "i <3 you" is words. &amp; and the like mean something only where there are tags
-  const plain = s => {
+  const plain = (s, marks) => {
     s = String(s ?? "");
-    let t = s.replace(/<(style|script)\b[\s\S]*?(<\/\1>|$)/gi, "").replace(/<[a-z!/][^>]*(>|$)/gi, " ");
+    const safe = marks ? R.guard(s) : s;
+    // no tags but the ones in code, and those are there to be read
+    if (marks && !safe) return s.trim();
+    let t = safe.replace(/<(style|script)\b[\s\S]*?(<\/\1>|$)/gi, "").replace(/<[a-z!/][^>]*(>|$)/gi, " ");
     if (t !== s && t.includes("&")) t = new DOMParser().parseFromString(t, "text/html").documentElement.textContent;
-    return t.replace(/\s+/g, " ").trim();
+    // quotes and code start on a line of their own, so the marks need the lines. on the page they run together anyway
+    return marks ? t.trim() : t.replace(/\s+/g, " ").trim();
   };
   // the face goes where the name next to it goes, so the keyboard stops there once
   const face = (e, size) => link(R.to(e), { tabIndex: -1, ariaHidden: "true" }, R.face(e, size));
   R.post = (e, { kind = false } = {}) => {
     if (e.kind === "layout") return layout(e);
-    const k = KIND[e.kind] || KIND.blog, to = k.path + e.id, text = plain(e.preview), end = new Date(e.expires_at || NaN);
+    const k = KIND[e.kind] || KIND.blog, to = k.path + e.id, marks = e.kind !== "forum", text = plain(e.preview, marks), end = new Date(e.expires_at || NaN);
     const c = el("article", { className: "rf-card rf-post" },
       div("rf-by", face(e, 36), div("", R.user(e), el("small", {}, R.when(e.created_at), kind && " · " + k.name())), div("rf-tags", tags(e))),
       link(to, "rf-title", e.title || T("без названия", "untitled")),
-      text && el("p", { className: "rf-cut" }, text),
+      text && el("p", { className: "rf-cut" }, marks ? R.marks(text, { flat: true }) : text),
       R.pics(e.media),
       div("rf-acts", R.like(e), (e.comment_count || e.allow_comments !== false && !e.closed) && link(to + "#comments", "rf-btn soft", icon("talk"), e.comment_count || T("обсудить", "discuss")),
         !isNaN(end) && el("small", { className: "rf-right" }, T("исчезнет ", "gone "), end.toLocaleDateString(T("ru-RU", "en-GB"), { day: "numeric", month: "short" }))));

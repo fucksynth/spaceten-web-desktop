@@ -371,9 +371,9 @@
   // the look of a blog post lives in its own box, so it can't repaint anything else
   const dressed = (text, theme, cls = "") => {
     // the text first: a player the css hides is music, and css_of looks for those among what was just made
-    const host = div(cls), sh = host.attachShadow({ mode: "open" }), inner = div("blog-content blog-entry st-blog-theme", R.body(text, "st-body")), { css, fonts } = R.css_of(theme);
+    const host = div(cls), sh = host.attachShadow({ mode: "open" }), inner = div("blog-content blog-entry st-blog-theme", R.body(text, "st-body", true)), { css, fonts } = R.css_of(theme);
     sh.append(
-      el("style", { textContent: ":host{display:block;contain:content;border-radius:14px;overflow:hidden}.st-body{padding:16px 18px;overflow-wrap:anywhere}.lines{white-space:pre-wrap}img{max-width:100%;height:auto;border-radius:10px}a{color:inherit}" }),
+      el("style", { textContent: ":host{display:block;contain:content;border-radius:14px;overflow:hidden}.st-body{padding:16px 18px;overflow-wrap:anywhere}.lines{white-space:pre-wrap}img{max-width:100%;height:auto;border-radius:10px}a{color:inherit}" + R.marksCss }),
       el("style", { textContent: css }), inner);
     return { host, fonts };
   };
@@ -419,7 +419,7 @@
         const { host, fonts } = dressed(e.body, e.theme_css, "rf-themed");
         R.fonts(fonts);
         body = host;
-      } else body = R.body(e.body);
+      } else body = R.body(e.body, undefined, kind !== "forum");
     }
     // a picture that's already in the text doesn't need to show twice
     const rest = (e.media || []).filter(id => kind === "layout" || !e.body?.includes(id));
@@ -471,10 +471,10 @@
     const old = div("rf-thumbs", kept.map(thumb));
     // only when something in it changed: players would start over
     const draw = () => {
-      const sig = !code && text.value.trim() && (css.value.trim() || /<[a-z]/i.test(text.value)) ? css.value + "\0" + text.value : "", first = !drawn;
+      const sig = !code && text.value.trim() && (css.value.trim() || /<[a-z]/i.test(text.value) || !forum && R.marked(text.value)) ? css.value + "\0" + text.value : "", first = !drawn;
       if (sig === drawn) return;
       drawn = sig;
-      look.replaceChildren(...(sig ? [el("small", { textContent: T("как это будет выглядеть", "how it will look") }), css.value.trim() ? dressed(text.value, css.value).host : R.body(text.value)] : []));
+      look.replaceChildren(...(sig ? [el("small", { textContent: T("как это будет выглядеть", "how it will look") }), css.value.trim() ? dressed(text.value, css.value).host : R.body(text.value, undefined, !forum)] : []));
       if (first && look.isConnected) R.grow(look);
     };
     const tell = () => { left.textContent = text.value.length + " / " + LIMIT[kind][1]; };
@@ -544,7 +544,7 @@
       if (ctx.alive()) R.go(at ? k.path + at : k.list, true); else R.toast(id ? T("сохранено", "saved") : T("опубликовано", "published"));
     }, "go");
     form.append(
-      R.field(T("название", "title"), title), R.field(code ? T("код", "code") : T("текст", "text"), text),
+      R.field(T("название", "title"), title), R.field(code ? T("код", "code") : T("текст", "text"), text, code || forum ? "" : T("**жирный**  *курсив*  __подчёркнутый__  ~~зачёркнутый~~  ||спойлер||  `код`  [текст](ссылка)  > цитата", "**bold**  *italic*  __underlined__  ~~struck~~  ||spoiler||  `code`  [words](link)  > quote")),
       div("rf-row", blog ? inline() : pics?.button, left), old, pics?.row ?? "", pics?.pick ?? "", look,
       div("rf-two",
         !forum && R.field(T("кому видно", "who sees it"), vis), cats.length > 0 && R.field(T("раздел", "section"), cat),

@@ -278,7 +278,7 @@
     }
   }
   // text -> { node, css, players }. opt.ids keeps ids (profiles), opt.loose allows position (profiles live in their own box),
-  // opt.links makes plain addresses clickable, opt.theme is the theme's own code: a player that starts by itself there is background music
+  // opt.links makes plain addresses clickable, opt.marks draws **bold** and the rest, opt.theme is the theme's own code: a player that starts by itself there is background music
   R.html = (text, opt = {}) => {
     const out = { node: document.createDocumentFragment(), css: "", players: 0 };
     text = String(text ?? "");
@@ -289,7 +289,7 @@
     let nodes = 0, imgs = 0;
     const walk = (from, to, deep, links) => {
       for (const n of from.childNodes) {
-        if (n.nodeType === 3) { to.append(links ? R.text(n.data) : n.data); continue; }
+        if (n.nodeType === 3) { to.append(links ? opt.marks && n.data.trim() ? R.marks(n.data) : R.text(n.data) : n.data); continue; }
         if (n.nodeType !== 1 || ++nodes > MAX.nodes || deep > MAX.deep) continue;
         const tag = n.localName;
         if (GONE.has(tag)) continue;
@@ -354,11 +354,157 @@
     walk(doc.body, out.node, 0, !!opt.links);
     return out;
   };
-  // a post: html if there's some in it, and line breaks the way they were typed
-  R.body = (text, cls = "rf-body") => {
-    const s = String(text ?? "");
-    if (!/<[a-z!/][^>]*>/i.test(s)) return R.div(cls + " lines", R.text(s));
-    const { node } = R.html(s, { links: true });
+  // ---- marks in blog posts and bulletins: **bold**, *slanted*, __under__, ~~gone~~, ||spoiler||, `code`, [words](address), > quotes.
+  // the rules are the site's own to the letter, so a post reads the same here and there
+  const STYLE = { "**": "strong", "*": "em", "__": "u", "~~": "s", "||": "spoiler" };
+  const CODE = /(?<![\\`])`(?!`)(?<code>(?:\\[\\`]|[^\\`\r\n]|\\(?![\\`]))+)`(?!`)/;
+  const MARK = [
+    /\\(?<escaped>[\\*_~|>`[\]])/, CODE,
+    /\[(?<label>[^\][\r\n]+)\]\((?<to>https?:\/\/(?:\\[)\\]|\([^\s<>"()]*\)|[^\\\s<>"()])+)\)/,
+    /(?<![\p{L}\p{N}_@./-])(?<bare>(?:https?:\/\/|www\.)[^\s<>"']+)/u,
+    /(?<run>\*+|_{2,}|~{2,}|\|{2,})/,
+  ].map(r => r.source).join("|");
+  const FENCE = /^```[\w+#.-]*[ \t]*\r?\n(?<block>(?:[^\r\n]*\r?\n)*?)^```[ \t]*(?=\r?$)/;
+  const BLOCK = new RegExp(FENCE.source + "|" + /^(?<quote>(?:\*\*)?>[^\r\n]*(?:\r?\n>[^\r\n]*)*)/.source, "gm");
+  const GUARD = new RegExp([FENCE, CODE, /<!--[\s\S]*?-->|<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>|</].map(r => r.source).join("|"), "gim");
+  const word = /[\p{L}\p{N}_]/u, solid = /\S/;
+  // tags inside of code are only text. without a single real tag it isn't html at all ("i <3 you" is words), and the answer is empty
+  R.guard = s => {
+    s = String(s ?? "");
+    let tags = false;
+    const t = s.replace(GUARD, (x, ...more) => {
+      if (x[0] !== "<") return x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      tags ||= /[a-z!/]/i.test(s[more.find(Number.isInteger) + 1] ?? "");
+      return x;
+    });
+    return tags ? t : "";
+  };
+  // text -> a tree. cut: the end may be missing, then a spoiler nobody closed hides everything after it
+  const tree = (text, cut, linked = true) => {
+    const re = new RegExp(MARK, "giu"), top = [], open = [], now = () => open.at(-1)?.kids ?? top;
+    let buf = "", at = 0;
+    const flush = () => { if (buf) now().push({ t: "text", v: buf }); buf = ""; };
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+      buf += text.slice(at, m.index);
+      at = re.lastIndex;
+      const { escaped, code, label, to, bare, run } = m.groups;
+      if (escaped !== undefined) buf += escaped;
+      else if (code !== undefined) { flush(); now().push({ t: "code", v: code.replace(/\\([\\`])/g, "$1") }); }
+      else if (to !== undefined) { flush(); now().push(linked ? { t: "link", to: to.replace(/\\([)\\])/g, "$1"), kids: tree(label, cut, false), v: m[0] } : { t: "plain", v: m[0] }); }
+      else if (bare !== undefined) {
+        // marks right after an address close what's around it, they aren't part of it
+        const end = /([*_~|]+)[.,!?;:]*$/.exec(bare);
+        if (end && open.some(o => end[1].includes(o.mark))) re.lastIndex = at = m.index + end.index;
+        buf += text.slice(m.index, at);
+      } else {
+        const before = text[m.index - 1] ?? "", after = text[at] ?? "";
+        const opens = solid.test(after) && (run !== "__" || !word.test(before)), closes = solid.test(before) && (run !== "__" || !word.test(after));
+        for (let x = run; x;) {
+          const last = open.at(-1);
+          if (last && closes && (x === last.mark || x.startsWith(last.mark) && x.startsWith("***") || last.mark === "||" && x === "||||")) {
+            flush();
+            open.pop();
+            now().push({ t: "style", mark: last.mark, kids: last.kids });
+            x = x.slice(last.mark.length);
+            continue;
+          }
+          const mark = x === "***" ? "**" : x;
+          if (!opens || !Object.hasOwn(STYLE, mark) || open.some(o => o.mark === mark)) { buf += x; break; }
+          flush();
+          open.push({ mark, kids: [] });
+          x = x.slice(mark.length);
+        }
+      }
+    }
+    buf += text.slice(at);
+    flush();
+    while (open.length) {
+      const o = open.pop();
+      if (cut && o.mark === "||") now().push({ t: "style", ...o }); else now().push({ t: "plain", v: o.mark }, ...o.kids);
+    }
+    return top;
+  };
+  const words = list => list.map(x => x.v !== undefined && x.t !== "link" ? x.v : words(x.kids)).join("");
+  const secret = list => list.some(x => x.t === "style" && (x.mark === "||" || secret(x.kids)));
+  // closed, it's only as wide as what's in it. the words themselves come when you ask for them
+  const spoiler = (make, wide) => {
+    const b = R.el("button", { type: "button", className: "publication-spoiler", title: R.T("показать спойлер", "show the spoiler"), ariaLabel: R.T("показать спойлер", "show the spoiler"), style: `inline-size:${Math.min(Math.max(wide, 2), 60)}ch` });
+    const box = R.el("span", { className: "publication-spoiler-frame" }, b);
+    b.onclick = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const open = R.el("span", { className: "publication-spoiler-revealed", tabIndex: -1 }, make());
+      box.replaceChildren(open);
+      if (!e.detail) open.focus({ preventScroll: true });
+      R.move(open, [{ opacity: 0, filter: "blur(4px)" }, { opacity: 1, filter: "none" }], 180);
+    };
+    return box;
+  };
+  const leaf = (n, text, href) => href && text.trim() ? R.away(href, n) : n;
+  const grow = (list, o) => list.map(x => {
+    if (x.t === "style") {
+      if (x.mark === "||") return spoiler(() => grow(x.kids, o), Math.max(...words(x.kids).split(/\r?\n/).map(s => s.length)));
+      return R.el(STYLE[x.mark], {}, grow(x.kids, o));
+    }
+    if (x.t === "link") {
+      const inner = { links: o.links, auto: false };
+      let ok = false;
+      try { const u = new URL(x.to); ok = !u.username && !u.password; } catch {}
+      if (!ok) return x.v;
+      if (!o.links) return grow(x.kids, inner);
+      // a spoiler can't open inside of a link, so the link goes inside of the spoiler
+      return secret(x.kids) ? grow(x.kids, { ...inner, href: x.to }) : R.away(x.to, grow(x.kids, inner));
+    }
+    if (x.t === "code") return leaf(R.el("code", { textContent: x.v }), x.v, o.href);
+    return o.href ? leaf(x.v, x.v, o.href) : o.auto && x.t === "text" ? R.text(x.v) : x.v;
+  });
+  // flat: for the lists, everything in one line and nothing to click but spoilers
+  R.marks = (text, { flat = false } = {}) => {
+    const out = document.createDocumentFragment(), s = String(text ?? "");
+    const line = t => { if (t) out.append(...grow(tree(t, flat), { links: !flat, auto: !flat }).flat(9)); };
+    let at = 0;
+    for (const m of s.matchAll(BLOCK)) {
+      const { block, quote } = m.groups;
+      line(s.slice(at, m.index).replace(/\r?\n$/, ""));
+      if (flat) out.append(" ");
+      if (block !== undefined) {
+        const code = R.el("code", { textContent: block.replace(/\r?\n$/, "") });
+        out.append(flat ? code : R.el("pre", { className: "publication-code" }, code));
+      } else {
+        const ended = quote.endsWith("||"), folds = quote.startsWith("**>") && (ended || flat);
+        const inner = (folds && ended ? quote.slice(0, -2) : quote).replace(/^(?:\*\*)?>[ \t]?/gm, "");
+        const make = () => grow(tree(inner, flat), { links: !flat, auto: !flat });
+        if (flat) out.append(...(folds ? [spoiler(make, 12)] : make().flat(9)));
+        else {
+          const q = R.el("blockquote", { className: "publication-quote" }, make());
+          out.append(folds ? R.el("details", { className: "publication-quote-details" }, R.el("summary", { textContent: R.T("показать цитату", "show the quote") }), q) : q);
+        }
+      }
+      if (flat) out.append(" ");
+      at = m.index + m[0].length;
+      at += s.startsWith("\r\n", at) ? 2 : s[at] === "\n" ? 1 : 0;
+    }
+    line(s.slice(at));
+    return out;
+  };
+  // is there anything to draw at all, roughly
+  R.marked = s => /\*|__|~~|\|\||`|\]\(|^>/m.test(String(s ?? ""));
+  // what it looks like in a post with a look of its own too, so it's here and not with the rest of the styles. a theme can say otherwise
+  R.marksCss = `:where(.publication-code){margin:.5em 0;padding:.5em .7em;border-radius:8px;background:#78869b25;white-space:pre;overflow-x:auto}
+:where(.publication-quote,.publication-quote-details){margin:.5em 0;padding:.35em .8em;border-inline-start:3px solid #5488c9;border-radius:0 8px 8px 0;background:#5488c918;white-space:pre-wrap}
+:where(.publication-quote-details .publication-quote){margin:.3em 0 0;padding:0;border:0;background:none}
+:where(.publication-quote-details summary){cursor:pointer}
+:where(.publication-spoiler-frame){display:inline-block;max-inline-size:100%;margin-inline:.1em;vertical-align:bottom}
+:where(.publication-spoiler){appearance:none;max-inline-size:100%;block-size:1.25em;margin:0;padding:0;border:0;border-radius:5px;font:inherit;color:inherit;cursor:pointer;vertical-align:-.25em;background:radial-gradient(circle,currentColor .7px,transparent 1px) 0 0/5px 5px,radial-gradient(circle,currentColor .6px,transparent .9px) 2px 3px/7px 6px,#78869b40;opacity:.62;transition:opacity .15s}
+:where(.publication-spoiler:hover){opacity:.85}
+:where(.publication-spoiler:focus-visible,.publication-spoiler-revealed:focus-visible){outline:2px solid #5488c9;outline-offset:2px}`;
+
+  // a post: html if there's some in it, and line breaks the way they were typed. marks: only blog posts and bulletins have them
+  R.body = (text, cls = "rf-body", marks = false) => {
+    let s = String(text ?? "");
+    if (marks) { const t = R.guard(s); if (!t) return R.div(cls + " lines", R.marks(s)); s = t; }
+    else if (!/<[a-z!/][^>]*>/i.test(s)) return R.div(cls + " lines", R.text(s));
+    const { node } = R.html(s, { links: true, marks });
     const box = R.div(cls + (/<(p|br|div|table|h\d|ul|ol|blockquote)\b/i.test(s) ? "" : " lines"), node);
     // a margin or a transform can't carry it over the buttons around. a post with a look of its own already sits in a box
     if (cls === "rf-body") box.style.contain = "paint";

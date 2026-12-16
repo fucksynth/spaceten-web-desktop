@@ -133,6 +133,6 @@ html.rf-on,html.rf-on body{overflow:hidden!important;scrollbar-gutter:auto!impor
 @media(max-width:900px){.rf-cols{grid-template-columns:minmax(0,1fr)}.rf-cols>aside{order:-1}}
 @media(max-width:680px){.rf-view{padding:14px 12px 50px}.rf-two{grid-template-columns:minmax(0,1fr)}.rf-pbar{flex-wrap:wrap}.rf-pname{flex-basis:130px}.rf-pname small{display:none}.rf-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.rf-prow{flex-wrap:wrap}.rf-prow>div:nth-child(2){flex-basis:110px}}
 @media(prefers-reduced-motion:reduce){#rf,#rf *,#rf *::before,#rf details::details-content{animation:none!important;transition:none!important}}`;
-  R.css(PARTS + PAGE);
+  R.css(PARTS + PAGE + R.marksCss);
   R.sheet = () => PARTS;
 })();

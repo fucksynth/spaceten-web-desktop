@@ -1,4 +1,16 @@
 {
+ "1.1.3": {
+  "ru": [
+   "в блогах и бюллетенях работает оформление: **жирный**, *курсив*, зачёркнутый, код, цитаты и ссылки со своим текстом",
+   "спойлеры закрыты, пока на них не нажмёшь, и в ленте тоже",
+   "в редакторе есть подсказка по оформлению, а запись сразу видно такой, какой она получится"
+  ],
+  "en": [
+   "blogs and bulletins show formatting: **bold**, *italic*, struck out, code, quotes and links with words of their own",
+   "spoilers stay shut until you click them, in the lists too",
+   "the editor has a hint about formatting and shows the post the way it will look"
+  ]
+ },
  "1.1.2": {
   "ru": [
    "комментарии отправляются по enter, как сообщения в чате. новая строка — shift+enter",
