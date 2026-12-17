@@ -135,4 +135,6 @@ html.rf-on,html.rf-on body{overflow:hidden!important;scrollbar-gutter:auto!impor
 @media(prefers-reduced-motion:reduce){#rf,#rf *,#rf *::before,#rf details::details-content{animation:none!important;transition:none!important}}`;
   R.css(PARTS + PAGE + R.marksCss);
   R.sheet = () => PARTS;
+  // everything, for our parts inside of the app's settings
+  R.sheets = () => PARTS + PAGE;
 })();

@@ -8,6 +8,7 @@
 // @tags en: speed, reading
 // @author: Dekavan
 // @version: 1.2
+// @for: original
 let live = true;
 
 // chats (the site's, the app's own, the phone's) and open dialogs keep their own loading

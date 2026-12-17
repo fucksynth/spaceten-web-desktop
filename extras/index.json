@@ -1,5 +1,5 @@
 {
- "rev": 1797356088,
+ "rev": 1797528808,
  "format": 1,
  "themes": [
   {
@@ -455,37 +455,11 @@
      "look"
     ]
    },
+   "for": "chat",
    "author": "fucksynth",
    "version": "1.1",
-   "size": 4693,
-   "sha256": "100ef9ea180e3a7f1a4db83e20ec4ca5a9379dd07d83533c59887c7d304cc9af"
-  },
-  {
-   "id": "clean",
-   "name": {
-    "ru": "без счётчиков букв",
-    "en": "no letter counters"
-   },
-   "about": {
-    "ru": "убирает «0 / 254 characters» под полями. если перебрал, счётчик вернётся",
-    "en": "hides \"0 / 254 characters\" under the fields. go over the limit and it comes back"
-   },
-   "more": {
-    "ru": "под полями ввода сайт пишет, сколько букв осталось. плагин прячет счётчик, пока ты не упёрся в лимит.",
-    "en": "the site shows how many letters are left under every field. this hides the counter until you hit the limit."
-   },
-   "tags": {
-    "ru": [
-     "вид"
-    ],
-    "en": [
-     "look"
-    ]
-   },
-   "author": "fucksynth",
-   "version": "1.2",
-   "size": 2300,
-   "sha256": "6dc27adfded3cb7f1a363d9850105021fa667452cff06d3eff08dafa30777cdf"
+   "size": 4707,
+   "sha256": "9786dd393b4a39e0acf6fa7203e785aa32429ec6c1ce2bda54ef8118ac17014c"
   },
   {
    "id": "dbltap",
@@ -569,10 +543,11 @@
      "handy"
     ]
    },
+   "for": "chat",
    "author": "fucksynth",
    "version": "1.3",
-   "size": 5075,
-   "sha256": "b4168a1f0e24cab013df053a62fbc98031d72c03ffb57f6ea0836fb967b61091"
+   "size": 5089,
+   "sha256": "69440c3c4bc9af42fe8ad5aff310fd467ac5ba707ca024d82421db2e5fc9328a"
   },
   {
    "id": "embeds",
@@ -633,62 +608,6 @@
    "sha256": "1412776d65f14a975878808dd826485601939d47877776063e79122112d428b9"
   },
   {
-   "id": "handle",
-   "name": {
-    "ru": "ник в углу",
-    "en": "username in the corner"
-   },
-   "about": {
-    "ru": "рядом с именем на профиле — ник, типа @synth22. ткнул — скопировалась ссылка на профиль",
-    "en": "the username right next to the name on a profile, like @synth22. click it and the profile link is copied"
-   },
-   "more": {
-    "ru": "на профиле рядом с именем появляется @ник, в оформлении самого профиля. имя часто не совпадает с ником, а тут он всегда виден. клик копирует ссылку на профиль, чтобы скинуть кому-то.",
-    "en": "a profile shows @username right next to the name, dressed like the rest of the profile. names often don't match usernames, this way it's always there. a click copies the profile link so you can send it to someone."
-   },
-   "tags": {
-    "ru": [
-     "люди",
-     "удобство"
-    ],
-    "en": [
-     "people",
-     "handy"
-    ]
-   },
-   "author": "fucksynth",
-   "version": "1.5",
-   "size": 6766,
-   "sha256": "c562aa409975de3ab3b7eeac6ec87b0d454f05cd0e815f46bad975346b206a27"
-  },
-  {
-   "id": "hotkeys",
-   "name": {
-    "ru": "быстрые клавиши",
-    "en": "hotkeys"
-   },
-   "about": {
-    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди",
-    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people"
-   },
-   "more": {
-    "ru": "alt+1 главная, alt+2 сообщения, alt+3 активность, alt+4 люди. с 1.0.0 клавиши есть прямо в настройках, там их можно поменять — плагин нужен только старым версиям.",
-    "en": "alt+1 home, alt+2 messages, alt+3 activity, alt+4 people. since 1.0.0 the app has hotkeys in settings that you can change, this one is only for older versions."
-   },
-   "tags": {
-    "ru": [
-     "удобство"
-    ],
-    "en": [
-     "handy"
-    ]
-   },
-   "author": "fucksynth",
-   "version": "1.3",
-   "size": 1526,
-   "sha256": "e48dade1c1f7c87737bf801919156561d07f636c76a81a21fc0c20c2de0e02c3"
-  },
-  {
    "id": "links",
    "name": {
     "ru": "чистые ссылки",
@@ -739,10 +658,11 @@
      "reading"
     ]
    },
+   "for": "original",
    "author": "Dekavan",
    "version": "1.2",
-   "size": 8403,
-   "sha256": "496f374ed4ad31bc9e099ff4014a170c96fc955f910ca5a6390139a26ff791ce"
+   "size": 8421,
+   "sha256": "40f58c704356344fb27d799396e28fb93caee69fbecb2827be0637620341a67a"
   },
   {
    "id": "mentions",
@@ -861,33 +781,6 @@
    "sha256": "d7a61e10a93e13553cb06951c4e8145938a7a3c53aa2ea7515cffa8f2d165f66"
   },
   {
-   "id": "pictures",
-   "name": {
-    "ru": "картинки крупно",
-    "en": "big pictures"
-   },
-   "about": {
-    "ru": "жмёшь на картинку, и она открывается на весь экран. ещё раз или esc, и закрылась",
-    "en": "click a picture to see it full screen. click again or hit esc to close"
-   },
-   "more": {
-    "ru": "клик по картинке в посте или комменте открывает её на весь экран. клик ещё раз или esc закрывает. картинки внутри кнопок и ссылок на другие страницы не трогает.",
-    "en": "click a picture in a post or comment to see it full screen. click again or press esc to close. pictures inside buttons and links to other pages are left alone."
-   },
-   "tags": {
-    "ru": [
-     "картинки"
-    ],
-    "en": [
-     "pictures"
-    ]
-   },
-   "author": "fucksynth",
-   "version": "1.3",
-   "size": 2587,
-   "sha256": "f97309dad9dc2b84fe68568964731c21c1b02f674bad76845ddefd9e01086ddb"
-  },
-  {
    "id": "quiet",
    "name": {
     "ru": "без автозапуска музыки",
@@ -938,10 +831,11 @@
      "reading"
     ]
    },
+   "for": "original",
    "author": "fucksynth",
    "version": "1.4",
-   "size": 5536,
-   "sha256": "134ad9f1a1b5ac044b4ccc0504b8d788e1a3d830ad5abe78d006b6dfee8bb3b2"
+   "size": 5554,
+   "sha256": "23b07513ee091ae621d4d14991e8e78ec8875d1742655390f337d6f19f66b0e0"
   },
   {
    "id": "still",
@@ -973,35 +867,6 @@
    "sha256": "38f48e73fb953e4ebc539fe14b39360415bd3c301cd05ea0f4faf238aec0a15d"
   },
   {
-   "id": "swipe",
-   "name": {
-    "ru": "ответ свайпом",
-    "en": "swipe to reply"
-   },
-   "about": {
-    "ru": "потяни сообщение вправо — и пишешь ответ на него",
-    "en": "drag a message to the right and you're replying to it"
-   },
-   "more": {
-    "ru": "в чате потяни любое сообщение пальцем вправо — появится стрелка, отпустил, и снизу уже ответ на это сообщение, поле ввода в фокусе. на компьютере то же самое делает двойной клик по сообщению.",
-    "en": "in a chat, drag any message to the right with your finger, an arrow shows up, let go and you're replying to that message with the box focused. on a computer a double click on a message does the same."
-   },
-   "tags": {
-    "ru": [
-     "чат",
-     "телефон"
-    ],
-    "en": [
-     "chat",
-     "phone"
-    ]
-   },
-   "author": "fucksynth",
-   "version": "1.1",
-   "size": 5643,
-   "sha256": "2d0fa62db9af58c41a5c10e76b3b15b4a63dcf971b789ac2348f701a1af96c72"
-  },
-  {
    "id": "time",
    "name": {
     "ru": "точное время",
@@ -1025,10 +890,11 @@
      "handy"
     ]
    },
+   "for": "original",
    "author": "fucksynth",
    "version": "1.2",
-   "size": 14690,
-   "sha256": "e84bb81af6e90c525100e646848b60ff394b403a2b9cc185ab9dbeb4b7d83d9c"
+   "size": 14708,
+   "sha256": "5fb1f8dc5af2cb5a18d27ff682228e74f0e0f2ebb77c6b5962572eb6bc15c54c"
   },
   {
    "id": "top",

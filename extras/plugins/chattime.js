@@ -8,6 +8,7 @@
 // @tags en: chat, look
 // @author: fucksynth
 // @version: 1.1
+// @for: chat
 // the last one of a run says it all. "edited" belongs to one message, so it stays
 spaceten.css(`
 .legacy-messenger .msg-box.stp-run > .msg-time > :is(time, .msg-status) { display: none; }

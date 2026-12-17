@@ -237,9 +237,11 @@
   };
 
   R.toast = (t, bad) => {
-    root?.querySelector(".rf-toast")?.remove();
+    // the settings cover the page, and what's said about something in there has to be on top of them
+    const home = st.cover?.() ?? root;
+    home?.querySelector(".rf-toast")?.remove();
     const b = el("div", { className: "rf-toast" + (bad ? " bad" : ""), role: bad ? "alert" : "status" }, t);
-    root?.append(b);
+    home?.append(b);
     move(b, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], 200);
     setTimeout(async () => { await move(b, [{ opacity: 1 }, { opacity: 0, transform: "translateY(8px)" }], 160, { fill: "forwards" })?.finished; b.remove(); }, bad ? 5000 : 2600);
   };

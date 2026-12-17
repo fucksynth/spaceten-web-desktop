@@ -213,8 +213,8 @@
   };
   // a switch or a choice belongs to its words: a click on them counts, and a screen reader says them
   const line = (title, about, what) => el(what?.matches("input,select") ? "label" : "div", { className: "rf-set", style: what?.matches("input") ? "cursor:pointer" : "" }, div("", el("b", {}, title), about && el("small", {}, about)), what);
-  route(/^\/settings\/?$/, async (m, q, ctx) => {
-    ctx.head(T("аккаунт", "account"));
+  // the app's settings show the same boxes (panel.js). site: how to get to the site's own page from there
+  R.account = async (ctx, site = () => R.original()) => {
     const [a, sessions, n, me] = await Promise.all([R.get("/auth/account", 0), ...["/auth/sessions", "/notifications/settings"].map(x => R.get(x, 0).catch(() => null)), R.me().catch(() => null)]);
     const lost = () => [el("p", {}, T("это не загрузилось", "this didn't load")), btn(T("ещё раз", "try again"), () => ctx.again())];
     // one after another, so quick clicks end up on the site in the order you made them
@@ -252,7 +252,6 @@
     }, "go");
     const kinds = { messages: T("сообщения", "messages"), friends: T("друзья", "friends"), relationships: T("отношения", "relationships"), activity: T("комментарии, лайки, упоминания", "comments, likes, mentions"), previews: T("показывать текст", "show the text") };
     return [
-      R.head(T("аккаунт", "account"), { sub: T("это настройки самого spaceten. настройки программы — по шестерёнке в панели", "these are spaceten's own settings. the app's settings are behind the gear in the panel") }),
       box(T("кто что видит", "privacy"),
         line(T("закрытый профиль", "private profile"), T("видят только друзья", "only friends can see it"), R.check(a.private, set("private"))), line(T("показывать, что я в сети", "show when i'm online"), "", R.check(a.show_presence, set("show_presence"))),
         line(T("кто пишет в личку", "who can message me"), "", who("message_policy")), line(T("кто комментирует профиль", "who can comment on my profile"), "", who("comment_policy")), link("/blocks", "rf-btn", icon("block"), T("чёрный список", "blocked people"))),
@@ -271,8 +270,12 @@
         }));
         return row;
       }) : lost()),
-      box(T("ещё", "more"), el("p", {}, T("вход по коду, вход по qr и удаление аккаунта открываются на странице сайта", "two-factor login, qr login and deleting the account open on the site's page")), btn(T("открыть страницу сайта", "open the site's page"), () => R.original())),
+      box(T("ещё", "more"), el("p", {}, T("вход по коду, вход по qr и удаление аккаунта открываются на странице сайта", "two-factor login, qr login and deleting the account open on the site's page")), btn(T("открыть страницу сайта", "open the site's page"), () => site())),
     ];
+  };
+  route(/^\/settings\/?$/, async (m, q, ctx) => {
+    ctx.head(T("аккаунт", "account"));
+    return [R.head(T("аккаунт", "account"), { sub: T("это же есть в настройках программы, по шестерёнке в панели", "the same is in the app's settings, behind the gear in the panel") }), ...await R.account(ctx)];
   });
   route(/^\/settings\/notifications\/?$/, () => { R.go("/settings", true); return null; });
 

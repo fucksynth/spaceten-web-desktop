@@ -60,10 +60,14 @@ for p in root.glob("plugins/*.js"):
             tags.setdefault(k, {})[lang] = [t.strip() for t in v.split(",") if t.strip()] if k == "tags" else v
     if {"ru", "en"} - tags.get("name", {}).keys() or {"ru", "en"} - tags.get("about", {}).keys():
         sys.exit(f"{p.name} needs @name and @about in both ru and en")
-    one = dict(re.findall(r"^// @(author|version): (.+)$", text, re.M))
+    one = dict(re.findall(r"^// @(author|version|for): (.+)$", text, re.M))
     if not re.fullmatch(r"[0-9]+\.[0-9]+(\.[0-9]+)?", one.get("version", "").strip()) or not one.get("author", "").strip():
         sys.exit(f"{p.name} needs @author and a @version like 1.0")
-    plugins.append({"id": p.stem, **tags, "author": one["author"].strip(), "version": one["version"].strip(), "size": len(code), "sha256": hashlib.sha256(code).hexdigest()})
+    # only the site's own pages or its own chat have a use for it, so the new pages don't offer it
+    only = one.get("for", "").strip()
+    if only not in ("", "original", "chat"):
+        sys.exit(f"{p.name}: @for is original or chat")
+    plugins.append({"id": p.stem, **tags, **({"for": only} if only else {}), "author": one["author"].strip(), "version": one["version"].strip(), "size": len(code), "sha256": hashlib.sha256(code).hexdigest()})
 
 new = {"format": 1, "themes": [t for _, t in sorted(themes, key=lambda x: (x[0], x[1]["id"]))], "plugins": sorted(plugins, key=lambda x: x["id"])}
 out = root / "index.json"

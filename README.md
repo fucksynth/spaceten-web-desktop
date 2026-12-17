@@ -31,7 +31,7 @@ since 1.1.0 it's almost only the api that's left from spaceten, the pages are ou
 blogs, bulletins, the forum, layouts, posts with comments, people, friends and requests, activity,
 profiles, editors, the account and reports.
 
-- **the switch**: settings → general → "pages". `reforged` is ours, `original` is the way the site
+- **the switch**: settings → looks → "whose pages". `reforged` is ours, `original` is the way the site
   makes them. it changes right away, no restart
 - **profiles get old themes**: a themed profile is put together the way the site does it, the same
   blocks, tables, classes and sizes, so there's nothing to rewrite. every profile
@@ -108,6 +108,8 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 | reload the page | off, set your own |
 
 ### your profile
+- **the account is in settings too**: who sees what, the site's notifications, name, email, password
+  and where you're logged in
 - `ctrl` + `e` turns your profile into a canvas with spaceten studio on the right: themes,
   widgets, players, colors, fonts, even the bulletins box. click a label or a text on the page and
   change it right there, click a widget and its settings open. nothing goes up until you hit save
@@ -124,11 +126,12 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 - **themes**: 20 ready-made, with their authors, more come from this repo, or make your own right in the app and send friends the code.
   profiles with their own style stay the way their owners made them
 - **plugin market**: what each one does, who made it, version and size, search. install, turn off
-  and remove in one click, updates come in by themselves straight from this repo. 27 right now:
-  full width, big pictures, drafts, clean links, dense chat, big text, no animations, no music
-  autoplay, no letter counters, notes on people, hide people, videos and music from links, keep your
-  scroll, back to top, fold long stuff, warm screen at night, username next to the name, bookmarks, exact time, mention highlight, the old hotkeys, lite pages,
-  swipe to reply, quick phrases, blurred pictures, double tap to like and short times in chat
+  and remove in one click, updates come in by themselves straight from this repo. 22 right now:
+  full width, clean links, dense chat, big text, no animations, no music autoplay, notes on people,
+  hide people, videos and music from links, back to top, fold long stuff, warm screen at night,
+  bookmarks, mention highlight, quick phrases, blurred pictures and double tap to like. five more are
+  for the site's own pages and chat, reforged has that built in and doesn't offer them: keep your
+  scroll, exact time, lite pages, drafts and short times in chat
 
 ### everything in one file
 - settings → general → "save": settings, your themes, plugins, notes, bookmarks and stickers in one
@@ -185,6 +188,9 @@ spaceten.each("a", a => { a.title = a.href; });
 | `spaceten.go(path)` | open a page without reloading |
 | `spaceten.store.get / set` | remember something |
 | `spaceten.undo(f)` | clean up when the plugin gets turned off |
+
+only for the site's own pages? add `// @for: original`, only for its chat: `// @for: chat`. then reforged
+doesn't offer it.
 
 everything you add through `spaceten` goes away by itself when it's turned off. run
 `python tools/pack.py` at the end, it builds the list.

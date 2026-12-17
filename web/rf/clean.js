@@ -490,7 +490,8 @@
   // is there anything to draw at all, roughly
   R.marked = s => /\*|__|~~|\|\||`|\]\(|^>/m.test(String(s ?? ""));
   // what it looks like in a post with a look of its own too, so it's here and not with the rest of the styles. a theme can say otherwise
-  R.marksCss = `:where(.publication-code){margin:.5em 0;padding:.5em .7em;border-radius:8px;background:#78869b25;white-space:pre;overflow-x:auto}
+  R.marksCss = `:where(.rf-body,.st-body) img[src^='/api/v1/media/']:not(a *,button *,summary *){cursor:zoom-in}
+:where(.publication-code){margin:.5em 0;padding:.5em .7em;border-radius:8px;background:#78869b25;white-space:pre;overflow-x:auto}
 :where(.publication-quote,.publication-quote-details){margin:.5em 0;padding:.35em .8em;border-inline-start:3px solid #5488c9;border-radius:0 8px 8px 0;background:#5488c918;white-space:pre-wrap}
 :where(.publication-quote-details .publication-quote){margin:.3em 0 0;padding:0;border:0;background:none}
 :where(.publication-quote-details summary){cursor:pointer}
@@ -508,6 +509,13 @@
     const box = R.div(cls + (/<(p|br|div|table|h\d|ul|ol|blockquote)\b/i.test(s) ? "" : " lines"), node);
     // a margin or a transform can't carry it over the buttons around. a post with a look of its own already sits in a box
     if (cls === "rf-body") box.style.contain = "paint";
+    // a picture in the text opens like the ones under it. not the tiny ones, those are part of a line, and not in a link
+    box.addEventListener("click", x => {
+      const i = x.target;
+      if (!i.matches("img[src^='/api/v1/media/']") || i.closest("a,button,summary") || i.clientWidth < 60 && i.naturalWidth <= i.clientWidth) return;
+      x.preventDefault();
+      st.view?.(i.getAttribute("src"));
+    });
     return box;
   };
 })();

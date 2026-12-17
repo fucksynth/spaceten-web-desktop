@@ -8,6 +8,7 @@
 // @tags en: chat, handy
 // @author: fucksynth
 // @version: 1.3
+// @for: chat
 const key = () => /^\/messenger\/([\w-]+)\/?$/.exec(location.pathname)?.[1];
 const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
 // [chat, text] pairs, newest last. 1.0 kept a plain object, read that too.

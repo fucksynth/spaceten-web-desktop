@@ -8,6 +8,7 @@
 // @tags en: reading, handy
 // @author: fucksynth
 // @version: 1.2
+// @for: original
 const ru = () => window.__sttr === "ru";
 let live = true;
 

@@ -806,7 +806,7 @@ impl App {
             let id = p["id"].as_str().unwrap_or("");
             let mine = self.set.plugins.get(id);
             let resting = self.set.resting.contains_key(id);
-            json!({"id": id, "name": p["name"], "about": p["about"], "more": p["more"], "author": p["author"], "version": p["version"], "tags": p["tags"], "size": p["size"],
+            json!({"id": id, "name": p["name"], "about": p["about"], "more": p["more"], "author": p["author"], "version": p["version"], "tags": p["tags"], "size": p["size"], "only": p["for"],
                 "on": mine.is_some(), "installed": mine.is_some() || resting, "update": mine.is_some_and(|s| p["sha256"] != json!(s)), "state": self.busy.get(id)})
         }).collect();
         let s = &self.set;

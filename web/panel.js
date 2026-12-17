@@ -6,9 +6,9 @@
 
   const T = {
     ru: {
-      title: "настройки", close: "закрыть", g_look: "вид", g_show: "панель и лента", g_sound: "звук", g_run: "запуск", g_carry: "перенос", g_player: "плеер", g_mood: "в профиле", general: "общее", music: "музыка", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
+      g_app: "программа", g_toast: "всплывающие уведомления", g_pages: "страницы", wideness: "вид", g_design: "оформление", g_version: "версия", show: "показать", write: "написать", site2: "помощь и поддержка самого spaceten", from2: "для плеера и для трека в профиле", profile: "профиль", onlysite: "в reforged не нужен: там это уже есть", onlychat: "нужен только в чате сайта, в нашем это уже есть", look: "вид", account: "аккаунт", photo: "фото", state_: "статус", words: "о себе", links: "ссылки", edit3: "что о тебе видно", edit2: "страницы, где это меняется", nologin: "ты не вошёл, настраивать пока нечего", login: "войти", title: "настройки", close: "закрыть", g_sound: "звук", g_carry: "перенос", g_player: "плеер", g_mood: "что ты слушаешь и во что играешь", general: "общее", music: "звук", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
-      pages: "вид страниц", pages2: "reforged — наши страницы, original — как их делает сайт. у чата свой переключатель, в его шапке", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
+      pages: "чьи страницы", pages2: "reforged — наши страницы, original — как их делает сайт. у чата свой переключатель, в его шапке", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
       player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в профиль", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний текст", field: "куда писать", field2: "статус видно под ником в чатах и у аватарки в профиле", fstatus: "статус", fmood: "настроение (mood)", games: "игра в профиль", games2: "запущена игра из списка — пишет «🎮 играет в …». важнее трека", mygames: "свои игры", own2: "по одной в строке: файл.exe = название", game: "сейчас запущена", nogame: "игр не видно",
       how: "как писать", tint: "плеер в цвет обложки", from: "откуда брать", spotify: "spotify", yandex: "яндекс музыка", apple: "apple music и itunes", players: "другие плееры", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer и похожие",
@@ -27,15 +27,15 @@
       phello: "щёлкай по чему угодно на странице: тексты правятся прямо тут, остальное откроется справа", psaved: "сохранено в профиль", pnothing: "на сайте и так всё это", pbacked: "вернул как было", pnoback: "возвращать нечего, программа ещё ничего не меняла",
       pleave: "закрыть без сохранения?", pclose: "закрыть", pstay: "остаться", pnobody: "не нашёл твой профиль. войди и попробуй ещё раз", pbroke: "сайт не дал подставить черновик, сохранить можно, но вида сразу не будет",
       aimw: "виджет", aiml: "надпись", aimint: "интересы", aimadd: "+ добавить сюда", aimwrite: "написать сюда", aimava: "имя и ава", aimbox: "блоки", aimbg: "фон", pkeys: "enter готово · esc отмена", pkeys2: "ctrl+enter готово · esc отмена",
-      about: "о программе", about2: "неофициальный клиент spaceten. его делает один человек", gh: "код на github", tg: "канал в telegram", donate: "поддержать автора", bug: "нашёл баг? напиши", whatsnew: "что нового в этой версии",
+      about: "о программе", about2: "неофициальный клиент spaceten. его делает один человек", gh: "код на github", tg: "канал в telegram", donate: "поддержать автора", bug: "нашёл баг?", whatsnew: "что нового в этой версии",
       hi: "привет! это spaceten web desktop", hi1: "неофициальный клиент spaceten. его делает один человек в свободное время.", hi2: "поэтому баги тут вполне могут быть. нашёл — напиши в", hi3: "и я починю.", hilang: "язык программы и сайта", go: "понятно, поехали", newin: "что нового в {v}", cool: "круто",
       market2: "плагины приходят из открытого репозитория на github. каждый проверен руками, свой можно предложить через pull request", repo: "открыть репозиторий", findp: "поиск плагинов", fall: "все", fmine: "установленные", fupd: "обновления", install: "установить", remove: "удалить", remove2: "точно удалить?", more: "подробнее", less: "свернуть", kb: "кб", none2: "ничего не нашлось", check: "проверить обновления",
-      look: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", deaf: "сайт не ответил, попробуй ещё раз", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
+      seek: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", deaf: "сайт не ответил, попробуй ещё раз", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
-      title: "settings", close: "close", g_look: "looks", g_show: "the panel and the feed", g_sound: "sound", g_run: "startup", g_carry: "moving", g_player: "player", g_mood: "in your profile", general: "general", music: "music", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
+      g_app: "the app", g_toast: "pop-up notifications", g_pages: "pages", wideness: "size", g_design: "looks", g_version: "version", show: "show", write: "write", site2: "help and support of spaceten itself", from2: "for the player and for the song in your profile", profile: "profile", onlysite: "not needed in reforged, it's built in there", onlychat: "only for the site's own chat, ours has it built in", look: "looks", account: "account", photo: "photo", state_: "status", words: "about you", links: "links", edit3: "what people see", edit2: "the pages where you change it", nologin: "you're not logged in, nothing to set up yet", login: "log in", title: "settings", close: "close", g_sound: "sound", g_carry: "moving", g_player: "player", g_mood: "what you listen to and play", general: "general", music: "sound", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
-      pages: "pages", pages2: "reforged is ours, original is the way the site makes them. the chat has its own switch, in its header", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
+      pages: "whose pages", pages2: "reforged is ours, original is the way the site makes them. the chat has its own switch, in its header", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
       player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your profile", mood2: "changes with the song. when you pause or quit, your old text comes back", field: "where to put it", field2: "the status shows under your name in chats and next to your avatar on the profile", fstatus: "status", fmood: "mood", games: "game in your profile", games2: "a game from the list is running — writes \"🎮 playing …\". wins over the song", mygames: "your own games", own2: "one per line: file.exe = name", game: "running now", nogame: "no games seen",
       how: "how to write it", tint: "player takes the cover's color", from: "where to look", spotify: "spotify", yandex: "yandex music", apple: "apple music and itunes", players: "other players", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer and the like",
@@ -54,14 +54,14 @@
       phello: "click anything on the page: words change right here, the rest opens on the right", psaved: "saved to your profile", pnothing: "the site already has all of it", pbacked: "put back the way it was", pnoback: "nothing to put back, the app hasn't changed anything yet",
       pleave: "close without saving?", pclose: "close", pstay: "stay", pnobody: "couldn't find your profile. log in and try again", pbroke: "the site didn't take the draft. saving works, you just won't see it right away",
       aimw: "widget", aiml: "label", aimint: "interests", aimadd: "+ add here", aimwrite: "write here", aimava: "name and pic", aimbox: "boxes", aimbg: "background", pkeys: "enter done · esc cancel", pkeys2: "ctrl+enter done · esc cancel",
-      about: "about", about2: "an unofficial spaceten client. one person makes it", gh: "code on github", tg: "telegram channel", donate: "support the author", bug: "found a bug? write", whatsnew: "what's new in this version",
+      about: "about", about2: "an unofficial spaceten client. one person makes it", gh: "code on github", tg: "telegram channel", donate: "support the author", bug: "found a bug?", whatsnew: "what's new in this version",
       hi: "hi! this is spaceten web desktop", hi1: "an unofficial spaceten client. one person makes it in their free time.", hi2: "so bugs can totally show up here. found one? write to", hi3: "and i'll fix it.", hilang: "language of the app and the site", go: "got it, let's go", newin: "what's new in {v}", cool: "cool",
       market2: "plugins come from an open repo on github. each one is checked by hand, and you can suggest yours with a pull request", repo: "open the repo", findp: "search plugins", fall: "all", fmine: "installed", fupd: "updates", install: "install", remove: "remove", remove2: "remove for real?", more: "more", less: "less", kb: "kb", none2: "nothing found", check: "check for updates",
-      look: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", deaf: "the site didn't answer, try again", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
+      seek: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", deaf: "the site didn't answer, try again", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
   const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
-  const TABS = ["general", "music", "themes", "plugins", "alerts", "keys"];
+  const TABS = ["general", "look", "account", "profile", "music", "alerts", "plugins", "keys"];
   // hotkeys: id, what it does, the combo it comes with. yours live in state.keys and win over these
   const GO = { home: "/home", messages: "/messenger", activity: "/activity", people: "/browse", blog: "/blog", bulletins: "/bulletins", forum: "/forum", layouts: "/layouts", favs: "/favs" };
   const HOT = [...Object.keys(GO).map((k, i) => [k, "alt+Digit" + (i + 1)]), ["search", "ctrl+KeyK"], ["settings", "ctrl+Comma"], ["design", "ctrl+KeyE"], ["back", "alt+ArrowLeft"], ["forward", "alt+ArrowRight"], ["reload", ""]];
@@ -103,6 +103,7 @@ small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 .body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:4px}
 .box{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .box>small{margin-bottom:4px}
+.loose{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.loose .rf-form{gap:12px;padding:16px}.loose p{margin:0}
 .tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .tools>small{flex:1 1 260px}
 .b,.btn,.kb,.pill,#pbar button,#edit footer button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 14px;border-radius:10px;background:var(--raised);color:var(--text);font-weight:600;font-size:13px;line-height:1.2;text-decoration:none;white-space:nowrap}
@@ -309,6 +310,8 @@ input[type=time].txt{width:auto}
         if (n.dataset.k) born.push(n);
         return n;
       }
+      // it looks after itself
+      if (o.dataset.keep && o.dataset.keep === n.dataset.keep) return o;
       // a box of rows stays, and the rows in it are looked at one by one
       if (o.className === n.className && /^(grid|box)$/.test(n.className)) {
         o.ariaLabel = n.ariaLabel;
@@ -411,7 +414,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const out = [];
     let box = null, n = 0;
     for (const x of list.flat(9).filter(Boolean)) {
-      if (x.matches(".grid,.pl,.tools,.bar,.out,p")) { box = null; out.push(x); continue; }
+      if (x.matches(".grid,.pl,.tools,.bar,.out,.loose,p")) { box = null; out.push(x); continue; }
       if (!box || x.localName === "h2") out.push(box = el("section", { className: "box", "data-k": "box" + n++ }));
       box.append(x);
     }
@@ -419,24 +422,75 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   }
   const time = m => String(m / 60 | 0).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
-  // ---- pages
+  // ---- pages. one tab, one question: what the app does, how it looks, what others see, what you hear, what it tells you
+  const themes = w => {
+    const card = t => {
+      const c = t.colors, line = (n, width) => {
+        const b = el("b");
+        b.style.cssText = `background:${c[n]};width:${width}%`;
+        return b;
+      };
+      const left = el("i", {}, line(4, 100), line(5, 100), line(5, 100), line(5, 100)), right = el("i", {}, line(6, 100), line(4, 100), line(4, 80), line(7, 45));
+      left.style.background = c[0];
+      right.style.background = c[1];
+      const b = el("button", { type: "button", className: "th", role: "radio", ariaChecked: String(t.id === state.theme) }, el("span", { className: "pv" }, left, right), el("span", { className: "n" }, name(t.name), t.author && el("small", {}, (state.lang === "ru" ? "автор: " : "by ") + t.author)));
+      b.onclick = () => {
+        // the frame jumps over at once, repainting the site takes the app a moment
+        state.theme = t.id;
+        draw();
+        send("theme", t.id);
+      };
+      if (!t.id.startsWith("my-")) {
+        b.dataset.k = t.id;
+        return b;
+      }
+      return el("div", { "data-k": t.id }, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] }), "b soft sm"), btn(w.share, () => share(t), "b soft sm"), btn(sure === t.id ? w.sure : w.drop, () => {
+        if (sure !== t.id) {
+          sure = t.id;
+          return draw();
+        }
+        sure = "";
+        st.say({ t: "theme", do: "drop", id: t.id });
+      }, "b soft sm")));
+    };
+    const mine = state.themes.filter(t => t.id.startsWith("my-")), rest = state.themes.filter(t => !t.id.startsWith("my-"));
+    const file = el("input", { type: "file", accept: ".json,.txt", hidden: true });
+    file.onchange = async () => {
+      const f = file.files[0];
+      if (!f) return;
+      const text = f.size < 100000 ? await f.text().catch(() => "") : "";
+      // so the same file can be picked again after you fix it
+      file.value = "";
+      take(text);
+    };
+    const grid = (l, title, k) => el("div", { className: "grid", role: "radiogroup", ariaLabel: title, "data-k": k }, l.map(card));
+    return [tools(w.thmarket, btn(w.create, () => make({ id: fresh(), name: w.my, colors: [...(find(state.theme) ?? rest[0]).colors] })),
+      btn(w.paste, async () => take(await navigator.clipboard.readText().catch(() => ""))), btn(w.file, () => file.click()), file),
+    note && el("p", { className: "quiet", role: "status" }, note), mine.length ? [el("h2", { className: "out" }, w.mine), grid(mine, w.mine, "mine"), el("h2", { className: "out" }, w.ready)] : null, grid(rest, w.ready, "ready")];
+  };
   const pages = {
+    // the app itself: its language, how it starts, who you are in it
     general(w) {
+      return [el("h2", {}, w.g_app), lang(w.speak, w.speak2), check("auto", w.auto), check("tray", w.tray),
+        st.site && check("fresh", w.live, w.live2), news(w), carry(w), about(w)];
+    },
+    // the account on screen: the same boxes as on our account page, they come from there
+    account(w) {
+      return [accounts(w), st.site && el("div", { className: "loose", "data-k": "me", "data-keep": (state.accounts?.find(a => a.on)?.id ?? "") + state.lang })];
+    },
+    // everything you see: the window, the panel, the colors
+    look(w) {
       const z = Math.round(state.zoom * 100), steps = [...new Set([75, 90, 100, 110, 125, 150, 175, 200, z])].sort((a, b) => a - b);
-      const site = st.site && [el("h2", {}, w.site), el("div", { className: "row" }, label(w.design, w.design2), btn(w.open, () => design())), el("div", { className: "row" }, el("div", { className: "hint" },
-        btn(w.help, () => visit("/help")), btn(w.support, () => visit("/support")), btn(w.logout, logout)))];
-      return [el("h2", {}, w.g_look), lang(w.speak, w.speak2),
-        pick("slim", w.side, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
+      return [el("h2", {}, w.g_pages),
         st.site && pick("pages", w.pages, w.pages2, state.pages, [["reforged", "reforged"], ["original", "original"]], v => send("pages", v)),
         pick("zoom", w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
-        el("h2", {}, w.g_show), check("news", w.news, w.news2),
-        check("friends", w.friends, w.friends2),
-        check("fresh", w.live, w.live2),
-        el("h2", {}, w.g_sound), slider("volume", w.volume), slider("sounds", w.beeps),
-        el("h2", {}, w.g_run), check("auto", w.auto), check("tray", w.tray), accounts(w), carry(w), site || null, about(w)];
+        el("h2", {}, w.side),
+        pick("slim", w.wideness, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
+        check("news", w.news, w.news2), check("friends", w.friends, w.friends2),
+        el("h2", { className: "out" }, w.themes), themes(w)];
     },
-    music(w) {
-      const song = state.song;
+    // what other people see on your page
+    profile(w) {
       const show = el("small", {}), text = el("input", { className: "txt", value: state.template, maxLength: 60, ariaLabel: w.how, spellcheck: false });
       const fill = () => {
         // whatever plays by now, not what played when this got drawn
@@ -448,65 +502,28 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       fill();
       text.oninput = fill;
       text.onchange = () => send("template", state.template = text.value);
-      const src = (k, about) => check("source." + k, w[k], song?.source === k && song.playing ? w.now : about, state.sources.includes(k), !state.player && !state.mood);
       const own = el("textarea", { className: "txt", value: state.own_games || "", maxLength: 4000, ariaLabel: w.mygames, spellcheck: false, placeholder: "mygame.exe = моя игра" });
       own.onchange = () => send("own_games", state.own_games = own.value);
       const playing = state.games ? (state.game ? w.game + ": " + state.game : w.nogame) : w.games2;
-      return [el("h2", {}, w.g_player), check("player", w.player, w.player2), check("tint", w.tint, "", state.tint, !state.player),
-        el("h2", {}, w.g_mood), check("mood", w.mood, w.mood2),
+      return [st.site && [el("h2", {}, w.g_design), el("div", { className: "row" }, label(w.design, w.design2), btn(w.open, () => design())),
+        el("div", { className: "row" }, label(w.edit3, w.edit2), el("div", { className: "hint" }, [[w.photo, "/edit_photo"], [w.state_, "/edit_status"], [w.words, "/edit_profile"], [w.links, "/edit_links"]].map(([t, p]) => btn(t, () => visit(p)))))],
+        el("h2", {}, w.g_mood), pick("field", w.field, w.field2, state.field || "status", [["status", w.fstatus], ["mood", w.fmood]], v => send("field", v)),
+        check("mood", w.mood, w.mood2),
         el("label", { className: "row" + (state.mood ? "" : " dim"), "data-k": "template" }, el("div", {}, w.how, show), text),
         check("games", w.games, playing),
-        el("label", { className: "row" + (state.games ? "" : " dim"), "data-k": "own_games" }, label(w.mygames, w.own2), own),
-        pick("field", w.field, w.field2, state.field || "status", [["status", w.fstatus], ["mood", w.fmood]], v => send("field", v)),
-        el("h2", {}, w.from), src("spotify"), src("yandex"), src("apple"), src("players", w.players2), src("browsers", w.browsers2)];
+        el("label", { className: "row" + (state.games ? "" : " dim"), "data-k": "own_games" }, label(w.mygames, w.own2), own)];
     },
-    themes(w) {
-      const card = t => {
-        const c = t.colors, line = (n, width) => {
-          const b = el("b");
-          b.style.cssText = `background:${c[n]};width:${width}%`;
-          return b;
-        };
-        const left = el("i", {}, line(4, 100), line(5, 100), line(5, 100), line(5, 100)), right = el("i", {}, line(6, 100), line(4, 100), line(4, 80), line(7, 45));
-        left.style.background = c[0];
-        right.style.background = c[1];
-        const b = el("button", { type: "button", className: "th", role: "radio", ariaChecked: String(t.id === state.theme) }, el("span", { className: "pv" }, left, right), el("span", { className: "n" }, name(t.name), t.author && el("small", {}, (state.lang === "ru" ? "автор: " : "by ") + t.author)));
-        b.onclick = () => {
-          // the frame jumps over at once, repainting the site takes the app a moment
-          state.theme = t.id;
-          draw();
-          send("theme", t.id);
-        };
-        if (!t.id.startsWith("my-")) {
-          b.dataset.k = t.id;
-          return b;
-        }
-        return el("div", { "data-k": t.id }, b, el("div", { className: "act" }, btn(w.edit, () => make({ id: t.id, name: name(t.name), colors: [...c] }), "b soft sm"), btn(w.share, () => share(t), "b soft sm"), btn(sure === t.id ? w.sure : w.drop, () => {
-          if (sure !== t.id) {
-            sure = t.id;
-            return draw();
-          }
-          sure = "";
-          st.say({ t: "theme", do: "drop", id: t.id });
-        }, "b soft sm")));
-      };
-      const mine = state.themes.filter(t => t.id.startsWith("my-")), rest = state.themes.filter(t => !t.id.startsWith("my-"));
-      const file = el("input", { type: "file", accept: ".json,.txt", hidden: true });
-      file.onchange = async () => {
-        const f = file.files[0];
-        if (!f) return;
-        const text = f.size < 100000 ? await f.text().catch(() => "") : "";
-        // so the same file can be picked again after you fix it
-        file.value = "";
-        take(text);
-      };
-      const grid = (l, title, k) => el("div", { className: "grid", role: "radiogroup", ariaLabel: title, "data-k": k }, l.map(card));
-      return [tools(w.thmarket, btn(w.create, () => make({ id: fresh(), name: w.my, colors: [...(find(state.theme) ?? rest[0]).colors] })),
-        btn(w.paste, async () => take(await navigator.clipboard.readText().catch(() => ""))), btn(w.file, () => file.click()), file),
-      note && el("p", { className: "quiet", role: "status" }, note), mine.length ? [el("h2", { className: "out" }, w.mine), grid(mine, w.mine, "mine"), el("h2", { className: "out" }, w.ready)] : null, grid(rest, w.ready, "ready")];
+    music(w) {
+      const song = state.song;
+      const src = (k, about) => check("source." + k, w[k], song?.source === k && song.playing ? w.now : about, state.sources.includes(k), !state.player && !state.mood);
+      return [el("h2", {}, w.g_sound), slider("volume", w.volume), slider("sounds", w.beeps),
+        el("h2", {}, w.g_player), check("player", w.player, w.player2), check("tint", w.tint, "", state.tint, !state.player),
+        el("h2", {}, w.from), el("small", {}, w.from2), src("spotify"), src("yandex"), src("apple"), src("players", w.players2), src("browsers", w.browsers2)];
     },
     plugins(w) {
-      const all = state.plugins, mine = all.filter(p => p.installed), fresh = all.filter(p => p.update);
+      // one that only does something on the site's own pages isn't offered on ours. once it's installed it stays in sight, so you can remove it
+      const idle = p => state.pages === "reforged" && (p.only === "original" || p.only === "chat" && localStorage.getItem("spaceten-chat-site") !== "1");
+      const all = state.plugins.filter(p => p.installed || !idle(p)), mine = all.filter(p => p.installed), fresh = all.filter(p => p.update);
       if (pf === "updates" && !fresh.length) pf = "all";
       const shown = pf === "mine" ? mine : pf === "updates" ? fresh : all;
       const seg = el("div", { className: "seg", role: "group" }, [["all", w.fall, all.length], ["mine", w.fmine, mine.length], ["updates", w.fupd, fresh.length]].filter(x => x[0] !== "updates" || x[2]).map(([k, t, n]) => {
@@ -544,6 +561,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
             el("div", {}, el("b", { className: "n" }, n), el("span", { className: "v" }, "v" + (p.version ?? "1.0") + (p.author ? " · " + p.author : "") + (p.size ? " · " + Math.max(1, Math.round(p.size / 1024)) + " " + w.kb : ""))),
             el("div", {}, name(p.about)),
             long,
+            p.installed && idle(p) && el("small", {}, p.only === "chat" ? w.onlychat : w.onlysite),
             p.state === "bad" && el("small", { role: "status" }, w.bad),
             el("div", { className: "chips" }, tags.map(t => el("span", { className: "chip" }, t)),
               fold,
@@ -585,7 +603,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const blocked = state.notify && !state.allowed && el("div", { className: "row" }, btn(w.blocked, () => send("windows", true)));
       // "until 14:30" is not something you pick, it's what you picked
       const modes = [["off", w.off], state.quiet === "until" && ["until", w.until + " " + time(state.until)], ["hour", w.hour], ["morning", w.morning], ["hours", w.hours]].filter(Boolean);
-      return [blocked || null, check("notify", w.notify), check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
+      return [el("h2", {}, w.g_toast), blocked || null, check("notify", w.notify), check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
         pick("quiet", w.quiet, w.quiet2, state.quiet, modes, v => v !== "until" && send("quiet", v)),
         state.quiet === "hours" && el("div", { className: "row", "data-k": "hours" }, label(w.hours, w.hours2), clock("from"), "—", clock("to")),
         st.site && [el("h2", {}, w.follow), el("small", {}, w.follow2), (() => {
@@ -721,14 +739,39 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     return rows;
   }
 
-  function about(w) {
+  function news(w) {
     // one button: look for a new version, or put the found one in place right away
     const up = state.update === "soon" ? btn(w.now, () => send("update", "now")) : btn(w.check, () => send("update", "check"));
     if (state.update === "checking") up.disabled = true;
-    return [el("h2", {}, w.about), el("small", {}, w.about2 + " · " + state.version),
-      el("div", { className: "row", "data-k": "update" }, label(w.updates, state.update ? w[state.update] : ""), up),
-      el("div", { className: "row" }, el("div", { className: "hint" }, pill(w.gh, LINKS.gh), pill(w.tg, LINKS.tg), pill(w.donate, LINKS.donate))),
-      el("div", { className: "row" }, el("div", { className: "hint" }, btn(w.bug + " t.me/fucksynth", () => away(LINKS.bug)), state.notes && btn(w.whatsnew, () => hi("notes"))))];
+    return [el("h2", {}, w.g_version + " " + state.version), el("div", { className: "row", "data-k": "update" }, label(w.updates, state.update ? w[state.update] : ""), up),
+      state.notes && el("div", { className: "row" }, label(w.whatsnew), btn(w.show, () => hi("notes")))];
+  }
+  const about = w => [el("h2", {}, w.about), el("small", {}, w.about2),
+    el("div", { className: "row" }, label(w.bug, "t.me/fucksynth"), btn(w.write, () => away(LINKS.bug))),
+    el("div", { className: "row" }, el("div", { className: "hint" }, pill(w.gh, LINKS.gh), pill(w.tg, LINKS.tg), pill(w.donate, LINKS.donate))),
+    st.site && [el("h2", {}, w.site), el("small", {}, w.site2), el("div", { className: "row" }, el("div", { className: "hint" }, btn(w.help, () => visit("/help")), btn(w.support, () => visit("/support"))))]];
+
+  // the boxes are made by our account page and live here on their own: a redraw of the settings doesn't touch them
+  let dressed = false;
+  async function fill(home) {
+    const R = st.rf, w = words();
+    if (!R?.account) return;
+    if (!dressed) {
+      dressed = true;
+      const s = new CSSStyleSheet();
+      s.replaceSync(R.sheets());
+      // ours last, so the switches and the rest look like everywhere else in here
+      root.adoptedStyleSheets = [s, ...root.adoptedStyleSheets];
+    }
+    const wait = setTimeout(() => home.childElementCount || home.append(R.wait()), 250);
+    const again = () => { home.replaceChildren(); fill(home); };
+    const site = () => { visit("/settings"); if (R.takes("/settings")) R.original(); };
+    let parts;
+    try { parts = await R.account({ alive: () => home.isConnected, again, head() {} }, site); } catch (e) {
+      parts = [el("section", { className: "box" }, el("div", { className: "row" }, label(e.status === 401 ? w.nologin : e.message), e.status === 401 ? btn(w.login, () => visit("/login")) : btn("↻", again)))];
+    }
+    clearTimeout(wait);
+    if (home.isConnected) home.replaceChildren(...parts);
   }
 
   // ---- the hello window on the very first start, and "what's new" after an update. once each
@@ -802,7 +845,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       return el("div", { className: "row", "data-k": "acc:" + a.id }, el("div", {}, a.on ? el("b", {}, a.name || w.nobody) : a.name || w.nobody, about && el("small", {}, about)), acts);
     });
     return [el("h2", {}, w.accounts), el("small", {}, w.accounts2), rows,
-      list.length < 4 && el("div", { className: "row" }, btn(w.add, () => st.say({ t: "account", do: "add" })))];
+      el("div", { className: "row" }, el("div", { className: "hint" }, list.length < 4 && btn(w.add, () => st.say({ t: "account", do: "add" })), st.site && list.some(a => a.on && a.name) && btn(w.logout, logout, "b soft")))];
   }
 
   // ---- profile design. studio sits on the right (the app puts it there) and this page is the preview: the site
@@ -1135,8 +1178,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     if (!looking) remember();
     looking = true;
     const w = words();
-    look.setAttribute("aria-label", w.look);
-    look.querySelector("input").placeholder = look.querySelector("input").ariaLabel = w.look;
+    look.setAttribute("aria-label", w.seek);
+    look.querySelector("input").placeholder = look.querySelector("input").ariaLabel = w.seek;
     look.querySelector("footer").textContent = w.hint;
     put(look, true);
     const i = look.querySelector("input");
@@ -1291,7 +1334,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     draft = null;
     edit.hidden = true;
     document.documentElement.removeAttribute("data-spaceten-edit");
-    tab = "themes";
+    tab = "look";
     toggle(true);
   }
   let later = 0;
@@ -1350,7 +1393,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       b.setAttribute("aria-selected", String(t === tab));
       return b;
     }));
-    const ver = ["themes", "plugins"].includes(tab) ? state.github ? w.github : w.inside : "spaceten web desktop · " + state.version + (state.update && state.update !== "latest" ? " · " + w[state.update] : "");
+    const ver = ["look", "plugins"].includes(tab) ? state.github ? w.github : w.inside : "spaceten web desktop · " + state.version + (state.update && state.update !== "latest" ? " · " + w[state.update] : "");
     const body = el("div", { className: "body", role: "tabpanel" }, boxed([pages[tab](w)]));
     body.dataset.tab = tab;
     const was = set.querySelector(".body");
@@ -1379,6 +1422,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         [...body.children].slice(0, 8).forEach((n, i) => still.matches || n.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: i * 18, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
       }
     }
+    for (const h of set.querySelectorAll("[data-keep]:empty")) if (!h.dataset.on) { h.dataset.on = "1"; fill(h); }
     const top = set.querySelector(".name"), put1 = (n, t) => { if (n.textContent !== t) n.textContent = t; };
     put1(top.querySelector("h1"), w.title);
     put1(top.querySelector("small"), ver);
@@ -1456,6 +1500,13 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     hello = el("div", { id: "hi", hidden: true });
     look = el("div", { id: "find", role: "dialog", hidden: true }, el("input", { type: "search", spellcheck: false }), el("div", { className: "res" }), el("footer"));
     root.append(set, edit, look, aim, ined, pbar, hello);
+    st.cover = () => open ? set : null;
+    set.addEventListener("click", e => {
+      const a = e.target.closest?.("a[href^='/']");
+      if (!a || e.defaultPrevented) return;
+      e.preventDefault();
+      visit(a.getAttribute("href"));
+    });
     const box = look.querySelector("input");
     let wait = 0;
     box.oninput = () => {

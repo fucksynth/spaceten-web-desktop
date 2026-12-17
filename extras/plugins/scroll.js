@@ -8,6 +8,7 @@
 // @tags en: handy, reading
 // @author: fucksynth
 // @version: 1.4
+// @for: original
 // custom profiles scroll inside their own frame in a shadow root, everything else scrolls the page
 const pane = () => {
   const r = document.querySelector(".st-layout-boundary")?.shadowRoot;

@@ -1,4 +1,20 @@
 {
+ "1.1.4": {
+  "ru": [
+   "настройки разложены по смыслу: общее, вид, аккаунт, профиль, звук, уведомления, плагины и клавиши",
+   "аккаунтом можно управлять прямо из настроек: кто что видит, уведомления сайта, имя, почта, пароль и где ты вошёл",
+   "картинки внутри текста записи открываются по клику, плагин для этого больше не нужен",
+   "убраны плагины, которые программа давно умеет сама: быстрые клавиши, ник в углу, без счётчиков букв, ответ свайпом и картинки крупно",
+   "плагины, которые нужны только страницам и чату сайта, больше не предлагаются, когда у тебя reforged"
+  ],
+  "en": [
+   "settings are sorted by what they do: general, looks, account, profile, sound, notifications, plugins and hotkeys",
+   "manage your account right from settings: who sees what, the site's notifications, name, email, password and where you're logged in",
+   "pictures inside a post's text open with a click, no plugin needed for that anymore",
+   "gone are the plugins the app has long done by itself: the old hotkeys, the username next to the name, no letter counters, swipe to reply and big pictures",
+   "plugins that only the site's own pages and chat need aren't offered while you're on reforged"
+  ]
+ },
  "1.1.3": {
   "ru": [
    "в блогах и бюллетенях работает оформление: **жирный**, *курсив*, зачёркнутый, код, цитаты и ссылки со своим текстом",
