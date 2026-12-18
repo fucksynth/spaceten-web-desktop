@@ -88,6 +88,8 @@ people's html and css, `classic.js` is a themed profile the site's way, the othe
   own chat even after a restart. the site's chat is one click away in the header
 - reply from the menu or with a double click, reactions, edit (`↑` in an empty box edits your last
   one), delete for you or for both, pin, pictures by button, paste or drop, "typing…"
+- search inside a conversation: the magnifier in the header or `ctrl` + `f`. the … menu next to it, or a
+  right click in the list, mutes it, pins it, clears it for you or deletes it for both
 - **stickers**: a button next to the paperclip opens your packs. make a pack from pictures or a whole
   folder, or hit "to stickers" on any picture in a chat. one click sends, the same sticker goes up only
   once. people without the app see a small picture

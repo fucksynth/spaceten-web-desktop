@@ -94,6 +94,19 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
 .stx-pins button{display:block;width:100%;padding:7px 16px;border:0;background:none;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s}
 .stx-pins button:hover{background:var(--hover)}
 .stx-pins button::before{content:"📌 ";opacity:.7}
+.stx-pop.stx-menu{position:fixed;bottom:auto;z-index:9;min-width:210px}
+.stx-find{flex:none;display:flex;flex-direction:column;max-height:min(60%,460px);border-bottom:1px solid var(--line);background:var(--side)}
+.stx-find[hidden]{display:none}
+.stx-find>div:first-child{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 16px}
+#stx .stx-find input{flex:1;min-width:0;height:34px;margin:0;padding:0 12px;border:1px solid transparent;border-radius:10px;outline:0;background:var(--input);color:var(--t);font:inherit;box-shadow:none}
+#stx .stx-find input:focus{border-color:color-mix(in srgb,var(--a) 45%,transparent)}
+.stx-hits{overflow-y:auto;padding:0 8px;scrollbar-width:thin;scrollbar-color:var(--sel) transparent}.stx-hits:not(:empty){padding-bottom:8px}
+.stx-hits button{display:block;width:100%;padding:7px 8px;border:0;border-radius:8px;background:none;text-align:left;transition:background .15s}
+.stx-hits button:hover,.stx-hits button:focus-visible{background:var(--hover)}
+.stx-hits b{font-weight:600}.stx-hits small{margin-left:8px;color:var(--muted);font-size:12px}
+.stx-hits span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stx-hits mark{background:color-mix(in srgb,var(--a) 35%,transparent);color:inherit;border-radius:3px}
+.stx-hits p{margin:0;padding:6px 8px;color:var(--muted);font-size:12px}
 .stx-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 16px 4px;scrollbar-width:thin;scrollbar-color:var(--sel) transparent;overscroll-behavior:contain}
 /* always this tall: the words in it come and go, and the messages under it stay put */
 #stx .stx-top{min-height:46px;padding:18px 0 8px;text-align:center;color:var(--muted);font-size:12px}
@@ -229,6 +242,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     pin: "M9 4h6l-1 6 4 3H6l4-3zM12 13v7",
     site: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
     close: "M6 6l12 12M18 6 6 18",
+    find: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5",
     again: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.5M20 4.5v5h-5",
   };
   const icon = (d, title) => {
@@ -319,7 +333,27 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       // the site slept under our pages, it has to look at the address first
       if (st.rf?.on()) { st.rf.sync(); st.rf.wake(); }
     };
-    ui.head = el("header", { className: "stx-head" }, ui.face, el("div", {}, ui.name, ui.status), ui.pinBtn, old);
+    const look = icon("find", T("поиск в беседе (ctrl+f)", "search in this conversation (ctrl+f)"));
+    look.onclick = () => ui.find.hidden ? seek() : unseek();
+    const more = icon("more", T("ещё", "more"));
+    more.onclick = e => { e.stopPropagation(); const r = more.getBoundingClientRect(); convMenu(inList(cid) ?? conv, r.right, r.bottom + 6, more, !e.detail); };
+    ui.head = el("header", { className: "stx-head" }, ui.face, el("div", {}, ui.name, ui.status), look, ui.pinBtn, old, more);
+    ui.q = el("input", { type: "search", maxLength: 120, spellcheck: false, placeholder: T("поиск в беседе", "search in this conversation"), ariaLabel: T("поиск в беседе", "search in this conversation") });
+    ui.q.addEventListener("input", () => { clearTimeout(hunt.t); hunt.t = setTimeout(hunt, 250); });
+    ui.q.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); ui.hits.querySelector("button")?.click(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); ui.hits.querySelector("button")?.focus(); }
+    });
+    ui.hits = el("div", { className: "stx-hits", role: "status" });
+    ui.hits.addEventListener("keydown", e => {
+      const to = { ArrowDown: "nextElementSibling", ArrowUp: "previousElementSibling" }[e.key];
+      if (!to) return;
+      e.preventDefault();
+      (document.activeElement[to] ?? (to[0] === "p" ? ui.q : null))?.focus();
+    });
+    const shutFind = icon("close", T("закрыть", "close"));
+    shutFind.onclick = () => unseek();
+    ui.find = el("div", { className: "stx-find", hidden: true }, el("div", {}, ui.q, shutFind), ui.hits);
     ui.pins = el("div", { className: "stx-pins" });
     ui.top = el("div", { className: "stx-top" });
     ui.msgs = el("div");
@@ -355,7 +389,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     ui.bottom = el("div", { className: "stx-bottom" }, ui.bar, ui.files, ui.compose, ui.cant, ui.note);
     ui.drop = el("div", { className: "stx-drop", textContent: T("отпусти, чтобы прикрепить", "drop to attach") });
     ui.empty = el("div", { className: "stx-empty" }, el("b"), el("span"));
-    ui.main = el("section", { className: "stx-main" }, ui.head, ui.pins, ui.scroll, ui.down, ui.bottom, ui.drop, ui.empty);
+    ui.main = el("section", { className: "stx-main" }, ui.head, ui.find, ui.pins, ui.scroll, ui.down, ui.bottom, ui.drop, ui.empty);
     let depth = 0;
     ui.main.addEventListener("dragenter", e => { if (e.dataTransfer?.types?.includes("Files") && cid && can) { depth++; ui.drop.classList.add("show"); } });
     ui.main.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; ui.drop.classList.remove("show"); } });
@@ -465,6 +499,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     if (!r) {
       rows.set(c.id, r = { node: el("button", { type: "button" }), unread });
       r.node.onclick = () => go("/messenger/" + c.id);
+      r.node.oncontextmenu = e => { e.preventDefault(); const now = inList(c.id); if (now) convMenu(now, e.clientX, e.clientY, r.node); };
     }
     const who = c.avatar_id + "|" + name, s = JSON.stringify([who, c.username, c.status, !!c.muted, unread]);
     if (r.sig !== s) {
@@ -576,6 +611,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   }
   function open(id) {
     leave();
+    unseek(true);
     const turn = ++opened, r = rooms.get(id);
     cid = id;
     ({ conv, msgs, pins, cursor, nextBefore, readUpTo, files, reply, ok: loadedOnce } = r || { conv: null, msgs: new Map(), pins: [], cursor: null, nextBefore: null, readUpTo: 0, files: [], reply: null, ok: false });
@@ -1025,17 +1061,21 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     ui.down.classList.remove("show");
     requestAnimationFrame(() => ui.scroll.scrollTo({ top: Math.max(0, floor()), behavior: smooth && !calm.matches ? "smooth" : "auto" }));
   }
-  let stick = true;
+  let stick = true, lastTop = 0;
   function scrolled() {
-    stick = nearBottom();
+    // only going up lets go of the bottom. a picture that loaded or a window that changed moves the bottom away, not you
+    const y = ui.scroll.scrollTop;
+    if (nearBottom()) stick = true; else if (y < lastTop - 2) stick = false;
+    lastTop = y;
     // a bit ahead, so they're there by the time you reach the top. after a failure only the button tries again
     if (ui.scroll.scrollTop < 300 && !ui.top.querySelector("button")) older();
     if (stick) ui.down.classList.remove("show");
     if (pop) closePop();
   }
-  async function jump(position) {
+  // far: something you searched for can be way back
+  async function jump(position, far) {
     const home = msgs;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < (far ? 400 : 12); i++) {
       const m = [...msgs.values()].find(m => m.position === position);
       if (m) {
         const n = nodes.get(m.id)?.node;
@@ -1113,9 +1153,104 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     popup(n, box, from, keys);
   }
   function sure(b, f) {
-    if (b.dataset.sure) { closePop(); return f(); }
-    b.dataset.sure = "1";
+    // the second half of a double click isn't a yes
+    if (b.dataset.sure) { if (Date.now() - b.dataset.sure < 350) return; closePop(); return f(); }
+    b.dataset.sure = Date.now();
     b.textContent = T("точно? нажми ещё раз", "sure? click again");
+  }
+  // ---- the conversation itself: its menu, in the header and on a right click in the list
+  function convMenu(c, x, y, from, keys) {
+    const same = pop?.from === from;
+    closePop();
+    if (same || !c) return;
+    const name = c.display_name || c.username || "?", to = toProfile(c);
+    const it = (t, f, bad) => { const b = el("button", { type: "button", className: "it" + (bad ? " bad" : ""), textContent: t }); b.onclick = e => { e.stopPropagation(); f(b); }; return b; };
+    const flip = (k, on, off) => it(c[k] ? off : on, () => { closePop(); prefer(c.id, { [k]: !c[k] }); });
+    pop = el("div", { className: "stx-pop stx-menu" },
+      to ? it(T("открыть профиль", "open the profile"), () => { closePop(); go(to); }) : null,
+      c.id === cid ? it(T("поиск в беседе", "search in here"), () => { closePop(); seek(); }) : null,
+      flip("pinned", T("закрепить в списке", "pin to the top"), T("открепить", "unpin")),
+      flip("muted", T("выключить уведомления", "mute"), T("включить уведомления", "unmute")),
+      it(T("очистить у себя", "clear for me"), b => sure(b, () => wipe(c)), true),
+      it(T("удалить у обоих", "delete for both"), b => sure(b, () => drop(c)), true));
+    pop.ariaLabel = name;
+    pop.from = from;
+    root.append(pop);
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, from?.matches(".stx-icon") ? x - w : x)) + "px";
+    pop.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + "px";
+    move(pop, POP, 140);
+    if (keys) pop.querySelector("button")?.focus({ preventScroll: true });
+  }
+  // shows at once, and goes back if the site says no
+  async function prefer(id, what) {
+    const put = x => { for (const c of [inList(id), cid === id ? conv : null]) if (c) Object.assign(c, x); drawList(); };
+    const c = inList(id) ?? conv, was = Object.fromEntries(Object.keys(what).map(k => [k, !!c?.[k]]));
+    put(what);
+    try {
+      await call("PATCH", "/chat/conversations/" + id + "/preferences", what);
+      loadList();
+      if ("muted" in what) note(what.muted ? T("уведомления этой беседы выключены", "this conversation is muted") : T("уведомления включены", "notifications are on"));
+    } catch (e) { put(was); note(T("не вышло: ", "didn't work: ") + e.message, true); }
+  }
+  async function wipe(c) {
+    try {
+      await call("PATCH", "/chat/conversations/" + c.id + "/preferences", { clear: true });
+      rooms.delete(c.id);
+      if (cid === c.id) { msgs.clear(); pins = []; nextBefore = null; drawPins(); draw(true); start(); refresh(); }
+      loadList();
+      note(T("очищено только у тебя", "cleared, only for you"));
+    } catch (e) { note(T("не вышло: ", "didn't work: ") + e.message, true); }
+  }
+  async function drop(c) {
+    try { await call("DELETE", "/chat/conversations/" + c.id); }
+    // it's gone already, that's what you wanted
+    catch (e) { if (e.status !== 404) return note(T("не вышло: ", "didn't work: ") + e.message, true); }
+    if (cid === c.id) { ui.input.value = ""; files = []; go("/messenger"); }
+    rooms.delete(c.id);
+    drafts.delete(c.id);
+    convs = convs?.filter(x => x.id !== c.id) ?? null;
+    drawList();
+    loadList();
+  }
+
+  // ---- search in one conversation. the site does the looking
+  let hunted = 0;
+  function seek() {
+    if (!cid) return;
+    ui.find.hidden = false;
+    ui.pins.classList.remove("open");
+    ui.q.focus();
+    ui.q.select();
+    if (ui.q.value.trim()) hunt();
+  }
+  function unseek(quiet) {
+    if (ui.find.hidden) return;
+    hunted++;
+    clearTimeout(hunt.t);
+    ui.find.hidden = true;
+    ui.q.value = "";
+    ui.hits.replaceChildren();
+    if (!quiet && can) ui.input.focus({ preventScroll: true });
+  }
+  async function hunt() {
+    const q = ui.q.value.trim(), mine = ++hunted, id = cid;
+    if (!q) return ui.hits.replaceChildren();
+    const say = t => ui.hits.replaceChildren(el("p", { textContent: t }));
+    const wait = setTimeout(() => mine === hunted && say(T("ищу…", "looking…")), 250);
+    try {
+      const d = await get("/chat/conversations/" + id + "/messages?" + new URLSearchParams({ q }));
+      if (mine !== hunted || id !== cid) return;
+      const hits = (d.messages || []).filter(m => !m.deleted_at && (m.body || "").trim()).sort((a, b) => b.position - a.position);
+      if (!hits.length) return say(T("ничего не нашлось", "nothing found"));
+      ui.hits.replaceChildren(...hits.map(m => {
+        const t = m.body.replace(/\s+/g, " "), at = t.toLowerCase().indexOf(q.toLowerCase()), from = Math.max(0, at - 30);
+        const b = el("button", { type: "button" }, el("b", { textContent: nameOf(m.sender_id) }), el("small", { textContent: dayName(m.created_at) + ", " + clock(m.created_at), title: full(m.created_at) }),
+          el("span", {}, ...(at < 0 ? [t.slice(0, 160)] : [(from ? "…" : "") + t.slice(from, at), el("mark", { textContent: t.slice(at, at + q.length) }), t.slice(at + q.length, at + q.length + 120)])));
+        b.onclick = () => { unseek(true); jump(m.position, true); };
+        return b;
+      }));
+    } catch (e) { if (mine === hunted) say(T("не вышло: ", "didn't work: ") + e.message); } finally { clearTimeout(wait); }
   }
   async function act(m, body, gone) {
     const home = msgs;
@@ -1446,7 +1581,13 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
   addEventListener("popstate", () => queueMicrotask(sync));
   addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    if (pop) closePop(true); else if (ui.sheet) closeSheet();
+    if (pop) closePop(true); else if (ui.sheet) closeSheet(); else if (root?.isConnected && !ui.find.hidden) unseek();
+  });
+  // the engine's own search only sees what's on the page, ours sees the whole conversation
+  addEventListener("keydown", e => {
+    if (e.code !== "KeyF" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !root?.isConnected || !cid || document.body.inert) return;
+    e.preventDefault();
+    seek();
   });
   // back to ours from the site's chat
   st.chatBack = () => { localStorage.removeItem(SITE); sync(); st.rf?.sync(); };

@@ -26,13 +26,97 @@
   // the same as in the chat: enter sends, shift+enter is a new line
   const sends = e => e.key === "Enter" && !e.shiftKey && !e.isComposing;
 
+  // "@" and a few letters: who could that be. the ones already talking here come first, then the site's own search
+  const NICK = /^[\w.]{0,31}\w$/;
+  const names = (t, near = () => []) => {
+    let box = null, turn = 0, wait = 0, list = [], on = 0;
+    const word = () => t.selectionStart !== t.selectionEnd ? null : /(?:^|[\s(])@([\w.]{0,32})$/.exec(t.value.slice(0, t.selectionStart))?.[1] ?? null;
+    const shut = () => { turn++; clearTimeout(wait); box?.remove(); box = null; list = []; };
+    const take = p => {
+      const q = word(), end = t.selectionStart;
+      shut();
+      if (q == null) return;
+      t.setRangeText("@" + p.username + " ", end - q.length - 1, end, "end");
+      t.dispatchEvent(new Event("input", { bubbles: true }));
+      t.focus({ preventScroll: true });
+    };
+    const mark = () => [...box.children].forEach((b, i) => { b.classList.toggle("on", i === on); b.ariaSelected = String(i === on); });
+    // where the "@" is: the same text in a box of the same shape tells
+    const spot = back => {
+      const s = getComputedStyle(t), m = div(""), dot = el("span", {}, "@"), r = t.getBoundingClientRect();
+      for (const k of ["font", "letterSpacing", "padding", "border", "boxSizing", "lineHeight"]) m.style[k] = s[k];
+      Object.assign(m.style, { position: "fixed", visibility: "hidden", left: 0, top: 0, width: r.width + "px", whiteSpace: "pre-wrap", overflowWrap: "break-word" });
+      m.append(t.value.slice(0, back), dot);
+      R.root.append(m);
+      const a = { x: r.left + dot.offsetLeft, y: r.top + dot.offsetTop - t.scrollTop, h: dot.offsetHeight };
+      m.remove();
+      return a;
+    };
+    const draw = (people, q) => {
+      list = people;
+      on = 0;
+      box?.remove();
+      box = null;
+      if (!list.length || !R.root?.isConnected) return;
+      box = el("div", { className: "rf-menu rf-names", role: "listbox" }, list.map(p => {
+        const b = el("button", { type: "button", className: "rf-btn item", role: "option", tabIndex: -1 }, R.face(p, 24), el("b", {}, R.name(p)), el("small", {}, "@" + p.username));
+        b.onclick = () => take(p);
+        return b;
+      }));
+      // a press in here doesn't take the cursor out of the text
+      box.addEventListener("pointerdown", e => e.preventDefault());
+      box.addEventListener("mousedown", e => e.preventDefault());
+      R.root.append(box);
+      const a = spot(t.selectionStart - q.length - 1), w = box.offsetWidth, h = box.offsetHeight;
+      box.style.left = Math.max(8, Math.min(innerWidth - w - 8, a.x - 8)) + "px";
+      box.style.top = (a.y + a.h + h + 10 > innerHeight ? Math.max(8, a.y - h - 6) : a.y + a.h + 4) + "px";
+      mark();
+    };
+    const look = () => {
+      const q = word();
+      if (q == null) return shut();
+      const mine = ++turn, low = q.toLowerCase(), fits = p => NICK.test(p.username ?? "") && (!low || p.username.toLowerCase().includes(low) || R.name(p).toLowerCase().includes(low));
+      // the whole nickname, then those that start with it, then a name that does, then the rest
+      const rank = p => { const u = p.username.toLowerCase(); return u === low ? 0 : u.startsWith(low) ? 1 : R.name(p).toLowerCase().startsWith(low) ? 2 : 3; };
+      const uniq = l => [...new Map(l.filter(fits).map(p => [p.username, p])).values()].sort((a, b) => rank(a) - rank(b)).slice(0, 6), here = uniq(near());
+      draw(here, q);
+      clearTimeout(wait);
+      if (q) wait = setTimeout(async () => {
+        const got = await R.get("/people?" + new URLSearchParams({ q, limit: 48 }), 60000).catch(() => []);
+        if (mine !== turn || word() !== q) return;
+        const all = uniq([...here, ...got]), was = list[on]?.username;
+        if (all.map(p => p.username).join() === list.map(p => p.username).join()) return;
+        draw(all, q);
+        on = Math.max(0, all.findIndex(p => p.username === was));
+        if (box) mark();
+      }, 180);
+    };
+    t.addEventListener("input", look);
+    t.addEventListener("click", () => box && look());
+    t.addEventListener("blur", shut);
+    addEventListener("scroll", function gone(e) { if (!t.isConnected) return removeEventListener("scroll", gone, true); if (box && e.target !== t && !box.contains(e.target)) shut(); }, { capture: true, passive: true });
+    t.addEventListener("keydown", e => {
+      if (!box || e.isComposing) return;
+      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (d) { on = (on + d + list.length) % list.length; mark(); }
+      else if (e.key === "Enter" && !e.shiftKey || e.key === "Tab") take(list[on]);
+      else if (e.key === "Escape") shut();
+      else return void (/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key) && shut());
+      e.preventDefault();
+      // the same enter would send it
+      e.stopImmediatePropagation();
+    });
+  };
+
   // ---- comments. `home` is "/people/id" or "/entries/id". to: "comments" or "write" when the address asks for that place
   R.comments = (home, { can = true, why = "", owner = false, captcha = false, pin = false, count = 0, classic = false, to = "" } = {}) => {
     // classic: the same rows, in the table the site's themes expect
     const rows = classic ? el("tbody") : null, title = classic ? el("p", { className: "st-profile-comment-nav" }) : el("h2", { id: "comments" }), list = rows ? el("table", { className: "comments-table" }, rows) : div("rf-threads"), into = rows ?? list, foot = div("rf-foot"), box = div("rf-comments");
     // seen: threads that are here or were here. slip: a thread got deleted, so the next page starts one earlier than it did
-    const seen = new Set(), threads = new Map();
-    // newest: when the latest thread was started. edits: you sent or deleted something, so an answer that was on its way is old news
+    // views: every comment on the page, by id. the site puts new threads at the end under a post, and on top on a profile
+    const seen = new Set(), threads = new Map(), views = new Map(), below = home.startsWith("/entries/");
+    const folks = () => [...views.values()].map(v => v.c).reverse();
+    // newest: when the latest thread the site gave us was started. edits: you sent or changed something, so an answer that was on its way is old news
     let total = count || 0, page = 0, turn = 0, slip = 0, rest = false, meId = null, self = null, free = true, newest = 0, edits = 0, asking = false;
     const show = () => {
       if (!classic) return title.textContent = T("комментарии", "comments") + (total ? " · " + total : "");
@@ -78,21 +162,36 @@
         if (my) now[my] = (now[my] || 0) + 1;
         const set = x => { c.reactions = x.reactions || {}; c.my_reaction = x.my_reaction ?? null; faces(true); };
         set({ reactions: now, my_reaction: my });
+        edits++;
         try {
           const r = await R.call("PATCH", `/comments/${c.id}/reaction`, { reaction: my });
           if (r && mine === last) set(r);
-        } catch (e) { if (mine === last) set(was); throw e; }
+        } catch (e) { if (mine === last) set(was); throw e; } finally { edits++; }
       };
+      // the site's newer idea of this comment. only what's different is drawn again
+      const flat = x => JSON.stringify(Object.entries(x || {}).filter(y => y[1] > 0).sort());
+      views.set(c.id, {
+        c, get node() { return node; },
+        // you're writing under it or changing it: it stays till you're done
+        held: () => !!form || [...slot.querySelectorAll("textarea")].some(t => t.value.trim()),
+        set(n) {
+          if (n.body !== c.body || n.edited_at !== c.edited_at) { c.body = n.body; c.edited_at = n.edited_at; draw(); }
+          if (flat(n.reactions) !== flat(c.reactions) || (n.my_reaction ?? null) !== (c.my_reaction ?? null)) { c.reactions = n.reactions || {}; c.my_reaction = n.my_reaction ?? null; faces(true); }
+          c.pinned = n.pinned;
+        },
+      });
       faces();
       const edit = () => {
         if (form) return form.querySelector("textarea").focus();
         const t = R.area(c.body, { maxLength: 10000, ariaLabel: T("текст комментария", "the comment's text") });
+        names(t, folks);
         const close = () => { if (!form) return; form.replaceWith(body); form = null; R.move(body, [{ opacity: 0 }, {}], 140); };
         const save = btn(T("сохранить", "save"), async () => {
           const v = t.value.trim();
           if (v !== (c.body || "").trim()) {
             if (!v && !c.media?.length) { t.focus(); throw Error(T("пустой не сохранить, его можно удалить", "an empty one can't be saved, but you can delete it")); }
-            await R.call("PATCH", "/comments/" + c.id, { body: v });
+            edits++;
+            try { await R.call("PATCH", "/comments/" + c.id, { body: v }); } finally { edits++; }
             c.body = v;
             c.edited_at = new Date().toISOString();
             draw();
@@ -113,6 +212,7 @@
         edits++;
         try { await R.call("DELETE", "/comments/" + c.id); } finally { edits++; }
         R.shut();
+        views.delete(c.id);
         // its answers go with it
         const top = !c.parent_id;
         total = Math.max(0, total - 1 - (top ? s.n : 0));
@@ -176,12 +276,25 @@
           div("rf-cacts", rx, deeds),
           slot));
     };
-    const thread = t => {
-      const s = { n: t.reply_count || 0, page: 0 }, placed = new Set();
+    // the ones the site doesn't have anymore go. all: what it gave us, a run in time without holes. open ends: first, last: nothing before it, nothing after it.
+    // anything outside of that run could simply be on another page
+    const sweep = (all, mine, first, last) => {
+      const ids = new Set(all.map(c => c.id)), at = all.filter(c => !c.pinned).map(c => Date.parse(c.created_at)), lo = first ? -Infinity : Math.min(...at), hi = last ? Infinity : Math.max(...at);
+      for (const v of mine) {
+        const t = Date.parse(v.c.created_at);
+        if (ids.has(v.c.id) || v.c.pinned || v.held() || !(t > lo && t < hi)) continue;
+        views.delete(v.c.id);
+        threads.delete(v.c.id);
+        const n = v.node;
+        R.gone(!v.c.parent_id && n.parentElement?.matches(".rf-thread") ? n.parentElement : n).then(() => { if (!into.childElementCount) ends(); });
+      }
+    };
+    const thread = (t, at = 0) => {
+      const s = { n: t.reply_count || 0, page: 0, at }, placed = new Set();
       const kids = div(classic ? "st-reply-list" : "rf-replies"), branch = classic ? div("st-reply-branch", kids) : null, first = one(t.root, kids, s), node = classic ? first : div("rf-thread", first, kids);
       seen.add(t.root.id);
       threads.set(t.root.id, s);
-      newest = Math.max(newest, Date.parse(t.root.created_at) || 0);
+      s.node = node;
       kids.append(...(t.replies || []).map(c => one(c, kids, s)));
       const left = () => s.n - kids.childElementCount, label = () => T("показать ответы: ", "show replies: ") + left();
       // the next page of answers. the ones that are here already only take their place, yours and the preview's go after
@@ -204,22 +317,30 @@
       const b = btn(label(), s.more, "soft");
       if (left() > 0) (branch ?? node).append(b);
       // somebody answered while you look. what's here stays where it is, or it'd take the focus out of what you're typing
-      s.fresh = async n => {
-        if (n <= s.n) return;
-        const all = left() <= 0, at = Math.max(1, s.page), mine = edits;
+      // now: the thread as the site gives it, with its first few answers. deep: it's on screen, so the rest of them gets a look too. says if it asked
+      s.fresh = async (now, deep) => {
+        const n = now.reply_count || 0, few = now.replies || [], all = left() <= 0, whole = few.length >= n, at = Math.max(1, s.page), mine = edits;
+        const own = () => [...kids.children].map(x => views.get(x.dataset.c)).filter(Boolean);
+        let got = few, asked = false;
+        if (!whole && (n > s.n && all || n < s.n || deep && kids.childElementCount > few.length)) {
+          asked = true;
+          got = (await R.get(`${home}/comments?threaded=true&thread_id=${t.root.id}&page=${at}`, 0)).threads?.[0]?.replies || [];
+          if (mine !== edits) return asked;
+        }
+        for (const c of got) views.get(c.id)?.set(c);
+        const full = whole || at === 1 && got.length >= n;
+        if (whole || asked) sweep(got, own(), whole || at === 1, full);
         // some were folded away anyway: only the number on the button grows
-        if (all) {
-          const got = (await R.get(`${home}/comments?threaded=true&thread_id=${t.root.id}&page=${at}`, 0)).threads?.[0]?.replies || [];
-          if (mine !== edits) return;
+        if (all && (whole || asked)) {
           const have = new Set([...kids.children].map(x => x.dataset.c)), news = got.filter(c => !have.has(c.id)).map(c => one(c, kids, s));
-          got.forEach(c => placed.add(c.id));
-          s.page = at;
+          if (asked) { got.forEach(c => placed.add(c.id)); s.page = at; }
           kids.append(...news);
           come(news);
         }
         s.n = n;
         b.textContent = label();
         if (left() > 0) (branch ?? node).append(b); else b.remove();
+        return asked;
       };
       return node;
     };
@@ -227,6 +348,7 @@
       const key = [meId, home, parent].join(), hint = to ? T("ответ для ", "reply to ") + to : T("написать комментарий", "write a comment");
       const t = R.area(drafts.get(key) ?? "", { maxLength: 10000, rows: 1, placeholder: hint, ariaLabel: hint });
       const node = div("rf-writer"), pics = R.attach(node, t);
+      names(t, folks);
       // the captcha only comes once you're about to write
       let cap = null;
       const ask = still => {
@@ -283,12 +405,13 @@
         do {
           d = await R.get(`${home}/comments?threaded=true&page=${n + 1}`, n ? 15000 : 0);
           if (mine !== turn) return;
-          if (fresh && !n) { seen.clear(); threads.clear(); into.replaceChildren(); }
+          if (fresh && !n) { seen.clear(); threads.clear(); views.clear(); into.replaceChildren(); }
           page = ++n;
           // you scrolled already, or came back to where you were: then nobody takes you away from there
           const s = R.root;
           if (first && n === 1 && s && !box.closest("[data-profile-layout-root]")) free = !s.scrollTop || s.scrollTop + s.clientHeight >= s.scrollHeight - 2;
-          const news = (d.threads || []).filter(t => !seen.has(t.root.id)).map(thread);
+          const news = (d.threads || []).filter(t => !seen.has(t.root.id)).map(t => thread(t, n));
+          for (const t of d.threads || []) newest = Math.max(newest, Date.parse(t.root.created_at) || 0);
           into.append(...news);
           if (!fresh) come(news);
           added += news.length;
@@ -305,26 +428,43 @@
         foot.replaceChildren(next);
       }
     };
-    // what others wrote while you look: new threads on top, new answers at the end of theirs
+    // what happened while you look: new threads and answers, reactions, edits, and what's gone.
+    // it asks for the page where new ones come, and for the one you're looking at
+    const visible = n => { const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
     const fresh = async () => {
       if (!page || asking) return;
       const mine = turn, was = edits, old = () => mine !== turn || was !== edits || !box.isConnected;
       asking = true;
       try {
-        const d = await R.get(`${home}/comments?threaded=true&page=1`, 0);
-        if (old()) return;
-        const all = d.threads || [], known = all.filter(t => threads.has(t.root.id));
-        // an older one that moved up because something got deleted isn't news
-        const news = all.filter(t => !seen.has(t.root.id) && Date.parse(t.root.created_at) > newest).map(thread);
-        total = d.total ?? total;
-        if (news.length) {
-          const near = title.getBoundingClientRect().bottom > 0;
-          into.prepend(...news);
-          ends();
-          if (classic || !near) come(news); else news.forEach(R.grow);
+        const door = below ? page : 1, here = [...threads.values()].find(s => s.at && s.node.isConnected && visible(s.node))?.at ?? door;
+        let deep = 2;
+        for (const n of new Set([door, here])) {
+          const d = await R.get(`${home}/comments?threaded=true&page=${n}`, 0);
+          if (old()) return;
+          const all = d.threads || [], more = !!d.has_more;
+          total = d.total ?? total;
+          const known = all.filter(t => threads.has(t.root.id) && views.has(t.root.id));
+          if (n === door && !(below && rest)) {
+            // on a profile an older one can move up because something got deleted, and that's not news. under a post the last page has nothing but news
+            const news = all.filter(t => !seen.has(t.root.id) && (below || Date.parse(t.root.created_at) > newest)).map(t => thread(t, n));
+            for (const t of all) newest = Math.max(newest, Date.parse(t.root.created_at) || 0);
+            if (below) rest = more;
+            if (news.length) {
+              const near = below || title.getBoundingClientRect().bottom > 0;
+              below ? into.append(...news) : into.prepend(...news);
+              if (classic || !near) come(news); else news.forEach(R.grow);
+            }
+            if (news.length || below) ends();
+          }
+          for (const t of known) views.get(t.root.id)?.set(t.root);
+          sweep(all.map(t => t.root), [...threads.keys()].map(id => views.get(id)).filter(Boolean), below ? n === 1 : !more, below ? !more : n === 1);
+          show();
+          for (const t of known) {
+            const s = threads.get(t.root.id);
+            if (old()) return;
+            if (s && await s.fresh(t, deep > 0 && visible(s.node))) deep--;
+          }
         }
-        show();
-        for (const t of known) { if (old()) return; await threads.get(t.root.id).fresh(t.reply_count || 0); }
       } catch {} finally { asking = false; }
     };
     R.live(box, fresh);
@@ -455,6 +595,7 @@
     const form = div("rf-card rf-form");
     const title = R.input(e.title, { maxLength: LIMIT[kind][0], placeholder: T("о чём это", "what's it about") });
     const text = R.area(e.body, { maxLength: LIMIT[kind][1], rows: code ? 14 : 8, spellcheck: !code, className: "rf-in" + (code ? " code" : ""), placeholder: code ? "<style>\n…\n</style>" : T("текст", "text") });
+    if (!code) names(text);
     const vis = R.select(e.visibility, [["public", T("всем", "everyone")], ["friends", T("друзьям", "friends")], ...(blog ? [["favorites", T("избранным", "favorites")], ["link_only", T("по ссылке", "link only")]] : []), ["private", T("только мне", "only me")]]);
     const cat = R.select((id ? null : q.get("category")) ?? e.category_id ?? "", [["", forum ? T("выбери раздел", "pick a section") : T("без раздела", "no section")], ...sections.map(c => [c.id, c.name])]);
     const life = R.select(e.lifespan ?? 10, [[1, T("1 день", "1 day")], [5, T("5 дней", "5 days")], [10, T("10 дней", "10 days")]]);

@@ -127,6 +127,7 @@ html.rf-on,html.rf-on body{overflow:hidden!important;scrollbar-gutter:auto!impor
 .rf-view[data-full="1"]>.rf-stage{flex:1;min-height:0;height:auto}
 .rf-menu{position:fixed;z-index:5;display:grid;min-width:170px;max-width:300px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 12px 34px rgba(0,0,0,.28)}
 .rf-btn.item{justify-content:flex-start;background:none;font-weight:500;padding:0 10px}.rf-btn.item:hover{background:var(--raised)}.rf-btn.item.bad{background:#c8364b;color:#fff}
+.rf-names{min-width:220px;max-width:340px}.rf-names .rf-btn.item{justify-content:flex-start;gap:9px;min-height:36px}.rf-names .rf-btn.on{background:var(--raised)}.rf-names b{overflow:hidden;text-overflow:ellipsis}#rf .rf-names small{overflow:hidden;text-overflow:ellipsis;font-weight:400}
 .rf-emo{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}.rf-emo .rf-btn{width:40px;padding:0;background:none;font-size:19px}.rf-emo .rf-btn:hover{background:var(--raised)}
 .rf-toast{position:fixed;z-index:6;left:50%;bottom:26px;translate:-50% 0;width:max-content;max-width:min(460px,90vw);overflow-wrap:anywhere;padding:10px 18px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3)}.rf-toast.bad{background:#c8364b;color:#fff}
 .rf-line-back{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 14px;background:var(--card);color:var(--muted);border-bottom:1px solid var(--line);font:13px/1.4 "Segoe UI",system-ui,sans-serif}.rf-line-back .rf-btn{min-height:28px}

@@ -1,4 +1,20 @@
 {
+ "1.1.5": {
+  "ru": [
+   "чат: в меню «…» сверху можно выключить уведомления беседы, закрепить её, очистить у себя или удалить у обоих. то же по правой кнопке в списке",
+   "чат: поиск внутри беседы, лупа сверху или ctrl+f. клик по найденному ведёт к сообщению",
+   "комментарии: чужие реакции, правки и удаления видны сразу, без перезагрузки",
+   "исправлено: новые комментарии под записью появлялись сверху, а не в конце, и в длинных обсуждениях их не было видно",
+   "пиши @ и пару букв — появится список людей, ник подставится сам"
+  ],
+  "en": [
+   "chat: the … menu on top mutes a conversation, pins it, clears it for you or deletes it for both. a right click in the list does the same",
+   "chat: search inside a conversation, the magnifier on top or ctrl+f. click what it found and you're at the message",
+   "comments: reactions, edits and deletions by others show up right away, no reload",
+   "fixed: new comments under a post came in on top instead of at the end, and in long threads they didn't show at all",
+   "type @ and a couple of letters and a list of people pops up, the username fills in by itself"
+  ]
+ },
  "1.1.4": {
   "ru": [
    "настройки разложены по смыслу: общее, вид, аккаунт, профиль, звук, уведомления, плагины и клавиши",
