@@ -1,10 +1,12 @@
 {
  "1.1.6": {
   "ru": [
+   "исправлено: в 1.1.5 не открывался редактор, нельзя было написать или поправить запись",
    "памяти уходит меньше: уйдёшь со страницы — она больше не остаётся в оперативке, а длинная лента отпускает картинки, которые давно за экраном",
    "автообновление можно выключить, прямо тут или в настройках"
   ],
   "en": [
+   "fixed: the editor didn't open in 1.1.5, so you couldn't write or edit a post",
    "less memory: a page you leave doesn't stay in it anymore, and a long list lets go of the pictures that are far off the screen",
    "updating by itself can be turned off, right here or in settings"
   ]

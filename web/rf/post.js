@@ -28,7 +28,7 @@
 
   // "@" and a few letters: who could that be. the ones already talking here come first, then the site's own search
   const NICK = /^[\w.]{0,31}\w$/;
-  const names = (t, near = () => []) => {
+  const nicks = (t, near = () => []) => {
     let box = null, turn = 0, wait = 0, list = [], on = 0;
     const word = () => t.selectionStart !== t.selectionEnd ? null : /(?:^|[\s(])@([\w.]{0,32})$/.exec(t.value.slice(0, t.selectionStart))?.[1] ?? null;
     const shut = () => { turn++; clearTimeout(wait); box?.remove(); box = null; list = []; };
@@ -184,7 +184,7 @@
       const edit = () => {
         if (form) return form.querySelector("textarea").focus();
         const t = R.area(c.body, { maxLength: 10000, ariaLabel: T("текст комментария", "the comment's text") });
-        names(t, folks);
+        nicks(t, folks);
         const close = () => { if (!form) return; form.replaceWith(body); form = null; R.move(body, [{ opacity: 0 }, {}], 140); };
         const save = btn(T("сохранить", "save"), async () => {
           const v = t.value.trim();
@@ -348,7 +348,7 @@
       const key = [meId, home, parent].join(), hint = to ? T("ответ для ", "reply to ") + to : T("написать комментарий", "write a comment");
       const t = R.area(drafts.get(key) ?? "", { maxLength: 10000, rows: 1, placeholder: hint, ariaLabel: hint });
       const node = div("rf-writer"), pics = R.attach(node, t);
-      names(t, folks);
+      nicks(t, folks);
       // the captcha only comes once you're about to write
       let cap = null;
       const ask = still => {
@@ -595,7 +595,7 @@
     const form = div("rf-card rf-form");
     const title = R.input(e.title, { maxLength: LIMIT[kind][0], placeholder: T("о чём это", "what's it about") });
     const text = R.area(e.body, { maxLength: LIMIT[kind][1], rows: code ? 14 : 8, spellcheck: !code, className: "rf-in" + (code ? " code" : ""), placeholder: code ? "<style>\n…\n</style>" : T("текст", "text") });
-    if (!code) names(text);
+    if (!code) nicks(text);
     const vis = R.select(e.visibility, [["public", T("всем", "everyone")], ["friends", T("друзьям", "friends")], ...(blog ? [["favorites", T("избранным", "favorites")], ["link_only", T("по ссылке", "link only")]] : []), ["private", T("только мне", "only me")]]);
     const cat = R.select((id ? null : q.get("category")) ?? e.category_id ?? "", [["", forum ? T("выбери раздел", "pick a section") : T("без раздела", "no section")], ...sections.map(c => [c.id, c.name])]);
     const life = R.select(e.lifespan ?? 10, [[1, T("1 день", "1 day")], [5, T("5 дней", "5 days")], [10, T("10 дней", "10 days")]]);
