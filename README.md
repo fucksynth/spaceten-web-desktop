@@ -141,7 +141,8 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 
 ### updates
 - **updates itself**. sees a new version, downloads it, checks it, restarts on the same page. it
-  waits if you're typing or there's music on
+  waits if you're typing or there's music on. don't want that? settings → general → "update by
+  itself", or right in the "what's new" window
 - **what's new**: after an update a small window tells you what changed
 
 ## password and data

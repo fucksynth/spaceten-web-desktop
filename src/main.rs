@@ -52,7 +52,7 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::{Fullscreen, Icon, Theme, Window, WindowBuilder};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::{AddScriptToExecuteOnDocumentCreatedCompletedHandler, ContainsFullScreenElementChangedEventHandler, FocusChangedEventHandler, HistoryChangedEventHandler, MoveFocusRequestedEventHandler, NavigationCompletedEventHandler, ProcessFailedEventHandler};
+use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, AddScriptToExecuteOnDocumentCreatedCompletedHandler, ContainsFullScreenElementChangedEventHandler, FocusChangedEventHandler, HistoryChangedEventHandler, MoveFocusRequestedEventHandler, NavigationCompletedEventHandler, ProcessFailedEventHandler};
 use windows::core::{Interface, HSTRING};
 use wry::http::Response;
 use wry::{MemoryUsageLevel, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
@@ -286,6 +286,17 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
     Ok(view)
 }
 
+/// throws out what the page doesn't need anymore. the engine does it by itself too, but only once it's short of memory, and that's late
+fn sweep(view: &WebView) {
+    let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|r, _| {
+        if let Err(e) = r {
+            win::log(&format!("sweep: {e}"));
+        }
+        Ok(())
+    }));
+    let _ = unsafe { view.controller().CoreWebView2().and_then(|c| c.CallDevToolsProtocolMethod(windows::core::w!("HeapProfiler.collectGarbage"), windows::core::w!("{}"), &done)) };
+}
+
 /// the engine telling on itself: a page didn't open, or it crashed
 fn watch(view: &WebView, acct: &str) -> windows::core::Result<()> {
     let (a, b, c) = (acct.to_string(), acct.to_string(), acct.to_string());
@@ -474,6 +485,9 @@ impl App {
             self.awake = on;
             let _ = self.view().set_visible(on);
             let _ = self.view().set_memory_usage_level(if on { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
+            if !on {
+                sweep(self.view());
+            }
         }
     }
 
@@ -820,9 +834,9 @@ impl App {
             "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist, self.room())})),
             "field": s.field, "games": s.games, "own_games": s.own_games, "game": self.game,
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
-            "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else if self.ready.is_some() { Some("soon") } else { self.asked_update }, "github": self.github, "themes": themes, "plugins": plugins,
+            "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else if self.ready.is_some() { Some(if s.updates { "soon" } else { "has" }) } else { self.asked_update }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
-            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "friends": s.friends, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
+            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "updates": s.updates, "friends": s.friends, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
             "hello": !s.hello, "notes": notes(tr!("ru", "en")), "unseen": s.seen != update::VERSION,
             "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
         })
@@ -1052,6 +1066,7 @@ impl App {
             ("tray", Some(on), _) => s.tray = on,
             ("news", Some(on), _) => s.news = on,
             ("fresh", Some(on), _) => s.fresh = on,
+            ("updates", Some(on), _) => s.updates = on,
             ("player", Some(on), _) => s.player = on,
             ("tint", Some(on), _) => s.tint = on,
             ("mood", Some(on), _) => s.mood = on,
@@ -1280,6 +1295,10 @@ impl App {
                 }
             }
         }
+        // you said you'd do it yourself, so nothing is looked for and nothing goes in on its own
+        if !self.set.updates {
+            return;
+        }
         if self.ready.is_some() {
             // restarting in the middle of a song is rude
             let loud = self.tabs.iter().any(|t| {
@@ -1422,7 +1441,7 @@ impl App {
             return;
         }
         // leaving anyway, so next time you open it, it's already new
-        if !self.swap() {
+        if !self.set.updates || !self.swap() {
             self.keep();
         }
         tray::stop();
@@ -1527,7 +1546,7 @@ impl App {
         let here = k == self.cur;
         let kind = v["t"].as_str().unwrap_or("").to_string();
         // the accounts in the background only get to say what's new and where they are
-        if !here && !["at", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free", "oops"].contains(&kind.as_str()) {
+        if !here && !["at", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free", "oops", "tidy"].contains(&kind.as_str()) {
             return;
         }
         v["acct"] = json!(acct);
@@ -1545,6 +1564,7 @@ impl App {
                 _ => {}
             },
             Some("sent") => self.sent(&v),
+            Some("tidy") => sweep(&self.tabs[k].view),
             Some("oops") => win::log(&format!("page: {}", v["text"].as_str().unwrap_or(""))),
             Some("pulled") => {
                 let status = v["status"].as_i64().unwrap_or(-1);
@@ -1588,7 +1608,7 @@ impl App {
                 _ => self.switch(v["id"].as_str().unwrap_or(""), v["on"] == true),
             },
             Some("free") if !here => self.typing |= v["ok"] != true,
-            Some("free") if v["ok"] == true && self.ready.is_some() => self.upgrade(v["at"].as_str().unwrap_or("/")),
+            Some("free") if v["ok"] == true && self.ready.is_some() && self.set.updates => self.upgrade(v["at"].as_str().unwrap_or("/")),
             Some("mood") => self.moody(&v),
             Some("stickers") if stickers::slow(v["do"].as_str().unwrap_or("")) => {
                 let (acct, n) = (acct.to_string(), v["n"].clone());

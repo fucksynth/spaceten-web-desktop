@@ -342,9 +342,64 @@
   const lists = new WeakMap();
   const note = (n, o) => { n.dataset.rfWait = ""; lists.set(n, o); };
   const within = nodes => nodes.flatMap(n => [n, ...n.querySelectorAll("[data-rf-wait]")]).map(n => lists.get(n)).filter(Boolean);
+  // ---- memory. in a long list the cards far off the screen are only empty boxes of the same height: their pictures are let go of,
+  // and there's nothing to lay out or paint in them. they fill up again (from the disk, mostly) well before you get there
+  const FAR = 3000;
+  const light = () => {
+    const away = new Map();
+    const drop = n => {
+      // it's being typed in, or a menu is open on it
+      if (away.has(n) || n.contains(document.activeElement)) return;
+      n.style.minHeight = n.offsetHeight + "px";
+      const pics = [...n.querySelectorAll("img[src]")].filter(i => i.complete && /^(https?:|\/)/.test(i.getAttribute("src"))).map(i => {
+        const was = [i, i.getAttribute("src")];
+        i.removeAttribute("src");
+        return was;
+      });
+      away.set(n, pics);
+      n.classList.add("rf-far");
+      // in a list you scroll for long they pile up before you ever leave it
+      if ((let_go += pics.length + 1) > 300) tidy();
+    };
+    const back = n => {
+      const pics = away.get(n);
+      if (!pics) return;
+      away.delete(n);
+      n.classList.remove("rf-far");
+      // the box keeps its height till the pictures are in, so nothing jumps
+      Promise.all(pics.map(([i, src]) => new Promise(done => {
+        for (const t of ["load", "error"]) i.addEventListener(t, done, { once: true });
+        // a lazy one waits for the screen, and this one was here already
+        i.loading = "eager";
+        i.src = src;
+      }))).then(() => { if (!away.has(n)) { n.style.minHeight = ""; if (!n.getAttribute("style")) n.removeAttribute("style"); } });
+    };
+    const o = new IntersectionObserver(list => { for (const x of list) if (x.isIntersecting) back(x.target); else if (x.target.isConnected) drop(x.target); }, { root, rootMargin: FAR + "px 0px" });
+    const watch = nodes => { nodes.forEach(n => n instanceof Element && o.observe(n)); return nodes; };
+    watch.off = () => { o.disconnect(); away.clear(); };
+    return watch;
+  };
+  // the engine is in no hurry to throw old pages out, so after a big one we ask it to. never while you're doing something
+  let tidied = 0, tidying = 0, let_go = 0;
+  const heavy = n => !!n && (n.querySelectorAll("img").length > 60 || n.querySelectorAll("*").length > 2500 || !!n.querySelector(".rf-stage"));
+  const tidy = R.tidy = (ms = 2500) => {
+    // one that's on its way already does for everybody
+    tidying ||= setTimeout(function go() {
+      // it stops the page for a blink, so it waits till you're done scrolling and typing
+      if (Date.now() - busyAt < 1500) return void (tidying = setTimeout(go, 1500));
+      tidying = let_go = 0;
+      tidied = Date.now();
+      st.say({ t: "tidy" });
+    }, Math.max(ms, 8000 - (Date.now() - tidied)));
+  };
+  let busyAt = 0;
+  for (const t of ["wheel", "keydown", "pointerdown", "touchmove"]) addEventListener(t, () => { busyAt = Date.now(); }, { capture: true, passive: true });
+
   // a list that keeps going while you scroll. load(page) gives items, a short page means that's all of them
   R.feed = (load, draw, { size = 20, none, cls = "rf-list" } = {}) => {
     const box = div(cls), foot = div("rf-foot"), seen = new Set();
+    let lit = null;
+    const watch = nodes => (lit ??= light())(nodes);
     let page = 0, running = null, done = false, newest = 0;
     const take = list => {
       const got = list.filter(x => !seen.has(x.id) && seen.add(x.id));
@@ -358,7 +413,7 @@
         const got = await load(page + 1), list = Array.isArray(got) ? got : got.items;
         page++;
         clearTimeout(idle);
-        box.append(...rise(take(list)));
+        box.append(...watch(rise(take(list))));
         done = Array.isArray(got) ? list.length < size : !got.more;
         foot.replaceChildren();
         if (done) o.disconnect();
@@ -384,6 +439,7 @@
       if (!news.length) return;
       if (done) foot.replaceChildren();
       box.prepend(...news);
+      watch(news);
       unfold(news);
     });
     // the page scrolls inside #rf: without it as the root the 800px don't count, and the next ones only start at the very end
@@ -391,7 +447,7 @@
     o.observe(foot);
     // it starts right away, and the page waits a moment for it, so you see the list and not an empty place for one
     const parts = [box, foot];
-    note(foot, { ready: parts.ready = more(), more, fresh, empty, get done() { return done; } });
+    note(foot, { ready: parts.ready = more(), more, fresh, empty, get done() { return done; }, close() { o.disconnect(); lit?.off(); done = true; } });
     return parts;
   };
   // each one comes in a little after the one above
@@ -421,6 +477,7 @@
         rest(c);
         if (was.some(o => o.isEqualNode(c))) rest(n);
       }
+      within([...hold.children]).forEach(l => l.close?.());
       hold.replaceChildren(...next);
     })();
     note(hold, { ready });
@@ -502,13 +559,14 @@
   // ---- the router
   const routes = [];
   // parts that keep up by themselves wherever you've scrolled to, the comments. on: it has been on the page, so once it's off it's gone for good
-  const living = new Set();
-  R.live = (box, f) => { living.add({ box, f, on: false }); if (living.size > 20) living.delete(living.values().next().value); };
+  // held by a thread only, or a page you left long ago would stay in memory with all its pictures
+  const living = new Set(), doing = new WeakMap();
+  R.live = (box, f) => { doing.set(box, f); living.add(new WeakRef(box)); };
   // new posts, if you're near the top to see them come in. new comments always
   R.fresh = () => {
     if (!root?.isConnected) return null;
     const now = [];
-    for (const l of living) if (l.box.isConnected) { l.on = true; now.push(l.f); } else if (l.on) living.delete(l);
+    for (const l of living) { const box = l.deref(); if (!box) living.delete(l); else if (box.isConnected) now.push(doing.get(box)); }
     const some = root.scrollTop < 300 ? within([view]).filter(l => l.fresh) : [];
     if (some.length) kept.clear();
     return Promise.all([...some.map(l => l.fresh()), ...now.map(f => f())]).catch(() => {});
@@ -543,7 +601,7 @@
   R.reforged = () => { plain = ""; sync(); };
 
   // shown: the address we're at or on the way to. mounted: the one that's on screen. said: was it english
-  let root = null, view = null, now = 0, at = null, shown = "", mounted = "", scrolls = new Map(), key = "", dirty = false, said = false, left = "";
+  let root = null, view = null, now = 0, at = null, shown = "", mounted = "", scrolls = new Map(), waiting = 0, key = "", dirty = false, said = false, left = "";
   const here = () => window.navigation?.currentEntry?.key ?? location.href;
   // the site's own router only hears about a move when the page is the site's. ours don't concern it, so it doesn't load them twice
   const wake = R.wake = () => dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
@@ -581,7 +639,7 @@
     root.addEventListener("input", () => { dirty = true; });
     // a file that missed its box would open instead of the page
     for (const t of ["dragover", "drop"]) root.addEventListener(t, e => { if (!e.defaultPrevented && e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "none"; } });
-    root.addEventListener("scroll", () => { if (key) scrolls.set(key, root.scrollTop); }, { passive: true });
+    root.addEventListener("scroll", () => { busyAt = Date.now(); if (key) scrolls.set(key, root.scrollTop); }, { passive: true });
     root.addEventListener("click", e => {
       const a = e.target.closest?.("a[href]") ?? e.composedPath().find(n => n instanceof HTMLAnchorElement && n.hasAttribute("href"));
       if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target === "_blank" || a.hasAttribute("download")) return;
@@ -635,6 +693,12 @@
   const css = el("style");
   R.css = s => { css.textContent += s; };
 
+  // the page goes, and the lists in it stop watching for the end and for their pictures. the engine holds on to whatever is still being watched
+  function empty() {
+    if (heavy(view)) tidy();
+    within([...view.children]).forEach(l => l.close?.());
+    view.replaceChildren();
+  }
   function sync(again) {
     const r = find(location.pathname), path = location.pathname + location.search;
     const html = document.documentElement;
@@ -651,7 +715,13 @@
     if (!r) {
       // whatever was still loading has nowhere to come in anymore
       now++;
-      root?.remove();
+      if (root?.isConnected) {
+        root.remove();
+        // the page waits for you for a while, a big one not for long
+        const big = heavy(view);
+        clearTimeout(waiting);
+        waiting = setTimeout(() => { if (!root.isConnected) { empty(); left = ""; if (big) tidy(500); } }, big ? 15000 : 60000);
+      }
       left = mounted || left;
       shown = mounted = key = "";
       at = null;
@@ -664,7 +734,8 @@
     if (!css.isConnected) document.head.append(css);
     if (!root.isConnected) {
       // back from the chat to the page you left: it's still here while it loads again. any other page starts empty
-      if (left !== path) view.replaceChildren();
+      clearTimeout(waiting);
+      if (left !== path) empty();
       document.body.append(root);
     }
     paint();
@@ -717,6 +788,7 @@
       // the same page once more: nothing comes in anew
       left = "";
       if (still) fresh.flatMap(risen).forEach(rest);
+      empty();
       view.replaceChildren(...fresh);
       const from = slid && performance.now() - slid.at < 220 ? slid : tab, to = from && !still && view.querySelector(from.row + " a.on");
       if (to) slide(to, from);
