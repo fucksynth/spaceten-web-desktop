@@ -25,6 +25,19 @@ don't, the app tells you where to get it.
 sign in once, same as on the site, and it remembers you. on the first start a small window says hi
 and lets you pick the language.
 
+### is it safe?
+
+it's unofficial, and an exe without a paid signature that updates itself sometimes gets a guess like `Wacatac.B!ml` from
+windows defender. don't take my word for it: all the code is here, github builds the exe itself, and from
+1.1.6 on every one carries github's mark saying which commit it was made from. with the
+[github cli](https://cli.github.com):
+
+```
+gh attestation verify spaceten-web-desktop.exe --repo fucksynth/spaceten-web-desktop
+```
+
+starting with windows is off until you turn it on.
+
 ## reforged ui
 
 since 1.1.0 it's almost only the api that's left from spaceten, the pages are ours: home,
