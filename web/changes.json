@@ -1,4 +1,22 @@
 {
+ "1.3.4": {
+  "ru": [
+   "наведи на имя или аватарку со ссылкой на профиль — появится окошко. оттуда можно написать или добавить в друзья",
+   "панель слева: в настройках → вид выбери четыре раздела над «ещё» и расставь как хочешь",
+   "колокольчик рядом с поиском открывает активность. ходишь по страницам, а окошко остаётся на месте",
+   "музыка: по правой кнопке на значке в трее можно поставить на паузу или переключить трек",
+   "настройки → вид: три стиля окна — reforged, spaceten original и icq classic. каждый помнит свои цвета",
+   "значок в окне, в трее и на панели задач теперь в цвет темы"
+  ],
+  "en": [
+   "hover over a name or picture that links to a profile. you can send a message or add them as a friend right in the little window",
+   "panel on the left: pick the four sections above \"more\" and their order in settings → looks",
+   "the bell next to search opens activity. go to another page and the little window stays put",
+   "music: right-click the tray icon to pause or switch tracks",
+   "settings → looks: three window styles, reforged, spaceten original and icq classic. each remembers its own colors",
+   "the icon in the window, tray and taskbar now matches your theme"
+  ]
+ },
  "1.1.6": {
   "ru": [
    "исправлено: в 1.1.5 не открывался редактор, нельзя было написать или поправить запись",

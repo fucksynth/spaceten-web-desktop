@@ -1,6 +1,8 @@
 //! the panel on the left: sections, who wrote, the player, you. drawn by hand with direct2d, the web engine has nothing to do with it,
 //! so it's there even when the site is down
 
+mod skins;
+pub mod title;
 use crate::media::Track;
 use crate::pic::Pic;
 use crate::{tell, win, Msg, ID, TEST};
@@ -30,6 +32,7 @@ const CARD: (f32, f32) = (220.0, 102.0);
 pub enum Item {
     News,
     Search,
+    Activity,
     Nav(usize),
     More,
     Cover,
@@ -54,6 +57,7 @@ pub enum Item {
 pub enum Act {
     Go(String),
     Search,
+    Activity,
     Settings,
     More,
     Toggle,
@@ -81,6 +85,24 @@ const NAV: [(&str, &str, &str, &str); 9] = [
     ("M9 2.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L9 12.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z", "избранное", "favs", "/favs"),
 ];
 const MAIN: usize = 4;
+
+// Keep the original section ids for clicks, badges and keyboard shortcuts.
+pub fn nav_order(pins: &str) -> [usize; NAV.len()] {
+    let mut order = std::array::from_fn(|i| i);
+    for (slot, digit) in pins.bytes().take(MAIN).enumerate() {
+        let id = digit.wrapping_sub(b'0') as usize;
+        if id >= NAV.len() || order[..slot].contains(&id) { continue; }
+        let pos = order.iter().position(|&n| n == id).unwrap();
+        order[slot..=pos].rotate_right(1);
+    }
+    order
+}
+
+#[test]
+fn pinned_sections() {
+    assert_eq!(nav_order("8420"), [8,4,2,0,1,3,5,6,7]);
+    assert_eq!(nav_order("009x"), nav_order(""));
+}
 const DOWN: &str = "M5 7l4 4 4-4";
 const FIND: &str = "M8 13A5 5 0 1 0 8 3a5 5 0 0 0 0 10zM11.7 11.7 15.5 15.5";
 const GEAR: &str = "M3 5.5h6M13 5.5h2M3 12.5h2M9 12.5h6M11 3.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 10.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z";
@@ -131,12 +153,16 @@ pub struct Person {
 
 /// everything the panel knows
 pub struct Data {
+    pub skin: String,
+    pub connected: Option<bool>,
+    caption: bool,
     /// theme colors: bg, card, raised, line, text, muted, accent, link
     pub colors: [Rgb; 8],
     /// the "who wrote" row on top
     pub news: bool,
     /// paint the player with the cover's color
     pub tint: bool,
+    pub order: [usize; NAV.len()],
     pub more: bool,
     pub settings: bool,
     pub at: String,
@@ -160,7 +186,7 @@ pub struct Data {
 
 impl Default for Data {
     fn default() -> Self {
-        Data { colors: [[0.0; 3]; 8], news: true, tint: true, more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None, back: false, forth: false, online: vec![], online_n: 0 }
+        Data { connected: None, caption: false, skin: "reforged".into(), colors: [[0.0; 3]; 8], news: true, tint: true, order: nav_order(""), more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None, back: false, forth: false, online: vec![], online_n: 0 }
     }
 }
 
@@ -280,6 +306,12 @@ fn shape(f: &ID2D1Factory, d: &str) -> Result<ID2D1PathGeometry> {
                 'L' => (x, y) = (ox + n(), oy + n()),
                 'H' => x = ox + n(),
                 'V' => y = oy + n(),
+                'Q' => {
+                    let control = p(ox + n(), oy + n());
+                    (x, y) = (ox + n(), oy + n());
+                    s.AddQuadraticBezier(&D2D1_QUADRATIC_BEZIER_SEGMENT { point1: control, point2: p(x, y) });
+                    continue;
+                }
                 'A' => {
                     let (rx, ry, turn, big, sweep) = (n(), n(), n(), n(), n());
                     (x, y) = (ox + n(), oy + n());
@@ -337,7 +369,7 @@ impl Tools {
             let round = D2D1_STROKE_STYLE_PROPERTIES { startCap: D2D1_CAP_STYLE_ROUND, endCap: D2D1_CAP_STYLE_ROUND, dashCap: D2D1_CAP_STYLE_ROUND, lineJoin: D2D1_LINE_JOIN_ROUND, miterLimit: 10.0, dashStyle: D2D1_DASH_STYLE_SOLID, dashOffset: 0.0 };
             let stroke = d2d.CreateStrokeStyle(&round, None)?;
             let mut shapes = HashMap::new();
-            for d in NAV.iter().map(|n| n.0).chain([DOWN, FIND, GEAR, FACE, NOTE, PREV, NEXT, PLAY, PAUSE, SWAP, BACK, FORTH, AGAIN]) {
+            for d in NAV.iter().map(|n| n.0).chain([DOWN, FIND, GEAR, FACE, NOTE, PREV, NEXT, PLAY, PAUSE, SWAP, BACK, FORTH, AGAIN, title::CLOSE_ICON]).chain(skins::paths()) {
                 shapes.insert(d, shape(&d2d, d)?);
             }
             Ok(Tools { d2d, fonts, stroke, shapes })
@@ -769,6 +801,7 @@ fn card(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
 
 fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let [bg, card, raised, line, text, muted, _, link] = d.colors;
+    let corner = match d.skin.as_str() { "icq" => 3.0, "original" => 0.0, _ => 9.0 };
     let wide = w > 100.0;
     let pad = if wide { 16.0 } else { 19.0 };
     let key = f.key;
@@ -825,13 +858,14 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     }
 
     // search, and the page's own buttons: right next to it in the wide panel, under it in the slim one
+    if !d.caption {
     let hops = if wide { 96.0 } else { 0.0 };
     let k = f.hot(Item::Search);
     let find = mix(muted, text, k);
     let field = if wide { r(inner, y + 6.0, w - hops - inner - 2.0, 32.0) } else { r(inner, y + 6.0, w - 2.0 * inner, 32.0) };
     let field = sunk(field, f.dent(Item::Search));
-    pen.round(field, 9.0, mix(mix(bg, card, 0.7), raised, k));
-    pen.ring(field, 9.0, mix(line, muted, k), if dark { 0.9 } else { 1.0 });
+    pen.round(field, corner, mix(mix(bg, card, 0.7), raised, k));
+    pen.ring(field, corner, mix(line, muted, k), if dark { 0.9 } else { 1.0 });
     pen.icon(FIND, if wide { field.left + 8.0 } else { pad }, y + 13.0, find, false);
     if wide {
         pen.text(tr!("поиск", "search"), r(field.left + 32.0, y, field.right - field.left - 36.0, 44.0), 0, find, LEFT);
@@ -855,6 +889,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         pen.icon(icon, (b.left + b.right) / 2.0 - 9.0, (b.top + b.bottom) / 2.0 - 9.0, if on { mix(muted, text, k) } else { mix(bg, muted, 0.4) }, false);
     }
     y += if wide { 44.0 } else { 44.0 + 96.0 };
+    }
     pen.fill(r(inner + 4.0, y + 3.0, w - 2.0 * inner - 8.0, 1.0), line);
     y += 6.0;
     // a short window: the sections matter more than the faces, and the row must not climb over the search
@@ -870,9 +905,10 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let tall = 8.0 + ((MAIN + 1) as f32 + (NAV.len() - MAIN) as f32 * fold) * 36.0;
     let most = (tall - room).max(0.0);
     f.scroll = f.scroll.clamp(0.0, most);
+    let slot = |id| d.order.iter().position(|&n| n == id).unwrap_or(0);
     // walking down with the keyboard brings the row along
     if let Some(n) = match key {
-        Some(Item::Nav(n)) => Some(if n < MAIN { n } else { n + 1 }),
+        Some(Item::Nav(id)) => Some(slot(id) + usize::from(slot(id) >= MAIN)),
         Some(Item::More) => Some(MAIN),
         _ => None,
     } {
@@ -881,7 +917,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     }
     let view = f.view.go(f.scroll, 0.18).min(most);
     // the open row, or "more" if it's hiding in there
-    let mark = d.section().map(|n| if n < MAIN { n } else if d.more { n + 1 } else { MAIN });
+    let mark = d.section().map(slot).map(|n| if n < MAIN { n } else if d.more { n + 1 } else { MAIN });
     if let Some(n) = mark {
         // coming from nowhere, it has nowhere to slide from
         if f.here.now() <= 0.0 {
@@ -893,7 +929,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let end = from + room.min((tall - view).max(0.0));
     unsafe { pen.t.PushAxisAlignedClip(&r(0.0, from, w, end - from), D2D1_ANTIALIAS_MODE_ALIASED) };
     let mut y = from + 4.0 - view;
-    for (at, i) in (0..MAIN).map(Item::Nav).chain([Item::More]).chain((MAIN..shown).map(Item::Nav)).enumerate() {
+    for (at, i) in d.order[..MAIN].iter().copied().map(Item::Nav).chain([Item::More]).chain(d.order[MAIN..shown].iter().copied().map(Item::Nav)).enumerate() {
         let k = f.hot(i);
         let (icon, name, n) = match i {
             Item::Nav(n) => (NAV[n].0, if win::en() { NAV[n].2 } else { NAV[n].1 }, d.count(n)),
@@ -903,14 +939,22 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         let o = f.open[at].go(if on { 1.0 } else { 0.0 }, 0.18);
         let pill = sunk(r(inner, y + 2.0, w - 2.0 * inner, 32.0), f.dent(i));
         if k > 0.0 && o < 1.0 {
-            pen.round_a(pill, 9.0, hover, k);
+            pen.round_a(pill, corner, hover, k);
         }
         if o > 0.0 {
-            pen.round_a(pill, 9.0, mix(raised, hover, k * 0.5), o);
+            pen.round_a(pill, corner, mix(raised, hover, k * 0.5), o);
+        }
+        if o > 0.0 && d.skin != "reforged" {
+            pen.ring(pill, corner, line, o);
+            pen.round_a(r(pill.left, pill.top + 2.0, 3.0, 28.0), 0.0, d.colors[6], o);
         }
         let ix = pad + if wide { k * 2.0 } else { 0.0 };
         let c = mix(mix(muted, text, k), link, o);
-        if i == Item::More {
+        if matches!(d.skin.as_str(), "original" | "icq") {
+            let slot = if let Item::Nav(index) = i { index } else { NAV.len() };
+            let tint = if d.skin == "original" { mix(link, text, 0.18 * (1. - o)) } else { c };
+            skins::draw(pen, &d.skin, slot, ix, y + 9.0, tint, i == Item::More && fold >= 0.5);
+        } else if i == Item::More {
             pen.arrow(ix, y + 9.0, c, fold);
         } else {
             if o > 0.0 {
@@ -984,8 +1028,9 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         let k = f.name.map_or(1.0, |g| g.now());
         let b = r(gap, top + 4.0, w - 2.0 * gap, deck - 8.0);
         pen.shadow(b, 12.0, dark);
-        pen.round(b, 12.0, low);
-        pen.ring(b, 12.0, edge, 0.9);
+        let radius = if d.skin == "reforged" { 12.0 } else { corner };
+        pen.round(b, radius, low);
+        pen.ring(b, radius, edge, 0.9);
         if wide {
             cover(pen, t, f, r(18.0, top + 16.0, 48.0, 48.0), edge, text, 8.0);
             let dy = if t.artist.is_empty() { 9.0 } else { 0.0 };
@@ -1012,7 +1057,12 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     if k.max(o) > 0.0 {
         pen.round_a(sunk(gear, f.dent(Item::Gear)), 9.0, hover, k.max(o));
     }
-    pen.icon(GEAR, (gear.left + gear.right) / 2.0 - 9.0, (gear.top + gear.bottom) / 2.0 - 9.0, mix(mix(muted, text, k), link, o), false);
+    let (gx, gy) = ((gear.left + gear.right) / 2.0 - 9.0, (gear.top + gear.bottom) / 2.0 - 9.0);
+    if matches!(d.skin.as_str(), "original" | "icq") {
+        skins::draw(pen, &d.skin, 11, gx, gy, link, false);
+    } else {
+        pen.icon(GEAR, gx, gy, mix(mix(muted, text, k), link, o), false);
+    }
     let (name, sub) = match &d.me {
         Some(p) => (p.name.as_str(), d.mood.as_str()),
         None => (tr!("войти", "log in"), ""),
@@ -1041,7 +1091,11 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         if k > 0.0 {
             pen.round_a(sunk(b, f.dent(Item::Swap)), 9.0, hover, k);
         }
-        pen.icon(SWAP, b.left + 9.0, b.top + 9.0, mix(muted, text, k), false);
+        if matches!(d.skin.as_str(), "original" | "icq") {
+            skins::draw(pen, &d.skin, 10, b.left + 9.0, b.top + 9.0, link, false);
+        } else {
+            pen.icon(SWAP, b.left + 9.0, b.top + 9.0, mix(muted, text, k), false);
+        }
         if *new {
             pen.round(r(b.right - 10.0, b.top + 5.0, 6.0, 6.0), 3.0, [0.91, 0.31, 0.12]);
         }
@@ -1055,6 +1109,9 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     if let Some((b, ..)) = pen.hits.iter().find(|h| key == Some(h.1) && h.0.bottom - h.0.top > 4.0) {
         let b = D2D_RECT_F { left: b.left.max(inner - 2.0) + 1.0, top: b.top + 1.0, right: b.right.min(w - inner + 2.0) - 1.0, bottom: b.bottom - 1.0 };
         pen.ring(b, 9.0, link, 1.0);
+    }
+    if d.settings {
+        pen.round_a(r(0., 0., w, h), 0., [0.; 3], 0.62);
     }
 }
 
@@ -1093,7 +1150,7 @@ struct Side {
 }
 
 thread_local! {
-    static SIDES: [RefCell<Option<Side>>; 2] = const { [RefCell::new(None), RefCell::new(None)] };
+    static SIDES: [RefCell<Option<Side>>; 3] = const { [RefCell::new(None), RefCell::new(None), RefCell::new(None)] };
     /// when the card came out, and how many times in a row the mouse wasn't around
     static OUT: Cell<Option<(Instant, u32)>> = const { Cell::new(None) };
     /// when the card started to fade away
@@ -1101,6 +1158,7 @@ thread_local! {
 }
 const PANEL: usize = 0;
 const FLY: usize = 1;
+const TITLE: usize = 2;
 
 const MOVE: usize = 1;
 const SONG: usize = 2;
@@ -1212,6 +1270,7 @@ impl Side {
                 _ => "/messenger".into(),
             }),
             Item::Search => Act::Search,
+            Item::Activity => Act::Activity,
             Item::Nav(n) => Act::Go(NAV[n].3.into()),
             Item::More => Act::More,
             Item::Play => Act::Toggle,
@@ -1379,7 +1438,15 @@ fn hover(n: usize, i: Option<Item>) {
 
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let n = GetWindowLongPtrW(h, GWLP_USERDATA) as usize;
+    if n == PANEL && matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE | WM_MOUSEWHEEL | WM_KEYDOWN | WM_SYSKEYDOWN)
+        && settings_open() {
+        if msg == WM_LBUTTONDOWN || (msg == WM_KEYDOWN && wp.0 == VK_ESCAPE.0 as usize) {
+            tell(Msg::Side(Act::Settings));
+        }
+        return LRESULT(0);
+    }
     match msg {
+        WM_NCHITTEST if n == TITLE && title::transparent(h, lp) => return LRESULT(HTTRANSPARENT as isize),
         WM_PAINT | WM_PRINTCLIENT => {
             let mut ps = PAINTSTRUCT::default();
             let dc = if msg == WM_PAINT { BeginPaint(h, &mut ps) } else { HDC(wp.0 as _) };
@@ -1552,7 +1619,8 @@ pub fn start(parent: isize) -> Result<()> {
         let panel = CreateWindowExW(Default::default(), &class, w!(""), WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP, 0, 0, 0, 0, parent, None, inst, None)?;
         // its own little window, cause nothing else can sit on top of the page. never takes the focus, so you can keep typing
         let fly = CreateWindowExW(WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, &class, w!("player"), WS_POPUP, 0, 0, 0, 0, parent, None, inst, None)?;
-        for (n, hwnd, draw) in [(PANEL, panel, draw as Draw), (FLY, fly, card)] {
+        let bar = CreateWindowExW(Default::default(), &class, w!("SpaceTen"), WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 0, 0, 0, 0, parent, None, inst, None)?;
+        for (n, hwnd, draw) in [(PANEL, panel, draw as Draw), (FLY, fly, card), (TITLE, bar, title::draw_title)] {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, n as isize);
             let tip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, None, WS_POPUP | WINDOW_STYLE(TTS_NOPREFIX | TTS_ALWAYSTIP), 0, 0, 0, 0, hwnd, None, inst, None).unwrap_or_default();
             let s = Side { hwnd, scale: panel, draw, tip, tools: Tools::new()?, target: None, data: Data::default(), feel: Feel::default(), hits: vec![], words: vec![0], todo: vec![], beat: false };
@@ -1561,8 +1629,22 @@ pub fn start(parent: isize) -> Result<()> {
             SendMessageW(tip, TTM_SETMAXTIPWIDTH, WPARAM(0), LPARAM(420));
             SIDES.with(|x| *x[n].borrow_mut() = Some(s));
         }
+        title::install(parent);
+        with(PANEL, |s| s.data.caption = title::height(1.0) > 0);
         Ok(())
     }
+}
+
+pub fn settings_open() -> bool {
+    with(PANEL, |s| s.data.settings).unwrap_or(false)
+}
+
+pub fn settings(on: bool) {
+    if on {
+        shut(false);
+        hover(PANEL, None);
+    }
+    edit(|d| d.settings = on);
 }
 
 /// change something, the panel redraws itself
@@ -1570,6 +1652,18 @@ pub fn edit(f: impl FnOnce(&mut Data)) {
     let same = with(PANEL, |s| {
         let old = s.data.track.clone();
         f(&mut s.data);
+        with(TITLE, |bar| {
+            let d = &s.data;
+            bar.data.colors = d.colors;
+            bar.data.skin.clone_from(&d.skin);
+            bar.data.at.clone_from(&d.at);
+            bar.data.connected = d.connected;
+            bar.data.other = d.other;
+            bar.data.settings = d.settings;
+            bar.data.back = d.back;
+            bar.data.forth = d.forth;
+            bar.again();
+        });
         s.feel.tune(old.as_ref(), s.data.track.as_ref());
         s.song();
         s.again();
@@ -1589,13 +1683,16 @@ pub fn edit(f: impl FnOnce(&mut Data)) {
 }
 
 /// give it its place in the window, in real pixels. zero width hides it
-pub fn place(w: i32, h: i32) {
+pub fn place(w: i32, h: i32, width: i32, top: i32) {
     let Some(hwnd) = with(PANEL, |s| s.hwnd) else { return };
     if OUT.get().is_some() || GONE.get().is_some() {
         shut(false);
     }
     unsafe {
-        let _ = SetWindowPos(hwnd, None, 0, 0, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+        let _ = SetWindowPos(hwnd, None, 0, top, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+        if let Some(bar) = with(TITLE, |s| s.hwnd) {
+            let _ = SetWindowPos(bar, None, 0, 0, width, top, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
     }
 }
 
@@ -1654,6 +1751,30 @@ mod tests {
         let face = pic::load(include_bytes!("../docs/icon.png"), false);
         let p = |n: &str| Person { name: n.into(), path: format!("/{n}"), pic: face.clone() };
         Data { colors: crate::extras::COLORS.map(|c| rgb(t[c].as_str().unwrap())), at: "/messenger/1".into(), messages: 3, other: 120, who: vec![p("marta"), p("lowtide")], chats: 2, me: Some(p("synth")), mood: "♪ band — a song with a really long name".into(), track: Some(Track::sample("a song with a really long name", "band", face.clone())), back: true, ..Default::default() }
+    }
+
+    #[test]
+    fn custom_caption() {
+        for (skin, width) in [("icq", 860), ("original", 650), ("reforged", 380), ("reforged", 1180)] {
+            let mut d = data("dark-blue");
+            d.skin = skin.into();
+            d.connected = Some(true);
+            d.forth = true;
+            if skin == "icq" {
+                d.colors = crate::extras::COLORS.map(|c| rgb(crate::icq_theme()[c].as_str().unwrap()));
+            }
+            let h = shot_of(title::draw_title, &format!("title-{skin}-{width}"), &d, width, 40, &mut Feel::default());
+            for i in [Item::Back, Item::Forth, Item::Again, Item::Search, Item::Activity, Item::Nav(0)] {
+                assert!(h.iter().any(|(b, item, _)| *item == i && b.left >= 0. && b.right <= width as f32 - 132.));
+            }
+            d.caption = true;
+            d.more = true;
+            d.next = Some(("test".into(), false));
+            d.who.clear();
+            d.track = None;
+            let h = shot(&format!("title-sidebar-{skin}"), &d, 220, 640, &mut Feel::default());
+            assert!(!h.iter().any(|(_, i, _)| matches!(i, Item::Back | Item::Forth | Item::Again | Item::Search)));
+        }
     }
 
     #[test]

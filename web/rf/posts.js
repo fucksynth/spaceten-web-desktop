@@ -19,8 +19,7 @@
 
   // ---- one post in a list
   R.like = e => {
-    // the first like brings its number in, and the place for it is already there
-    const n = el("span", { style: "min-width:1ch;text-align:left" });
+    const n = el("span", { className: "rf-like-count" });
     const b = btn([icon("heart"), n], async () => {
       const on = !e.my_marks?.includes("like");
       // shows at once, and goes back if the site says no

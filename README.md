@@ -44,8 +44,11 @@ since 1.1.0 it's almost only the api that's left from spaceten, the pages are ou
 blogs, bulletins, the forum, layouts, posts with comments, people, friends and requests, activity,
 profiles, editors, the account and reports.
 
-- **the switch**: settings → looks → "whose pages". `reforged` is ours, `original` is the way the site
-  makes them. it changes right away, no restart
+- **window style**: settings → looks. reforged gives you our pages, spaceten original gives you
+  the site's, icq classic gives you ours with smaller panels and raised buttons. the icons on the
+  left change too
+- pick your colors in themes. each style remembers its own. chat has its own switch at the top
+  of the conversation
 - **profiles get old themes**: a themed profile is put together the way the site does it, the same
   blocks, tables, classes and sizes, so there's nothing to rewrite. every profile
   has `reforged` / `original` on top, so you can see how the site itself shows it
@@ -62,6 +65,8 @@ people's html and css, `classic.js` is a themed profile the site's way, the othe
 ## what it does
 
 ### notifications
+- **activity**: click the bell next to search. drag the little window around, resize it or fold it
+  up. it stays put when you go to another page
 - messages with the name, text and avatar, friend requests, relationships, likes, comments,
   replies, mentions. click one and it opens the right place
 - **answer right in the notification**: type, hit send, done
@@ -76,8 +81,14 @@ people's html and css, `classic.js` is a themed profile the site's way, the othe
 ### the window
 - **tray**: the x hides the window, music and connection stay on. the taskbar button shows how
   many new things you've got
-- **panel on the left** instead of the site's top bar: pages, counters, who wrote, your profile,
-  back, forward and reload. in a narrow window it shrinks to icons, or keep it that way
+- **panel on the left** instead of the site's top bar: pages, counters, who wrote and your profile.
+  in a narrow window it shrinks to icons, or keep it that way
+- settings → looks → **above "more"**: pick four sections and put them in any order. the rest
+  are under "more"
+- **mini profile**: hover over a name or picture that links to a profile. you can send a message
+  or add them as a friend right there
+- **up top**: back, forward, reload and search. the icon in the window, tray and taskbar changes
+  color with your theme
 - **pages that don't flicker**: the old page stays up while the new one loads, then they swap
 - **new stuff comes in by itself**: new posts and comments show up on the open page without a
   reload, your scroll and whatever you're typing stay put
@@ -134,6 +145,7 @@ all of them live in settings → hotkeys, click one and press your own. backspac
   pause or quit and your old text comes back. off until you turn it on
 
 ### music
+- right-click the tray icon to pause, go back a track or skip to the next one
 - **player** at the bottom of the panel: shows what's playing on your pc, with back, pause, next
   and seek. panel's slim? point at the cover and it slides out
 
@@ -154,9 +166,10 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 
 ### updates
 - **updates itself**. sees a new version, downloads it, checks it, restarts on the same page. it
-  waits if you're typing or there's music on. don't want that? settings → general → "update by
+  waits if you're typing or there's music on. don't want that? settings → about → "update by
   itself", or right in the "what's new" window
-- **what's new**: after an update a small window tells you what changed
+- **what's new**: after an update a small window tells you what changed. closed it? go to
+  settings → about → "what's new in this version" → "show"
 
 ## password and data
 

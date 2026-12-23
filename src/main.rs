@@ -165,6 +165,12 @@ fn own(to: &str, down: bool) -> String {
     format!("{OWN}?to={to}{}", if down { "&down" } else { "" })
 }
 
+static ICON_COLOR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn icon_color() -> [u8;4] {
+    ICON_COLOR.load(std::sync::atomic::Ordering::Relaxed).to_be_bytes()
+}
+
 fn wait_page() -> String {
     let [bg, text, muted, link] = LOOK.lock().unwrap().clone();
     include_str!("../web/wait.html")
@@ -173,7 +179,7 @@ fn wait_page() -> String {
         .replace("{muted}", &muted)
         .replace("{link}", &link)
         .replace("{LANG}", tr!("ru", "en"))
-        .replace("{ICON}", &icon::svg())
+        .replace("{ICON}", &icon::svg(icon_color()))
         .replace("{SITE}", SITE)
         .replace("{OPENING}", tr!("открываю spaceten", "opening spaceten"))
         .replace("{DOWN_SUB}", tr!("как только оживёт, открою сам", "i'll open it as soon as it's back"))
@@ -252,6 +258,8 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         .with_initialization_script_for_main_only(web!("rf/classic.js"), false)
         .with_initialization_script_for_main_only(web!("rf/profile.js"), false)
         .with_initialization_script_for_main_only(web!("rf/account.js"), false)
+        .with_initialization_script_for_main_only(web!("mini.js"), false)
+        .with_initialization_script_for_main_only(web!("activity.js"), false)
         .with_initialization_script_for_main_only(web!("rf/start.js"), false)
         .with_background_color(bg)
         .with_hotkeys_zoom(true)
@@ -385,6 +393,7 @@ fn watch(view: &WebView, acct: &str) -> windows::core::Result<()> {
 /// one account: its own engine, its own cookies, its own page. only one is on screen, the rest just listen
 struct Tab {
     id: String,
+    connected: Option<bool>,
     view: WebView,
     _ctx: WebContext,
     /// numbers of our scripts inside the engine
@@ -418,7 +427,7 @@ impl Tab {
         let mut ctx = WebContext::new(Some(engine_dir(id)));
         let view = webview(&mut ctx, w, bg, rest(w, side_width(w, set)), id)?;
         let _ = view.zoom(set.zoom);
-        Ok(Tab { id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false, fell: None })
+        Ok(Tab { connected: None, id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false, fell: None })
     }
 }
 
@@ -534,7 +543,7 @@ impl App {
     }
 
     fn theme(&self) -> Option<&Value> {
-        self.draft.as_ref().or_else(|| self.set.mine.iter().find(|t| t["id"] == json!(self.set.theme))).or_else(|| find(&self.index["themes"], &self.set.theme))
+        self.draft.as_ref().or_else(|| (self.set.theme == "icq-classic").then(icq_theme)).or_else(|| self.set.mine.iter().find(|t| t["id"] == json!(self.set.theme))).or_else(|| find(&self.index["themes"], &self.set.theme))
     }
 
     /// splits the window: panel on the left, the theme editor on the right if it's open, site gets the rest
@@ -554,18 +563,22 @@ impl App {
         if right > 0 && (s.width.saturating_sub(w + right) as f64) / k < 840.0 {
             w = w.min((side::SLIM as f64 * k).round() as u32);
         }
-        side::place(w as i32, s.height as i32);
+        let top = if self.full { 0 } else { side::title::height(k) };
+        let height = s.height.saturating_sub(top).max(1);
+        side::place(w as i32, height as i32, s.width as i32, top as i32);
         // dragging the window around lands here too, with nothing to resize
         let now = [w, right, s.width, s.height, (k * 100.0).round() as u32];
         if self.laid.replace(Some(now)) == Some(now) {
             return;
         }
         let mut site = rest(&self.window, w);
-        site.size = PhysicalSize::new(s.width.saturating_sub(w + right).max(1), s.height.max(1)).into();
+        site.position = PhysicalPosition::new(w as i32, top as i32).into();
+        site.size = PhysicalSize::new(s.width.saturating_sub(w + right).max(1), height).into();
         // only the page you see. the rest would redo their whole layout on every step of a resize, turn() sizes them when their time comes
         let _ = self.view().set_bounds(site);
+        if side::settings_open() { self.settings_inset(); }
         if let Some(p) = &self.pane {
-            let at = Rect { position: PhysicalPosition::new((s.width - right) as i32, 0).into(), size: PhysicalSize::new(right.max(1), s.height.max(1)).into() };
+            let at = Rect { position: PhysicalPosition::new((s.width - right) as i32, top as i32).into(), size: PhysicalSize::new(right.max(1), height).into() };
             let _ = p.view.set_bounds(at);
         }
     }
@@ -700,6 +713,9 @@ impl App {
             (self.name(n), self.tabs.iter().enumerate().any(|(i, t)| i != self.cur && t.messages + t.other > 0))
         });
         side::edit(|d| {
+            d.skin = s.pages.clone();
+            d.connected = tab.connected;
+            d.order = side::nav_order(&s.pins);
             (d.track, d.tint, d.more, d.news) = (t, s.tint, s.more, s.news);
             let line = if self.set.field == "status" && self.writes() { tab.status.clone() } else { tab.mood.clone() };
             (d.me, d.mood, d.who, d.chats, d.at, d.messages, d.other) = (tab.me.clone(), line, tab.who.clone(), tab.chats, tab.at.clone(), tab.messages, tab.other);
@@ -774,6 +790,10 @@ impl App {
                 self.go(&p);
                 let _ = self.view().focus();
             }
+            side::Act::Activity => {
+                let _ = self.view().focus();
+                self.run("window.__st?.activity?.toggle()");
+            }
             side::Act::Search => {
                 let _ = self.view().focus();
                 self.run("window.__st?.find&&__st.find()");
@@ -805,6 +825,13 @@ impl App {
         }
     }
 
+    fn settings_inset(&self) {
+        if let Some([left, right, ..]) = self.laid.get() {
+            let offset = left.saturating_sub(right);
+            self.run(&format!("window.__st?.settingsInset?.({offset})"));
+        }
+    }
+
     fn tell_page(&self) {
         self.run(&format!("window.__st?.state&&__st.state({})", self.state()));
     }
@@ -815,7 +842,7 @@ impl App {
         let _ = unsafe { self.view().controller().ZoomFactor(&mut z) };
         let colors = |t: &Value| extras::COLORS.map(|c| t[c].clone());
         let mut themes = vec![json!({"id": "day", "name": {"ru": "день", "en": "day"}, "colors": DAY})];
-        themes.extend(self.index["themes"].as_array().into_iter().flatten().chain(&self.set.mine).map(|t| json!({"id": t["id"], "name": t["name"], "colors": colors(t), "author": t["author"].as_str().map(|a| a.chars().take(40).collect::<String>())})));
+        themes.extend(self.index["themes"].as_array().into_iter().flatten().chain(std::iter::once(icq_theme())).chain(&self.set.mine).map(|t| json!({"id": t["id"], "name": t["name"], "colors": colors(t), "author": t["author"].as_str().map(|a| a.chars().take(40).collect::<String>())})));
         let plugins: Vec<Value> = self.index["plugins"].as_array().into_iter().flatten().map(|p| {
             let id = p["id"].as_str().unwrap_or("");
             let mine = self.set.plugins.get(id);
@@ -830,7 +857,7 @@ impl App {
         let until = (clock as u64 * 60 + s.until.saturating_sub(now)) / 60 % 1440;
         let song = self.track.as_ref();
         json!({
-            "slim": s.slim, "pages": s.pages, "news": s.news, "speak": s.lang, "player": s.player, "tint": s.tint, "mood": s.mood, "template": self.template(), "sources": s.sources,
+            "pins": s.pins, "slim": s.slim, "pages": s.pages, "news": s.news, "speak": s.lang, "player": s.player, "tint": s.tint, "mood": s.mood, "template": self.template(), "sources": s.sources,
             "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist, self.room())})),
             "field": s.field, "games": s.games, "own_games": s.own_games, "game": self.game,
             "quiet": quiet, "until": until, "from": s.from, "to": s.to,
@@ -1064,6 +1091,10 @@ impl App {
             ("text", Some(on), _) => s.text = on,
             ("sound", Some(on), _) => s.sound = on,
             ("tray", Some(on), _) => s.tray = on,
+            ("pins", ..) => {
+                let order = side::nav_order(v.as_str().unwrap_or_default());
+                s.pins = order[..4].iter().map(|&n| (b'0' + n as u8) as char).collect();
+            }
             ("news", Some(on), _) => s.news = on,
             ("fresh", Some(on), _) => s.fresh = on,
             ("updates", Some(on), _) => s.updates = on,
@@ -1074,7 +1105,7 @@ impl App {
             ("field", ..) => s.field = v.as_str().filter(|f| ["status", "mood"].contains(f)).unwrap_or("status").into(),
             ("own_games", ..) => s.own_games = v.as_str().unwrap_or("").chars().take(4000).collect(),
             ("slim", Some(on), _) => s.slim = on,
-            ("pages", ..) => s.pages = if v.as_str() == Some("original") { "original" } else { "reforged" }.into(),
+            ("pages", ..) => s.switch_skin(v.as_str().unwrap_or("")),
             ("friends", Some(on), _) => s.friends = on,
             ("keys", ..) => match (v["id"].as_str(), v["key"].as_str()) {
                 (Some(id), Some(k)) if id.len() <= 24 && k.len() <= 40 && id.chars().chain(k.chars()).all(|c| c.is_ascii_alphanumeric() || c == '+') && !id.is_empty() => {
@@ -1140,6 +1171,7 @@ impl App {
         }
         if key == "pages" {
             self.all(&self.pages());
+            self.look();
         }
         if key == "friends" {
             self.all(&format!("window.__st&&(__st.friends={});window.__st?.friendsNow?.()", self.set.friends));
@@ -1546,7 +1578,7 @@ impl App {
         let here = k == self.cur;
         let kind = v["t"].as_str().unwrap_or("").to_string();
         // the accounts in the background only get to say what's new and where they are
-        if !here && !["at", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free", "oops", "tidy"].contains(&kind.as_str()) {
+        if !here && !["connection", "at", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free", "oops", "tidy"].contains(&kind.as_str()) {
             return;
         }
         v["acct"] = json!(acct);
@@ -1622,11 +1654,19 @@ impl App {
                 let _ = self.tabs[k].view.evaluate_script(&format!("window.__st?.stickers?.got({ok},{},{})", data, json!(v["n"])));
             }
             Some("theme") => self.make(&v),
+            Some("connection") => {
+                self.tabs[k].connected = v["ok"].as_bool();
+                if here { self.show(); }
+            }
             Some("at") => {
                 self.tabs[k].at = v["path"].as_str().unwrap_or("").into();
                 self.show();
             }
-            Some("view") => side::edit(|d| d.settings = v["open"] == true),
+            Some("view") => {
+                let on = v["open"] == true;
+                side::settings(on);
+                if on { self.settings_inset(); }
+            }
             Some("me") => {
                 let me = v["name"].as_str().map(|n| person(&v, n));
                 if me.is_none() && here {
@@ -1693,6 +1733,15 @@ fn notes(lang: &str) -> Option<Value> {
     (!l.is_empty()).then(|| json!(l))
 }
 
+fn icq_theme() -> &'static Value {
+    static ICQ: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    ICQ.get_or_init(|| json!({
+        "id":"icq-classic", "name":{"ru":"ICQ Classic","en":"ICQ Classic"}, "dark":false,
+        "bg":"#e6ecdc", "card":"#ffffff", "raised":"#d4ebbb", "line":"#99ad8b",
+        "text":"#1c301d", "muted":"#486047", "accent":"#32751e", "link":"#185897"
+    }))
+}
+
 fn find<'a>(list: &'a Value, id: &str) -> Option<&'a Value> {
     list.as_array()?.iter().find(|x| x["id"] == json!(id))
 }
@@ -1714,13 +1763,25 @@ fn side_width(w: &Window, set: &Settings) -> u32 {
 /// the part of the window that's left for the site
 fn rest(w: &Window, side: u32) -> Rect {
     let s = w.inner_size();
-    Rect { position: PhysicalPosition::new(side as i32, 0).into(), size: PhysicalSize::new(s.width.saturating_sub(side).max(1), s.height.max(1)).into() }
+    let top = side::title::height(w.scale_factor());
+    Rect { position: PhysicalPosition::new(side as i32, top as i32).into(), size: PhysicalSize::new(s.width.saturating_sub(side).max(1), s.height.saturating_sub(top).max(1)).into() }
 }
 
 /// the panel and the title bar in the theme's colors
 fn paint(w: &Window, t: Option<&Value>) {
     let i = |i: usize| t.and_then(|t| t[extras::COLORS[i]].as_str()).unwrap_or(DAY[i]);
     let c = std::array::from_fn(|n| side::rgb(i(n)));
+    let bg = icon::accent(c[6]);
+    let key = u32::from_be_bytes(bg);
+    if ICON_COLOR.swap(key, std::sync::atomic::Ordering::Relaxed) != key {
+        if let Ok(i) = Icon::from_rgba(icon::themed(32, false, bg), 32, 32) {
+            w.set_window_icon(Some(i));
+        }
+        if let Ok(i) = Icon::from_rgba(icon::themed(64, false, bg), 64, 64) {
+            w.set_taskbar_icon(Some(i));
+        }
+        tray::recolor();
+    }
     win::caption(w.hwnd(), c[0], c[4]);
     side::edit(|d| d.colors = c);
 }
@@ -1798,7 +1859,7 @@ fn main() {
     }
     win::speak(&set.lang);
     let index = extras::load();
-    let theme = set.mine.iter().find(|t| t["id"] == json!(set.theme)).or_else(|| find(&index["themes"], &set.theme)).cloned();
+    let theme = (set.theme == "icq-classic").then(icq_theme).or_else(|| set.mine.iter().find(|t| t["id"] == json!(set.theme))).or_else(|| find(&index["themes"], &set.theme)).cloned();
     dress(theme.as_ref());
     let events = EventLoopBuilder::<Msg>::with_user_event().build();
     let _ = PROXY.set(Mutex::new(events.create_proxy()));
@@ -2022,6 +2083,9 @@ fn main() {
                 }
                 Msg::Menu(id) => match id {
                     tray::OPEN => app.open(),
+                    tray::PREVIOUS => app.side(side::Act::Prev),
+                    tray::PLAY_PAUSE => app.side(side::Act::Toggle),
+                    tray::NEXT_TRACK => app.side(side::Act::Next),
                     tray::MESSAGES | tray::ACTIVITY => {
                         app.open();
                         app.go(if id == tray::MESSAGES { "/messenger" } else { "/activity" });
@@ -2067,6 +2131,13 @@ mod tests {
     fn icons() {
         for n in [16, 20, 24, 32, 64] {
             assert_eq!(icon::rgba(n, true).len(), n * n * 4);
+        }
+        for bg in [[50,117,30,255], [250,245,185,255]] {
+            let px = icon::themed(16, false, bg);
+            assert_eq!(&px[4..8], &bg);
+            assert_eq!(px[0..4], [0;4]);
+            assert_eq!(px[66*4], if bg[0] == 50 {255} else {14});
+            assert_eq!(icon::themed(16,true,bg)[204*4..205*4], [255,92,40,255]);
         }
         let i = icon::rgba(20, false);
         assert_eq!(i[(10 * 20 + 10) * 4 + 3], 255);

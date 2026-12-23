@@ -859,12 +859,13 @@
   window.__stpages_set = v => {
     const was = window.__stpages;
     window.__stpages = v;
+    if (document.documentElement) document.documentElement.dataset.stSkin = v;
     if (!started || was === v) return;
     plain = "";
     sync();
     st.chatSync?.();
     if (!R.takes(location.pathname)) wake();
   };
-  R.start = () => { const go = () => { started = true; sync(); }; document.body ? go() : addEventListener("DOMContentLoaded", go, { once: true }); };
+  R.start = () => { const go = () => { document.documentElement.dataset.stSkin = window.__stpages || "reforged"; started = true; sync(); }; document.body ? go() : addEventListener("DOMContentLoaded", go, { once: true }); };
   setInterval(R.look, 1000);
 })();

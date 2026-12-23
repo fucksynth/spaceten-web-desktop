@@ -41,6 +41,20 @@
   // ---- looks
   const css = document.createElement("style");
   css.textContent = `
+html[data-st-skin=original] #stx{--r:0px;font-family:Arial,sans-serif}
+html[data-st-skin=original] #stx :is(.stx-b,.stx-c,.stx-av,.stx-compose){border-radius:0}
+html[data-st-skin=original] #stx .stx-head{border-bottom:3px solid var(--a);background:var(--side)}
+html[data-st-skin=original] #stx .stx-c.on{box-shadow:inset 3px 0 var(--a)}
+html[data-st-skin=icq] #stx{--r:3px;--sel:color-mix(in srgb,var(--a) 18%,var(--b));--mine:color-mix(in srgb,var(--a) 17%,var(--b));font:13px/1.4 Tahoma,Arial,sans-serif}
+html[data-st-skin=icq] #stx .stx-head{background:linear-gradient(var(--b),var(--sel));border-bottom:1px solid var(--line);box-shadow:inset 0 1px #fff8}
+html[data-st-skin=icq] #stx .stx-side{background:var(--b);border-right:1px solid var(--line)}
+html[data-st-skin=icq] #stx .stx-c{border-radius:2px;gap:7px;padding:5px 8px;border:1px solid transparent}
+html[data-st-skin=icq] #stx .stx-c.on{border-color:var(--a);background:linear-gradient(var(--b),var(--sel))}
+html[data-st-skin=icq] #stx .stx-av{border-radius:3px;outline:1px solid var(--line)}
+html[data-st-skin=icq] #stx .stx-b{border-radius:3px;padding:5px 9px;border:1px solid var(--line)}
+html[data-st-skin=icq] #stx .stx-compose{border-radius:2px;box-shadow:inset 1px 1px 3px #0002}
+html[data-st-skin=icq] #stx .stx-compose .send{border-radius:3px;border:1px solid var(--line);background:linear-gradient(var(--b),var(--sel))}
+html[data-st-skin=icq] #stx .stx-compose .send:active{box-shadow:inset 1px 2px 3px #0003}
 html.stx-on main.legacy-messenger{display:none!important}
 html.stx-on,html.stx-on body{overflow:hidden!important}
 #stx{--r:16px;--e:cubic-bezier(.2,.8,.2,1);
@@ -771,7 +785,12 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       // didn't get through: the next look tries again
     }, () => { if (home === msgs && readUpTo === last) readUpTo = was; });
   }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") seen(); else sendTyping(false); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      if (root?.isConnected) paint();
+      seen();
+    } else sendTyping(false);
+  });
 
   // ---- drawing messages
   const sorted = () => [...msgs.values()].sort((a, b) => a.position - b.position);
@@ -1507,10 +1526,21 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     };
     wsPing = setInterval(() => { if (s.readyState === 1) s.send('{"type":"ping"}'); }, 8000);
   }
+  let sumRetry = null;
+  function closeSummary() {
+    clearTimeout(sumRetry);
+    clearInterval(sumPing);
+    sumTry = 0;
+    const old = sum;
+    sum = null;
+    try { old?.close(); } catch {}
+  }
   function summary() {
     if (sum || !root?.isConnected) return;
+    clearTimeout(sumRetry);
     const s = sum = new WebSocket(wsUrl("/chat/ws?summary=true"));
     s.onmessage = e => {
+      if (sum !== s) return;
       let p;
       try { p = JSON.parse(e.data); } catch { return; }
       sumTry = 0;
@@ -1518,7 +1548,12 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       const r = p.revision.split(":", 2).join(":");
       if (r !== revision) { revision = r; loadList(); }
     };
-    s.onclose = () => { clearInterval(sumPing); sum = null; setTimeout(summary, Math.min(60000, 3000 * 2 ** sumTry++)); };
+    s.onclose = () => {
+      if (sum !== s) return;
+      clearInterval(sumPing);
+      sum = null;
+      sumRetry = setTimeout(summary, Math.min(60000, 3000 * 2 ** sumTry++));
+    };
     sumPing = setInterval(() => { if (s.readyState === 1) s.send('{"type":"ping"}'); }, 18000);
   }
 
@@ -1552,7 +1587,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       if (root?.isConnected) {
         leave();
         root.remove();
-        try { sum?.close(); } catch {}
+        closeSummary();
       }
       // the next one to come in may be somebody else
       if (me && /^\/(login|signup|banned)\b/.test(location.pathname)) forget();
@@ -1600,7 +1635,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
       // the site didn't know you at first? then everything looked like theirs
       if (!me) loadMe().then(() => { if (me && cid && loadedOnce) draw(false); });
     }, 45000);
-    setInterval(() => { if (root?.isConnected) paint(); }, 1000);
+    setInterval(() => { if (root?.isConnected && !document.hidden) paint(); }, 1000);
   };
   if (document.body) begin(); else addEventListener("DOMContentLoaded", begin, { once: true });
 })();

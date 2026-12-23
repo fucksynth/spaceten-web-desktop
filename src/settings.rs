@@ -36,8 +36,10 @@ pub struct Settings {
     pub lang: String,
     /// the panel: icons only, all sections open, the "who wrote" row
     pub slim: bool,
+    pub pins: String,
     /// whose pages you see: "reforged" is ours, "original" is the site's
     pub pages: String,
+    pub skin_themes: BTreeMap<String, String>,
     pub more: bool,
     pub news: bool,
     /// new posts and comments show up on the page by themselves
@@ -108,7 +110,9 @@ impl Default for Settings {
             zoom: 1.0,
             lang: String::new(),
             slim: false,
+            pins: "0123".into(),
             pages: "reforged".into(),
+            skin_themes: BTreeMap::new(),
             more: false,
             news: true,
             fresh: true,
@@ -143,7 +147,17 @@ impl Default for Settings {
     }
 }
 
+const SKINS: [&str; 3] = ["reforged", "original", "icq"];
+
 impl Settings {
+    pub fn switch_skin(&mut self, id: &str) {
+        if !SKINS.contains(&id) || self.pages == id { return; }
+        let default = if id == "icq" { "icq-classic" } else { "day" };
+        let next = self.skin_themes.remove(id).unwrap_or_else(|| default.into());
+        self.skin_themes.insert(self.pages.clone(), std::mem::replace(&mut self.theme, next));
+        self.pages = id.into();
+    }
+
     /// should we shut up right now? `now` is unix time, `clock` is minutes since midnight
     pub fn hushed(&self, now: u64, clock: u32) -> bool {
         match self.quiet.as_str() {
@@ -277,7 +291,8 @@ impl Settings {
         if self.template.chars().count() > 60 || self.template.chars().any(char::is_control) {
             self.template = self.template.chars().filter(|c| !c.is_control()).take(60).collect();
         }
-        if !["reforged", "original"].contains(&self.pages.as_str()) {
+        self.skin_themes.retain(|k, v| SKINS.contains(&k.as_str()) && !v.is_empty() && v.len() <= 64);
+        if !SKINS.contains(&self.pages.as_str()) {
             self.pages = d.pages.clone();
         }
         if !["status", "mood"].contains(&self.field.as_str()) {
@@ -353,6 +368,24 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skins_keep_palettes() {
+        let mut s = Settings::default();
+        s.theme = "oled".into();
+        s.switch_skin("icq");
+        assert_eq!(s.theme, "icq-classic");
+        s.theme = "mint".into();
+        s.switch_skin("original");
+        assert_eq!(s.theme, "day");
+        let mut s: Settings = serde_json::from_value(serde_json::to_value(s).unwrap()).unwrap();
+        s.fix();
+        s.switch_skin("reforged");
+        assert_eq!(s.theme, "oled");
+        s.switch_skin("icq");
+        s.switch_skin("unknown");
+        assert_eq!((s.pages.as_str(), s.theme.as_str()), ("icq", "mint"));
+    }
 
     #[test]
     fn quiet() {

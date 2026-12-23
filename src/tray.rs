@@ -21,6 +21,9 @@ pub const SOUND: u32 = 6;
 pub const AUTO: u32 = 7;
 pub const QUIT: u32 = 8;
 pub const SETTINGS: u32 = 9;
+pub const PREVIOUS: u32 = 10;
+pub const PLAY_PAUSE: u32 = 11;
+pub const NEXT_TRACK: u32 = 12;
 
 const CLICK: u32 = WM_APP + 1;
 /// picking the icon with the keyboard
@@ -55,7 +58,7 @@ pub fn class() -> HSTRING {
 fn hicon(dot: bool) -> HICON {
     unsafe {
         let n = GetSystemMetrics(SM_CXSMICON).clamp(16, 64);
-        let px: Vec<u8> = icon::rgba(n as usize, dot).chunks(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect();
+        let px: Vec<u8> = icon::themed(n as usize, dot, crate::icon_color()).chunks(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect();
         let mask = CreateBitmap(n, n, 1, 1, Some(vec![0u8; (n * n) as usize].as_ptr() as _));
         let color = CreateBitmap(n, n, 1, 32, Some(px.as_ptr() as _));
         let i = CreateIconIndirect(&ICONINFO { fIcon: TRUE, xHotspot: 0, yHotspot: 0, hbmMask: mask, hbmColor: color }).unwrap_or_default();
@@ -145,6 +148,10 @@ fn menu(mouse: bool) {
         (MESSAGES, with(tr!("сообщения", "messages"), messages), MENU_ITEM_FLAGS(0)),
         (ACTIVITY, with(tr!("активность", "activity"), other), MENU_ITEM_FLAGS(0)),
         (0, String::new(), MF_SEPARATOR),
+        (PREVIOUS, tr!("предыдущий трек", "previous track").to_string(), MENU_ITEM_FLAGS(0)),
+        (PLAY_PAUSE, tr!("играть / пауза", "play / pause").to_string(), MENU_ITEM_FLAGS(0)),
+        (NEXT_TRACK, tr!("следующий трек", "next track").to_string(), MENU_ITEM_FLAGS(0)),
+        (0, String::new(), MF_SEPARATOR),
         (NOTIFY, if blocked { tr!("уведомления выключены в windows, включить", "notifications are off in windows, turn on") } else { tr!("уведомления", "notifications") }.to_string(), mark(on)),
         (TEXT, tr!("показывать текст сообщений", "show message text").to_string(), mark(set.text) | gray),
         (SOUND, tr!("со звуком", "with sound").to_string(), mark(set.sound) | gray),
@@ -156,7 +163,11 @@ fn menu(mouse: bool) {
     ];
     unsafe {
         let Ok(m) = CreatePopupMenu() else { return };
+        let mut separator = false;
         for (id, text, flags) in items {
+            if !set.player && matches!(id, PREVIOUS | PLAY_PAUSE | NEXT_TRACK) { continue; }
+            if separator && flags == MF_SEPARATOR { continue; }
+            separator = flags == MF_SEPARATOR;
             let _ = AppendMenuW(m, flags, id as usize, &HSTRING::from(text));
         }
         let _ = SetMenuDefaultItem(m, OPEN, 0);
@@ -227,6 +238,11 @@ pub fn start(set: &Settings) {
         }
     }
     put(NIM_ADD);
+}
+
+pub fn recolor() {
+    *SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    put(NIM_MODIFY);
 }
 
 pub fn update(messages: u64, other: u64, set: &Settings) {

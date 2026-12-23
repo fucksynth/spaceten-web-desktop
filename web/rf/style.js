@@ -4,6 +4,7 @@
   const R = window.__st?.rf;
   if (!R) return;
   const PARTS = `
+.rf-like-count:empty{display:none}
 .rf-i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
 .rf-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 14px;border:0;border-radius:10px;background:var(--raised);color:var(--text);font:600 13px/1.2 "Segoe UI",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .16s,color .16s,opacity .16s,transform .16s cubic-bezier(.2,.8,.2,1)}
 .rf-btn:active:not(:disabled){transform:scale(.96);transition-duration:.05s}
@@ -134,7 +135,22 @@ html.rf-on,html.rf-on body{overflow:hidden!important;scrollbar-gutter:auto!impor
 @media(max-width:900px){.rf-cols{grid-template-columns:minmax(0,1fr)}.rf-cols>aside{order:-1}}
 @media(max-width:680px){.rf-view{padding:14px 12px 50px}.rf-two{grid-template-columns:minmax(0,1fr)}.rf-pbar{flex-wrap:wrap}.rf-pname{flex-basis:130px}.rf-pname small{display:none}.rf-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.rf-prow{flex-wrap:wrap}.rf-prow>div:nth-child(2){flex-basis:110px}}
 @media(prefers-reduced-motion:reduce){#rf,#rf *,#rf *::before,#rf details::details-content{animation:none!important;transition:none!important}}`;
-  R.css(PARTS + PAGE + R.marksCss);
+  // Only the app's components. Profile layouts live inside their own shadow root.
+  const ICQ = `
+html[data-st-skin=icq] #rf{font:13px/1.45 Tahoma,Arial,sans-serif}
+html[data-st-skin=icq] #rf :is(.rf-card,.rf-tabs a,.rf-btn,.rf-toast,.rf-chips a,.rf-txt){border-radius:3px;font-family:Tahoma,Arial,sans-serif}
+html[data-st-skin=icq] #rf .rf-card{border:1px solid var(--line);box-shadow:inset 0 1px #fff6,1px 2px 3px #253c171a}
+html[data-st-skin=icq] #rf .rf-head{gap:7px}
+html[data-st-skin=icq] #rf .rf-head-top{padding:6px 10px;background:linear-gradient(var(--card),var(--raised));border:1px solid var(--line);border-radius:4px 4px 0 0}
+html[data-st-skin=icq] #rf .rf-head h1{font:bold 17px Tahoma,Arial,sans-serif}
+html[data-st-skin=icq] #rf :is(.rf-btn,.rf-tabs a){min-height:27px;padding:4px 10px;border:1px solid var(--line);background:linear-gradient(var(--card),var(--bg));color:var(--text);box-shadow:inset 0 1px #fff6}
+html[data-st-skin=icq] #rf :is(.rf-btn.go,.rf-tabs a.on){background:linear-gradient(#ffffff26,transparent),var(--accent);border-color:var(--accent);color:var(--on)}
+html[data-st-skin=icq] #rf :is(.rf-btn,.rf-tabs a):hover{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--line)}
+html[data-st-skin=icq] #rf .rf-btn:has(>.rf-like-count:empty){padding-inline:7px}
+html[data-st-skin=icq] #rf .rf-tabs a.on::before{background:transparent}
+html[data-st-skin=icq] #rf .rf-btn:active{box-shadow:inset 1px 2px 3px #0003;transform:none}
+`;
+  R.css(PARTS + PAGE + R.marksCss + ICQ);
   R.sheet = () => PARTS;
   // everything, for our parts inside of the app's settings
   R.sheets = () => PARTS + PAGE;

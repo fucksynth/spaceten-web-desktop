@@ -687,6 +687,9 @@
   let told = "";
   const out = () => {
     me = lastMe = null;
+    window.__st?.closeMini?.();
+    window.__st?.activity?.logout();
+    window.__st?.settingsAvatar?.("");
     if (told !== "out") say({ t: "me" });
     if (told !== "out") say({ t: "who", list: [], n: 0 });
     if (told !== "out") say({ t: "online", list: [], n: 0 });
@@ -700,6 +703,7 @@
     if (s === told) return;
     const image = await pic(p.avatar_id);
     told = s;
+    window.__st?.settingsAvatar?.(image);
     say({ t: "me", name: p.display_name || p.username, path: "/profile/" + encodeURIComponent(p.username), mood: p.mood ?? "", status: p.status ?? "", image });
   }
   // mood.js needs the same things, no point in writing them twice
@@ -917,7 +921,8 @@
 
   // same thing for likes, comments, friend requests and so on
   async function news(g, old, next) {
-    const { items } = await get("/notifications?category=" + g);
+    const { items, next_before } = await get("/notifications?category=" + g);
+    window.__st?.activity?.news(g, items, next_before);
     const was = old?.at?.[g] ?? 0;
     const fresh = old ? items.filter(x => !x.read_at && !x.seen_at && Date.parse(x.created_at) > was) : [];
     next.at[g] = Math.max(was, ...items.map(x => Date.parse(x.created_at) || 0));
@@ -938,6 +943,7 @@
   async function sync(d) {
     const counts = d.counts ?? await get("/notifications/summary");
     me ??= (await get("/auth/me")).id;
+    window.__st?.activity?.counts(counts, me);
     mail = counts.messages | 0;
     visit();
     // nobody ever looked at activity on this account in the app: the site's own number, as before

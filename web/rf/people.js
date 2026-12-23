@@ -238,7 +238,7 @@
 
   // ---- activity
   const WHAT = { blog: ["запись", "post"], bulletin: ["бюллетень", "bulletin"], forum: ["тему", "topic"], layout: ["лейаут", "layout"], profile: ["профиль", "profile"], feed: ["запись", "post"] };
-  const deed = n => {
+  const deed = R.notificationText = n => {
     const [w, a] = String(n.kind).split("."), x = T(...(WHAT[w] || WHAT.feed));
     return {
       "friend.request": T("зовёт в друзья", "wants to be friends"), "friend.accepted": T("теперь у тебя в друзьях", "accepted your request"),

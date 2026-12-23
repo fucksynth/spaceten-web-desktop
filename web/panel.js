@@ -6,13 +6,13 @@
 
   const T = {
     ru: {
-      g_app: "программа", g_toast: "всплывающие уведомления", selfup: "обновляться самой", selfup2: "выключишь — новую версию ставишь сам: настройки → общее", has: "есть новая версия", g_pages: "страницы", wideness: "вид", g_design: "оформление", g_version: "версия", show: "показать", write: "написать", site2: "помощь и поддержка самого spaceten", from2: "для плеера и для трека в профиле", profile: "профиль", onlysite: "в reforged не нужен: там это уже есть", onlychat: "нужен только в чате сайта, в нашем это уже есть", look: "вид", account: "аккаунт", photo: "фото", state_: "статус", words: "о себе", links: "ссылки", edit3: "что о тебе видно", edit2: "страницы, где это меняется", nologin: "ты не вошёл, настраивать пока нечего", login: "войти", title: "настройки", close: "закрыть", g_sound: "звук", g_carry: "перенос", g_player: "плеер", g_mood: "что ты слушаешь и во что играешь", general: "общее", music: "звук", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
+      g_app: "программа", g_toast: "всплывающие уведомления", selfup: "обновляться самой", selfup2: "выключишь — новую версию ставишь сам: настройки → о программе", has: "есть новая версия", g_pages: "страницы", wideness: "вид", g_design: "оформление", g_version: "версия", show: "показать", write: "написать", site2: "помощь и поддержка самого spaceten", from2: "для плеера и для трека в профиле", profile: "профиль", onlysite: "в reforged не нужен: там это уже есть", onlychat: "нужен только в чате сайта, в нашем это уже есть", look: "вид", account: "аккаунт", photo: "фото", state_: "статус", words: "о себе", links: "ссылки", edit3: "что о тебе видно", edit2: "страницы, где это меняется", nologin: "ты не вошёл, настраивать пока нечего", login: "войти", title: "настройки", close: "закрыть", g_sound: "звук", g_carry: "перенос", g_player: "плеер", g_mood: "что ты слушаешь и во что играешь", general: "общее", music: "звук", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
-      pages: "чьи страницы", pages2: "reforged — наши страницы, original — как их делает сайт. у чата свой переключатель, в его шапке", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
+      pages: "стиль окна", pages2: "цвета у каждого стиля свои. у чата свой переключатель, в шапке беседы", pinned: "над «ещё»", pinRow: "строка", sections: "найти раздел", noSection: "такого раздела нет", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
       player: "плеер в панели", player2: "показывает, что играет на компьютере, и управляет этим", mood: "трек в профиль", mood2: "меняется вместе с треком. на паузе и после выхода вернётся твой прежний текст", field: "куда писать", field2: "статус видно под ником в чатах и у аватарки в профиле", fstatus: "статус", fmood: "настроение (mood)", games: "игра в профиль", games2: "запущена игра из списка — пишет «🎮 играет в …». важнее трека", mygames: "свои игры", own2: "по одной в строке: файл.exe = название", game: "сейчас запущена", nogame: "игр не видно",
       how: "как писать", tint: "плеер в цвет обложки", from: "откуда брать", spotify: "spotify", yandex: "яндекс музыка", apple: "apple music и itunes", players: "другие плееры", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer и похожие",
-      browsers: "браузеры", browsers2: "только вкладки, где есть артист и альбом. иногда проскочит и обычное видео", now: "сейчас играет", artist: "{артист}", track: "{трек}", sample: ["северный порт", "ночной трамвай"],
+      browsers: "браузеры", browsers2: "только вкладки, где есть артист и альбом. иногда проскочит и обычное видео", playingNow: "сейчас играет", artist: "{артист}", track: "{трек}", sample: ["северный порт", "ночной трамвай"],
       mine: "мои", ready: "готовые", create: "создать свою", file: "открыть файл", paste: "вставить код", edit: "изменить", drop: "удалить", sure: "точно удалить?", badcode: "это не похоже на тему", shared: "от друга",
       none: "пока пусто", update: "обновить", wait: "качаю…", bad: "не скачался, попробуй позже", on: "включено",
       notify: "показывать", text: "текст сообщений", text2: "если выключить, будет видно только имя", chime: "со звуком", blocked: "выключены в windows, включить", quiet: "не беспокоить", quiet2: "счётчики в панели останутся",
@@ -29,17 +29,17 @@
       aimw: "виджет", aiml: "надпись", aimint: "интересы", aimadd: "+ добавить сюда", aimwrite: "написать сюда", aimava: "имя и ава", aimbox: "блоки", aimbg: "фон", pkeys: "enter готово · esc отмена", pkeys2: "ctrl+enter готово · esc отмена",
       about: "о программе", about2: "неофициальный клиент spaceten. его делает один человек", gh: "код на github", tg: "канал в telegram", donate: "поддержать автора", bug: "нашёл баг?", whatsnew: "что нового в этой версии",
       hi: "привет! это spaceten web desktop", hi1: "неофициальный клиент spaceten. его делает один человек в свободное время.", hi2: "поэтому баги тут вполне могут быть. нашёл — напиши в", hi3: "и я починю.", hilang: "язык программы и сайта", go: "понятно, поехали", newin: "что нового в {v}", cool: "круто",
-      market2: "плагины приходят из открытого репозитория на github. каждый проверен руками, свой можно предложить через pull request", repo: "открыть репозиторий", findp: "поиск плагинов", fall: "все", fmine: "установленные", fupd: "обновления", install: "установить", remove: "удалить", remove2: "точно удалить?", more: "подробнее", less: "свернуть", kb: "кб", none2: "ничего не нашлось", check: "проверить обновления",
+      market2: "плагины приходят из открытого репозитория на github. каждый проверен руками, свой можно предложить через pull request", repo: "открыть репозиторий", findp: "поиск плагинов", fall: "все", fmine: "установленные", fupd: "обновления", install: "установить", remove: "удалить", remove2: "точно удалить?", more: "подробнее", less: "свернуть", kb: "кб", none2: "ничего не нашлось",
       seek: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", deaf: "сайт не ответил, попробуй ещё раз", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
-      g_app: "the app", g_toast: "pop-up notifications", selfup: "update by itself", selfup2: "turn it off and you put new versions in yourself: settings → general", has: "there's a new version", g_pages: "pages", wideness: "size", g_design: "looks", g_version: "version", show: "show", write: "write", site2: "help and support of spaceten itself", from2: "for the player and for the song in your profile", profile: "profile", onlysite: "not needed in reforged, it's built in there", onlychat: "only for the site's own chat, ours has it built in", look: "looks", account: "account", photo: "photo", state_: "status", words: "about you", links: "links", edit3: "what people see", edit2: "the pages where you change it", nologin: "you're not logged in, nothing to set up yet", login: "log in", title: "settings", close: "close", g_sound: "sound", g_carry: "moving", g_player: "player", g_mood: "what you listen to and play", general: "general", music: "sound", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
+      g_app: "the app", g_toast: "pop-up notifications", selfup: "update by itself", selfup2: "turn it off and you install updates yourself: settings → about", has: "there's a new version", g_pages: "pages", wideness: "size", g_design: "looks", g_version: "version", show: "show", write: "write", site2: "help and support of spaceten itself", from2: "for the player and for the song in your profile", profile: "profile", onlysite: "not needed in reforged, it's built in there", onlychat: "only for the site's own chat, ours has it built in", look: "looks", account: "account", photo: "photo", state_: "status", words: "about you", links: "links", edit3: "what people see", edit2: "the pages where you change it", nologin: "you're not logged in, nothing to set up yet", login: "log in", title: "settings", close: "close", g_sound: "sound", g_carry: "moving", g_player: "player", g_mood: "what you listen to and play", general: "general", music: "sound", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
-      pages: "whose pages", pages2: "reforged is ours, original is the way the site makes them. the chat has its own switch, in its header", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
+      pages: "window style", pages2: "each style remembers its colors. chat has its own switch at the top of the conversation", pinned: 'above "more"', pinRow: "row", sections: "find a section", noSection: "no section found", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
       player: "player in the panel", player2: "shows what's playing on this computer and controls it", mood: "song in your profile", mood2: "changes with the song. when you pause or quit, your old text comes back", field: "where to put it", field2: "the status shows under your name in chats and next to your avatar on the profile", fstatus: "status", fmood: "mood", games: "game in your profile", games2: "a game from the list is running — writes \"🎮 playing …\". wins over the song", mygames: "your own games", own2: "one per line: file.exe = name", game: "running now", nogame: "no games seen",
       how: "how to write it", tint: "player takes the cover's color", from: "where to look", spotify: "spotify", yandex: "yandex music", apple: "apple music and itunes", players: "other players", players2: "aimp, foobar2000, winamp, musicbee, tidal, deezer and the like",
-      browsers: "browsers", browsers2: "only tabs that have an artist and an album. a regular video can still slip through", now: "playing now", artist: "{artist}", track: "{track}", sample: ["north harbor", "night tram"],
+      browsers: "browsers", browsers2: "only tabs that have an artist and an album. a regular video can still slip through", playingNow: "playing now", artist: "{artist}", track: "{track}", sample: ["north harbor", "night tram"],
       mine: "mine", ready: "ready-made", create: "make your own", file: "open a file", paste: "paste a code", edit: "edit", drop: "delete", sure: "delete for real?", badcode: "that doesn't look like a theme", shared: "from a friend",
       none: "nothing here yet", update: "update", wait: "downloading…", bad: "didn't download, try later", on: "turned on",
       notify: "show them", text: "message text", text2: "turn it off and you'll only see the name", chime: "with sound", blocked: "off in windows, turn on", quiet: "do not disturb", quiet2: "counters in the panel stay",
@@ -56,12 +56,76 @@
       aimw: "widget", aiml: "label", aimint: "interests", aimadd: "+ add here", aimwrite: "write here", aimava: "name and pic", aimbox: "boxes", aimbg: "background", pkeys: "enter done · esc cancel", pkeys2: "ctrl+enter done · esc cancel",
       about: "about", about2: "an unofficial spaceten client. one person makes it", gh: "code on github", tg: "telegram channel", donate: "support the author", bug: "found a bug?", whatsnew: "what's new in this version",
       hi: "hi! this is spaceten web desktop", hi1: "an unofficial spaceten client. one person makes it in their free time.", hi2: "so bugs can totally show up here. found one? write to", hi3: "and i'll fix it.", hilang: "language of the app and the site", go: "got it, let's go", newin: "what's new in {v}", cool: "cool",
-      market2: "plugins come from an open repo on github. each one is checked by hand, and you can suggest yours with a pull request", repo: "open the repo", findp: "search plugins", fall: "all", fmine: "installed", fupd: "updates", install: "install", remove: "remove", remove2: "remove for real?", more: "more", less: "less", kb: "kb", none2: "nothing found", check: "check for updates",
+      market2: "plugins come from an open repo on github. each one is checked by hand, and you can suggest yours with a pull request", repo: "open the repo", findp: "search plugins", fall: "all", fmine: "installed", fupd: "updates", install: "install", remove: "remove", remove2: "remove for real?", more: "more", less: "less", kb: "kb", none2: "nothing found",
       seek: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", deaf: "the site didn't answer, try again", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
   const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
-  const TABS = ["general", "look", "account", "profile", "music", "alerts", "plugins", "keys"];
+  const SECTIONS = {
+    general: "M3 6h4m4 0h6M3 14h8m4 0h2M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M15 14a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+    look: "M3 3h14v14H3zM3 7h14M8 7v10",
+    colors: "M10 2a8 8 0 1 0 0 16c3 0-1-5 3-5h2c5 0 4-11-5-11ZM6 8h.1M10 5.7h.1M14 8h.1M6 12h.1",
+    account: "M13 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM3 17c0-7 14-7 14 0",
+    profile: "M3 4h14v12H3zM6 8h4M6 12h7",
+    alerts: "M4 13h12l-1.5-2V8a4.5 4.5 0 1 0-9 0v3ZM8 16q2 3 4 0",
+    music: "M3 8h3l4-4v12l-4-4H3ZM13 7q3 3 0 6M16 4q5 6 0 12",
+    plugins: "M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 14.5h5m-2.5-2.5v5",
+    keys: "M2 5h16v10H2zM5 8h.1M8 8h.1M11 8h.1M14 8h.1M7 12h6",
+    info: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM10 9v5M10 6h.01"
+  };
+  // Match the native panel's 18px glyphs. Only static path data goes into these icons.
+  const solidIcons = {
+    general: "M7 1H11L12 4L15 3L17 7L15 9L17 11L15 15L12 14L11 17H7L6 14L3 15L1 11L3 9L1 7L3 3L6 4ZM9 6a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
+    look: "M1 2H17V16H1ZM3 4V6H15V4ZM3 8V14H6V8ZM8 8V14H15V8Z",
+    colors: "M9 1a8 8 0 1 0 0 16c3 0-1-5 3-5h2c5 0 4-11-5-11ZM4 8a1 1 0 1 1 2 0a1 1 0 1 1-2 0M8 5a1 1 0 1 1 2 0a1 1 0 1 1-2 0M12 7a1 1 0 1 1 2 0a1 1 0 1 1-2 0",
+    account: "M6 2a3 3 0 1 1 0 6a3 3 0 1 1 0-6M1 16V12Q1 9 6 9Q11 9 11 12V16ZM11 3a3 3 0 1 1 0 5Q13 5 11 3M11 9Q17 8 17 12V15H13V12Z",
+    profile: "M9 1a4 4 0 1 1 0 8a4 4 0 1 1 0-8M2 17v-2q0-5 7-5t7 5v2Z",
+    alerts: "M2 13H16L14 10V7Q14 3 10 3V1H8V3Q4 3 4 7V10ZM7 14H11Q11 17 9 17Q7 17 7 14Z",
+    music: "M6 4L16 1V12a3 3 0 1 1-2-2.8V5L8 7V14a3 3 0 1 1-2-2.8Z",
+    plugins: "M2 2h6v6H2zM10 2h6v6h-6zM2 10h6v6H2zM12 10h2v2h2v2h-2v2h-2v-2h-2v-2h2z",
+    keys: "M1 4H17V15H1ZM3 7h2v2H3ZM8 7h2v2H8ZM13 7h2v2H13ZM5 11h8v2H5Z",
+    info: "M9 1a8 8 0 1 1 0 16a8 8 0 1 1 0-16M8 4h2v2H8ZM8 8h2v6H8Z",
+  };
+  const classicIcons = {
+    general: [["M2 2H16V16H2Z","BLUE"],["M5 5V13M9 5V13M13 5V13","CLEAR"],["M3.5 6H6.5V9H3.5ZM7.5 10H10.5V13H7.5ZM11.5 5H14.5V8H11.5Z","YELLOW"]],
+    look: [["M1 2H17V16H1Z","PAPER"],["M1 2H17V6H1Z","BLUE"],["M3 8H7V14H3Z","GREEN"],["M9 9H15M9 12H13","CLEAR"],["M3 4H9","SHINE"]],
+    colors: [["M6.85 4.35A2.15 3.45 0 0 1 11.15 4.35A2.15 3.45 0 0 1 6.85 4.35Z","GREEN"],["M10.77 4.19A2.15 3.45 45 0 1 13.81 7.23A2.15 3.45 45 0 1 10.77 4.19Z","GREEN"],["M13.65 6.85A2.15 3.45 90 0 1 13.65 11.15A2.15 3.45 90 0 1 13.65 6.85Z","GREEN"],["M13.81 10.77A2.15 3.45 135 0 1 10.77 13.81A2.15 3.45 135 0 1 13.81 10.77Z","GREEN"],["M11.15 13.65A2.15 3.45 180 0 1 6.85 13.65A2.15 3.45 180 0 1 11.15 13.65Z","GREEN"],["M7.23 13.81A2.15 3.45 225 0 1 4.19 10.77A2.15 3.45 225 0 1 7.23 13.81Z","GREEN"],["M4.35 11.15A2.15 3.45 270 0 1 4.35 6.85A2.15 3.45 270 0 1 4.35 11.15Z","GREEN"],["M4.19 7.23A2.15 3.45 315 0 1 7.23 4.19A2.15 3.45 315 0 1 4.19 7.23Z","RED"],["M6 9a3 3 0 1 1 6 0a3 3 0 1 1-6 0Z","YELLOW"],["M8 8h1","SHINE"]],
+    account: [["M8 14V11Q9 7 13 8Q17 8 17 14Z","BLUE"],["M10.3 5a2.7 2.7 0 1 1 5.4 0a2.7 2.7 0 1 1 -5.4 0Z","YELLOW"],["M1 16V13Q2 9 6 9Q11 9 12 16Z","GREEN"],["M2.7 6a3.3 3.3 0 1 1 6.6 0a3.3 3.3 0 1 1 -6.6 0Z","YELLOW"],["M4 12L6 11","SHINE"]],
+    profile: [["M2 16V14Q2 10 9 10Q16 10 16 16Z","GREEN"],["M5 5a4 4 0 1 1 8 0a4 4 0 1 1-8 0","YELLOW"],["M7 4L8 3","SHINE"]],
+    alerts: [["M7 14a2 2 0 1 0 4 0","RED"],["M2 13H16L14 10V7Q14 3 10 3V1H8V3Q4 3 4 7V10Z","YELLOW"],["M6 8V6L8 5","SHINE"]],
+    music: [["M6 4L16 1V12a3 3 0 1 1-2-2.8V5L8 7V14a3 3 0 1 1-2-2.8Z","BLUE"]],
+    plugins: [["M2 2h6v6H2z","RED"],["M10 2h6v6h-6z","GREEN"],["M2 10h6v6H2z","BLUE"],["M12 10h2v2h2v2h-2v2h-2v-2h-2v-2h2z","YELLOW"]],
+    keys: [["M1 4H17V15H1Z","PAPER"],["M3 7h2M8 7h2M13 7h2M5 11h8","CLEAR"]],
+    info: [["M9 1a8 8 0 1 1 0 16a8 8 0 1 1 0-16","BLUE"],["M9 5V6M9 8V13","SHINE"]],
+  };
+  const classicInk = { GREEN: "#9cde4a", BLUE: "#6eb0f0", YELLOW: "#ffd142", RED: "#f87552", PAPER: "#fffcf0", CLEAR: "none", SHINE: "none" };
+  function sectionIcon(id) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    const skin = state.pages;
+    svg.setAttribute("viewBox", skin === "reforged" ? "0 0 20 20" : "0 0 18 18");
+    svg.setAttribute("aria-hidden", "true");
+    const add = (d, fill, stroke) => {
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("fill", fill);
+      path.setAttribute("stroke", stroke);
+      path.setAttribute("fill-rule", "evenodd");
+      svg.append(path);
+    };
+    if (skin === "icq") {
+      for (const [d, ink] of classicIcons[id]) add(d, classicInk[ink], ink === "SHINE" ? "#fff" : "#334638");
+    } else if (skin === "original") add(solidIcons[id], "currentColor", "none");
+    else add(SECTIONS[id], "none", "currentColor");
+    return svg;
+  }
+  const TABS = Object.keys(SECTIONS);
+  const sectionName = id => words()[id === "colors" ? "themes" : id === "info" ? "about" : id];
+  function selectSection(id) {
+    if (tab === id || !TABS.includes(id)) return;
+    [tab, note, sure, grab] = [id, "", "", null];
+    draw();
+  }
   // hotkeys: id, what it does, the combo it comes with. yours live in state.keys and win over these
   const GO = { home: "/home", messages: "/messenger", activity: "/activity", people: "/browse", blog: "/blog", bulletins: "/bulletins", forum: "/forum", layouts: "/layouts", favs: "/favs" };
   const HOT = [...Object.keys(GO).map((k, i) => [k, "alt+Digit" + (i + 1)]), ["search", "ctrl+KeyK"], ["settings", "ctrl+Comma"], ["design", "ctrl+KeyE"], ["back", "alt+ArrowLeft"], ["forward", "alt+ArrowRight"], ["reload", ""]];
@@ -73,6 +137,20 @@
   const FONT = `13px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`;
   const CSS = `
 :host{all:initial}
+:host([data-skin=original]) :is(#set,#edit,#find,#hi){font-family:Arial,sans-serif}
+:host([data-skin=original]) #set :is(.box,.txt,.th,.tabs button,.row,.pl){border-radius:0}
+
+
+:host([data-skin=icq]) :is(#set,#edit,#find,#hi,#pbar,#ined){font-family:Tahoma,Arial,sans-serif;font-size:13px}
+:host([data-skin=icq]) #set :is(.box,.txt,.th,.tabs button,.row,.pl,.btn){border-radius:3px}
+:host([data-skin=icq]) .top{padding-top:12px;gap:8px;border-bottom:1px solid var(--line);background:linear-gradient(var(--card),var(--bg))}
+:host([data-skin=icq]) .name h1{font-size:18px}
+:host([data-skin=icq]) .name h1:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:radial-gradient(circle at 35% 25%,#fff,#96e436 35%,#459312 75%);border:1px solid #477528}
+
+
+:host([data-skin=icq]) .box{box-shadow:inset 0 1px #fff6,0 1px 2px #172e181c;border:1px solid var(--line)}
+:host([data-skin=icq]) .row{min-height:38px}
+:host([data-skin=icq]) .txt{box-shadow:inset 1px 1px 2px #0002}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
@@ -97,9 +175,9 @@ h1{font-size:18px;font-weight:700;line-height:1.3;margin:0}
 h2{font-size:16px;font-weight:700;margin:0 0 2px}
 h2.out{margin:10px 2px 0}
 small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-.tabs{display:flex;flex-wrap:wrap;gap:4px}
-.tabs button{padding:7px 13px;border-radius:10px;font-weight:600;font-size:13px;color:var(--muted)}
-.tabs button:hover,.tabs button[aria-selected=true]{background:var(--raised);color:var(--text)}
+
+
+
 .body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:4px}
 .box{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .box>small{margin-bottom:4px}
@@ -217,7 +295,110 @@ input[type=time].txt{width:auto}
 .kb{min-width:104px}
 .kb.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
 .go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media(max-width:680px){.page{padding:0 12px 40px}.top{margin:0 -12px;padding:14px 12px 8px}.tabs button{padding:6px 10px}.row{gap:8px 12px;flex-wrap:wrap}.row>div:first-child{flex-basis:180px}}
+@media(max-width:680px){.page{padding:0 12px 40px}.top{margin:0 -12px;padding:14px 12px 8px}.row{gap:8px 12px;flex-wrap:wrap}.row>div:first-child{flex-basis:180px}}
+/* Settings navigation stays in place while the selected section scrolls. */
+#set{--radius:12px;--gutter:24px;--rule:color-mix(in srgb,var(--text) 10%,transparent);font-size:14px}
+:host([data-skin=icq]) #set{--radius:4px}
+:host([data-skin=original]) #set{--radius:0px}
+#set{display:grid;grid-template:100% / 100%;place-items:center;overflow:hidden;background:rgba(0,0,0,.62);scrollbar-gutter:auto;--gap:clamp(12px,3vw,48px)}
+#set .page{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);width:min(1360px,100% - 2 * var(--gap));height:min(880px,100% - 2 * var(--gap));margin:0;padding:0;overflow:hidden;isolation:isolate;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);box-shadow:0 12px 48px #0004;transform:translateX(max(calc(-1 * var(--offset,0px)),min(0px,calc(680px + var(--gap) - 50vw))))}
+#set .rail{grid-row:1/3;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px;background:linear-gradient(to bottom,color-mix(in srgb,var(--card) 35%,var(--bg)),var(--bg) 168px);border-right:1px solid var(--line);font:12px/1.4 Verdana,sans-serif;--corner:9px;--hover:color-mix(in srgb,var(--card),var(--raised))}
+:host([data-skin=icq]) #set .rail{--corner:3px}
+:host([data-skin=original]) #set .rail{--corner:0px}
+#set .rail .identity,#set .rail .filter input{font:inherit;border-radius:var(--corner)}
+#set .rail .identity strong{font-weight:700}
+#set .rail .identity small,#set .rail footer{font:11px/1.4 Verdana,sans-serif}
+#set .rail .filter input{height:32px;min-height:32px;padding-left:34px;background:color-mix(in srgb,var(--card) 70%,var(--bg))}
+#set .rail .filter svg{top:7px;left:8px;width:18px;height:18px}
+#set .rail .tabs{display:flex;flex-flow:column nowrap;gap:4px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 0 2px;min-height:0;border:0;border-top:1px solid var(--line)}
+#set .rail .tabs button{flex:none;display:flex;align-items:center;gap:12px;width:100%;height:32px;padding:0 8px;font:inherit;border:0;border-radius:var(--corner);color:var(--text);background:none;box-shadow:none;position:relative}
+#set .rail .tabs button svg{flex:none;width:18px;height:18px;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:var(--muted);transition:transform .14s,color .14s}
+#set .rail .tabs button:hover{background:var(--hover)}
+#set .rail .tabs button:hover svg{color:var(--text);transform:translateX(2px)}
+#set .rail .tabs button[aria-selected=true]{font-weight:bold;background:var(--raised)}
+#set .rail .tabs button[aria-selected=true]:hover{background:color-mix(in srgb,var(--raised),var(--hover))}
+#set .rail .tabs button[aria-selected=true] svg{color:var(--link)}
+#set .rail .tabs button:focus-visible{outline-offset:-2px}
+:host([data-skin=original]) #set .rail .tabs button:not([aria-selected=true]) svg{color:color-mix(in srgb,var(--link) 82%,var(--text))}
+:host([data-skin=icq]) #set .rail .tabs button svg{stroke-width:1.05}
+:host(:is([data-skin=original],[data-skin=icq])) #set .rail .tabs button[aria-selected=true]{box-shadow:inset 0 0 0 1px var(--line)}
+:host(:is([data-skin=original],[data-skin=icq])) #set .rail .tabs button[aria-selected=true]::before{content:"";position:absolute;inset:2px auto 2px 0;width:3px;background:var(--accent)}
+@media(max-width:780px){#set .rail{display:none}}
+#set .identity{display:flex;align-items:center;text-align:left;gap:12px;padding:4px 8px;flex:none}
+#set .identity:hover{background:var(--raised)}
+#set .identity b{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;font-size:16px;background:var(--raised);color:var(--text)}
+#set .identity b img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+#set .identity strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#set .identity small{display:block;font-size:12px;color:var(--muted)}
+#set .filter{position:relative;flex:none}
+#set .filter svg{position:absolute;top:10px;left:12px;width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:1.6;pointer-events:none}
+#set .filter input{width:100%;height:36px;min-height:36px;padding:0 8px 0 36px;background:var(--card);font-size:13px}
+#set .filter input::placeholder{color:var(--muted)}
+#set .top{position:static;display:flex;align-items:center;padding:0 12px 0 24px;margin:0;background:var(--card);border-bottom:1px solid var(--rule)}
+#set .name{width:100%}
+#set .name h1{font-size:15px;font-weight:600;letter-spacing:0}
+#set .name>div{display:flex;align-items:baseline;gap:12px}
+#set .name small{font-size:12px}
+#set .name button{background:transparent;color:var(--muted)}
+#set .name button:hover{background:var(--raised);color:var(--text)}
+
+#set .empty-filter{padding:0 12px;color:var(--muted)}
+#set .rail footer{margin-top:auto;flex:none;padding:12px 8px 0;border-top:1px solid var(--rule);font-size:12px;color:var(--muted)}
+
+
+
+
+
+
+#set .body{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;align-content:start;gap:24px;padding:32px max(24px,calc((100% - 720px)/2)) 48px}
+#set .body>.box{border:0;border-radius:0;padding:0;gap:0;box-shadow:none;background:none}
+#set .box>h2,#set .body>h2.out{font-size:18px;font-weight:600;color:var(--text);margin:0;padding:0 0 8px;line-height:1.45}
+#set .body>.box+.box{border-top:1px solid var(--line);padding-top:24px}
+#set .box>.row{margin:0;padding:12px 0;border-radius:0;min-height:52px;gap:16px;flex-wrap:wrap}
+#set .box>.row:hover{background:transparent}
+#set .row+.row{border-top:1px solid var(--rule)}
+#set .row>div:first-child:not(.hint){font-weight:500;flex:1 1 176px;line-height:1.4;overflow-wrap:anywhere}
+#set .row small,#set .box>small{font-size:12px;line-height:1.48;display:block;margin-top:4px;color:var(--muted)}
+#set .box>small:last-child{padding-bottom:10px}
+#set .row :is(select.txt,input.txt,textarea.txt){width:min(216px,100%);font-size:13px;min-height:36px;background-color:var(--card)}
+#set :is(.pl,.th,.txt,.kb,.b,.btn,.pill,.seg){border-radius:min(8px,var(--radius))}
+#set .grid{grid-template-columns:repeat(auto-fill,minmax(min(152px,100%),1fr));gap:16px}
+#set .th .pv{height:68px}
+#set .th[aria-checked=true]{box-shadow:0 0 0 2px var(--accent)}
+#set .th[aria-checked=true] .n{color:var(--link)}
+#set .jump{display:none}
+#set .skin-choice{display:grid;align-items:center;width:min(216px,100%);position:relative}
+#set .skin-choice select.txt{width:100%;padding-left:36px}
+#set .skin-choice svg{position:absolute;left:12px;width:16px;height:16px;pointer-events:none;color:var(--text)}
+#set .box>.row:focus-within{color:var(--text)}
+#set :is(.txt,button,input):focus-visible{outline:2px solid var(--link);outline-offset:2px}
+#set .kb{font-variant-numeric:tabular-nums;box-shadow:inset 0 -2px var(--rule)}
+#set .name small,#set output{font-variant-numeric:tabular-nums}
+#set .tabs button,#set .box button,#set input[type=checkbox]::after{transition:color .14s,background-color .14s,transform .14s cubic-bezier(.22,1,.36,1)}
+#set .bar{flex-wrap:wrap}
+#set .pl{padding:16px}
+
+
+@media(max-width:780px){
+#set .page{grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);--gap:8px;transform:none}
+#set .rail,#set .name>div{display:none}
+#set .top{padding:8px;gap:8px}
+#set .name{width:auto;order:2}
+#set .jump{display:block;flex:1;width:100%;min-height:36px;font-weight:600;background-color:var(--card)}
+#set .body{padding:16px;gap:16px}
+#set .box>h2{font-size:16px}
+#set .box>.row{gap:8px;min-height:44px}
+#set .row>div:first-child:not(.hint){flex-basis:152px}
+#set .pl{flex-wrap:wrap}
+#set .grid{grid-template-columns:repeat(auto-fill,minmax(min(128px,100%),1fr));gap:12px}
+}
+@media(max-width:450px){
+#set .skin-choice,#set .row :is(select.txt,input.txt,textarea.txt){width:100%}
+#set .body{padding:12px}
+#set .row input[type=range]{width:calc(100% - 46px)}
+#set .row .hint{flex-wrap:wrap}
+#set .name small{display:none}
+}
 @media(prefers-reduced-motion:reduce){*,::after{animation:none!important;transition:none!important}}`;
 
   let pf = "all", pq = "", opened = new Set();
@@ -269,7 +450,7 @@ input[type=time].txt{width:auto}
 
   // ---- redrawing in place. a page gets built anew, but only what really differs goes on screen: the rest keeps its focus,
   // its scroll and its half-done animation. rows with a data-k are found by it, the others by their number
-  const SOFT = ["class", "hidden", "disabled", "aria-checked", "aria-pressed", "aria-selected"];
+  const SOFT = ["class", "tabindex", "hidden", "disabled", "aria-checked", "aria-pressed", "aria-selected"];
   // same bones? then the old one can stay. words of a button have to match too, they go with what it does
   function fits(a, b, loose) {
     if (a.nodeType !== b.nodeType) return false;
@@ -338,6 +519,11 @@ input[type=time].txt{width:auto}
   }
 
   const send = (key, value) => st.say({ t: "set", key, value });
+  // Browser connectivity plus the client's own unavailable page. No polling.
+  const connection = () => st.say({ t: "connection", ok: !navigator.onLine ? false : st.site ? true : location.search.includes("&down") ? false : null });
+  addEventListener("online", connection);
+  addEventListener("offline", connection);
+  addEventListener("pageshow", connection);
   const words = () => T[state?.lang] ?? T.en;
   const name = x => typeof x === "string" ? x : x?.[state.lang] ?? x?.en ?? "";
   const find = id => state.themes.find(t => t.id === id);
@@ -364,6 +550,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   const palette = c => ({ ...Object.fromEntries(KEYS.map((k, i) => [k, c[i]])), dark: dark(c[0]) });
 
   function colors() {
+    host.dataset.skin = state.pages;
+    st.activity?.paint();
     const c = draft?.colors ?? (find(state.theme) ?? state.themes[0]).colors;
     for (const box of [set, edit, look, ined, pbar, hello].filter(Boolean)) {
       KEYS.forEach((k, i) => box.style.setProperty("--" + k, c[i]));
@@ -390,6 +578,20 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       f(s.value);
     };
     return el("label", { className: "row", "data-k": key }, label(title, about), s);
+  }
+  function pinnedRows(w) {
+    const options = ["home","messages","activity","people","blog","bulletins","forum","layouts","favs"].map((key,i) => [String(i), w["k_" + key]]);
+    const pins = [...(state.pins || "0123")];
+    const rows = pins.map((id, i) => pick("pin" + i, w.pinRow + " " + (i + 1), "", id, options, value => {
+      const other = pins.indexOf(value);
+      if (other >= 0) pins[other] = pins[i];
+      pins[i] = value;
+      rows.forEach((row,j) => row.querySelector("select").value = pins[j]);
+      send("pins", pins.join(""));
+    }));
+    const title = w.pinned;
+    const reset = btn(w.reset, () => send("pins", "0123"), "b soft");
+    return [el("div", { className:"row" }, label(title, ""), reset), ...rows];
   }
   function slider(key, title) {
     const out = el("output", {}), r = el("input", { type: "range", min: 0, max: 100, value: Math.round(state[key] * 100), ariaLabel: title });
@@ -468,26 +670,49 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       btn(w.paste, async () => take(await navigator.clipboard.readText().catch(() => ""))), btn(w.file, () => file.click()), file),
     note && el("p", { className: "quiet", role: "status" }, note), mine.length ? [el("h2", { className: "out" }, w.mine), grid(mine, w.mine, "mine"), el("h2", { className: "out" }, w.ready)] : null, grid(rest, w.ready, "ready")];
   };
+  // Match the message icon in the native sidebar. Keep the actual select for keyboard access.
+  function skinPicker(w) {
+    const row = pick("pages", w.pages, w.pages2, state.pages,
+      [["reforged", "reforged"], ["original", "spaceten original"], ["icq", "icq classic"]], v => send("pages", v));
+    const select = row.querySelector("select");
+    const box = el("span", { className: "skin-choice" });
+    const symbol = state.pages === "original"
+      ? '<path fill="currentColor" fill-rule="evenodd" d="M1 4H17V15H1ZM2 5L9 11L16 5H14L9 9L4 5Z"/>'
+      : state.pages === "icq"
+        ? '<path fill="#a5df55" stroke="#344638" d="M2 2H16V13H9L4 17V13H2Z"/><path stroke="#344638" d="M5 7H13M5 10H10"/>'
+        : '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M4.5 3h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8.7L5.2 15.6V13h-.7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>';
+    box.innerHTML = '<svg aria-hidden="true" viewBox="0 0 18 18">' + symbol + '</svg>';
+    select.replaceWith(box);
+    box.append(select);
+    return row;
+  }
+
   const pages = {
     // the app itself: its language, how it starts, who you are in it
     general(w) {
       return [el("h2", {}, w.g_app), lang(w.speak, w.speak2), check("auto", w.auto), check("tray", w.tray),
-        st.site && check("fresh", w.live, w.live2), news(w), carry(w), about(w)];
+        st.site && check("fresh", w.live, w.live2), carry(w)];
+    },
+    info(w) {
+      return [news(w), about(w)];
     },
     // the account on screen: the same boxes as on our account page, they come from there
     account(w) {
       return [accounts(w), st.site && el("div", { className: "loose", "data-k": "me", "data-keep": (state.accounts?.find(a => a.on)?.id ?? "") + state.lang })];
     },
-    // everything you see: the window, the panel, the colors
+    // Window and sidebar. The palette has its own section.
     look(w) {
       const z = Math.round(state.zoom * 100), steps = [...new Set([75, 90, 100, 110, 125, 150, 175, 200, z])].sort((a, b) => a - b);
       return [el("h2", {}, w.g_pages),
-        st.site && pick("pages", w.pages, w.pages2, state.pages, [["reforged", "reforged"], ["original", "original"]], v => send("pages", v)),
+        st.site && skinPicker(w),
         pick("zoom", w.zoom, "", String(z), steps.map(s => [String(s), s + "%"]), v => send("zoom", v / 100)),
         el("h2", {}, w.side),
         pick("slim", w.wideness, w.side2, state.slim ? "slim" : "wide", [["wide", w.wide], ["slim", w.slim]], v => send("slim", v === "slim")),
-        check("news", w.news, w.news2), check("friends", w.friends, w.friends2),
-        el("h2", { className: "out" }, w.themes), themes(w)];
+        ...pinnedRows(w),
+        check("news", w.news, w.news2), check("friends", w.friends, w.friends2)];
+    },
+    colors(w) {
+      return themes(w);
     },
     // what other people see on your page
     profile(w) {
@@ -515,14 +740,14 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     },
     music(w) {
       const song = state.song;
-      const src = (k, about) => check("source." + k, w[k], song?.source === k && song.playing ? w.now : about, state.sources.includes(k), !state.player && !state.mood);
+      const src = (k, about) => check("source." + k, w[k], song?.source === k && song.playing ? w.playingNow : about, state.sources.includes(k), !state.player && !state.mood);
       return [el("h2", {}, w.g_sound), slider("volume", w.volume), slider("sounds", w.beeps),
         el("h2", {}, w.g_player), check("player", w.player, w.player2), check("tint", w.tint, "", state.tint, !state.player),
         el("h2", {}, w.from), el("small", {}, w.from2), src("spotify"), src("yandex"), src("apple"), src("players", w.players2), src("browsers", w.browsers2)];
     },
     plugins(w) {
       // one that only does something on the site's own pages isn't offered on ours. once it's installed it stays in sight, so you can remove it
-      const idle = p => state.pages === "reforged" && (p.only === "original" || p.only === "chat" && localStorage.getItem("spaceten-chat-site") !== "1");
+      const idle = p => state.pages !== "original" && (p.only === "original" || p.only === "chat" && localStorage.getItem("spaceten-chat-site") !== "1");
       const all = state.plugins.filter(p => p.installed || !idle(p)), mine = all.filter(p => p.installed), fresh = all.filter(p => p.update);
       if (pf === "updates" && !fresh.length) pf = "all";
       const shown = pf === "mine" ? mine : pf === "updates" ? fresh : all;
@@ -653,7 +878,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   // ---- everything in one file: save it here, load it on another computer.
   // loading goes through the very same switches you click in settings, so the app checks every value as usual
-  const PLAIN = ["notify", "text", "sound", "tray", "news", "fresh", "updates", "player", "tint", "mood", "slim", "friends", "volume", "sounds", "zoom", "pages", "field", "games", "own_games", "template", "from", "to"];
+  const PLAIN = ["pins", "notify", "text", "sound", "tray", "news", "fresh", "updates", "player", "tint", "mood", "slim", "friends", "volume", "sounds", "zoom", "pages", "field", "games", "own_games", "template", "from", "to"];
   const PLUG = "spaceten-plugin:", KIND = "spaceten web desktop";
   let cargo = null, cnote = "";
   const followed = async () => "spaceten-desktop:follow:" + await st.account?.();
@@ -1335,7 +1560,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     draft = null;
     edit.hidden = true;
     document.documentElement.removeAttribute("data-spaceten-edit");
-    tab = "look";
+    tab = "colors";
     toggle(true);
   }
   let later = 0;
@@ -1381,26 +1606,80 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   // ---- drawing
   let stale = false;
+  function filterSections() {
+    const field = set.querySelector(".filter input");
+    const q = field.value.trim().toLowerCase();
+    const options = [...set.querySelectorAll(".tabs button")];
+    for (const b of options) b.hidden = !b.textContent.toLowerCase().includes(q);
+    const shown = options.filter(b => !b.hidden);
+    set.querySelector(".empty-filter").hidden = !!shown.length;
+    const active = shown.find(b => b.dataset.k === tab) || shown[0];
+    for (const b of options) b.tabIndex = b === active ? 0 : -1;
+  }
+  let avatar = "";
+  function showAvatar() {
+    const badge = set?.querySelector(".identity b");
+    if (!badge) return;
+    if (!avatar) {
+      badge.textContent = Array.from(set.querySelector(".identity strong").textContent)[0]?.toUpperCase() || "S";
+    } else if (badge.firstElementChild?.src !== avatar) {
+      const img = el("img", { alt: "", src: avatar });
+      img.onerror = () => { if (badge.contains(img)) st.settingsAvatar(""); };
+      badge.replaceChildren(img);
+    }
+  }
+  st.settingsAvatar = png => {
+    avatar = png ? "data:image/png;base64," + png : "";
+    if (open) showAvatar();
+  };
+  function navigation(tabs) {
+    const user = btn([el("b", { "aria-hidden": "true" }), el("span", {}, el("strong"), el("small"))], () => {
+      field.value = "";
+      selectSection("account");
+      filterSections();
+    }, "identity");
+    const field = el("input", { type: "search", className: "txt", spellcheck: false, autocomplete: "off" });
+    field.oninput = filterSections;
+    field.onkeydown = e => {
+      if (e.key === "Escape" && field.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        field.value = "";
+        filterSections();
+      } else if (e.key === "ArrowDown" || e.key === "Enter") {
+        const first = tabs.querySelector("button:not([hidden])");
+        if (!first) return;
+        e.preventDefault();
+        first.focus();
+        if (e.key === "Enter") first.click();
+      }
+    };
+    const filter = el("div", { className: "filter" });
+    filter.innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="6"/><path d="M12.5 12.5L18 18"/></svg>';
+    filter.append(field);
+    return el("div", { className: "rail" }, user, filter, tabs, el("small", { className: "empty-filter", role: "status" }), el("footer", { role: "status" }));
+  }
+
   function draw() {
     if (!state || !set) return;
     stale = false;
     const w = words(), busy = root.activeElement, inside = open && set.contains(busy);
     const tabs = el("div", { className: "tabs", role: "tablist" }, TABS.map(t => {
-      const b = btn(w[t], () => {
-        [tab, note, sure, grab] = [t, "", "", null];
-        draw();
-      }, "");
+      const b = btn(sectionName(t), () => selectSection(t), "");
+      b.prepend(sectionIcon(t));
+      b.dataset.k = t;
+      b.tabIndex = t === tab ? 0 : -1;
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(t === tab));
       return b;
     }));
-    const ver = ["look", "plugins"].includes(tab) ? state.github ? w.github : w.inside : "spaceten web desktop · " + state.version + (state.update && state.update !== "latest" ? " · " + w[state.update] : "");
-    const body = el("div", { className: "body", role: "tabpanel" }, boxed([pages[tab](w)]));
+    const ver = ["colors", "plugins"].includes(tab) ? state.github ? w.github : w.inside : "spaceten web desktop · " + state.version + (state.update && state.update !== "latest" ? " · " + w[state.update] : "");
+    const body = el("div", { className: "body", role: "tabpanel", tabIndex: 0 }, boxed([pages[tab](w)]));
     body.dataset.tab = tab;
     const was = set.querySelector(".body");
     if (!was) {
       tabs.onkeydown = e => {
-        const all = [...tabs.querySelectorAll("button")], i = all.indexOf(root.activeElement), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        const all = [...tabs.querySelectorAll("button:not([hidden])")], i = all.indexOf(root.activeElement), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
         if (!d || i < 0 || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         const b = all[(i + d + all.length) % all.length];
@@ -1409,7 +1688,11 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       };
       const x = btn("", () => toggle(false), "b icon");
       x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-      set.replaceChildren(el("div", { className: "page" }, el("div", { className: "top" }, el("div", { className: "name" }, el("div", {}, el("h1"), el("small", { role: "status" })), x), tabs), body));
+      const jump = el("select", { className: "jump txt" }, TABS.map(value => el("option", { value })));
+      jump.onchange = () => selectSection(jump.value);
+      tabs.setAttribute("aria-orientation", "vertical");
+      set.replaceChildren(el("div", { className: "page" },
+        navigation(tabs), el("div", { className: "top" }, el("div", { className: "name" }, el("div", {}, el("h1")), x), jump), body));
     } else {
       patch(set.querySelector(".tabs"), tabs.children);
       // a new tab comes in whole, the same one only changes where something changed.
@@ -1418,15 +1701,27 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       if (was.dataset.tab === tab) patch(was, body.children, hold ? busy : null);
       else {
         was.replaceWith(body);
-        set.scrollTop = 0;
-        // the cards come in one after another, like on our pages
-        [...body.children].slice(0, 8).forEach((n, i) => still.matches || n.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: i * 18, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+        body.scrollTop = 0;
+        if (!still.matches) body.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration: 140, easing: "cubic-bezier(.22,1,.36,1)" });
       }
     }
     for (const h of set.querySelectorAll("[data-keep]:empty")) if (!h.dataset.on) { h.dataset.on = "1"; fill(h); }
     const top = set.querySelector(".name"), put1 = (n, t) => { if (n.textContent !== t) n.textContent = t; };
-    put1(top.querySelector("h1"), w.title);
-    put1(top.querySelector("small"), ver);
+    const jump = set.querySelector(".jump");
+    jump.ariaLabel = w.title;
+    for (const opt of jump.options) put1(opt, sectionName(opt.value));
+    if (jump.value !== tab) jump.value = tab;
+    set.querySelector(".body").ariaLabel = sectionName(tab);
+    const user = state.accounts?.find(a => a.on)?.name || "SpaceTen";
+    put1(set.querySelector(".identity strong"), user);
+    showAvatar();
+    put1(set.querySelector(".identity small"), w.accounts);
+    const field = set.querySelector(".filter input");
+    field.placeholder = field.ariaLabel = w.sections;
+    put1(set.querySelector(".empty-filter"), w.noSection);
+    filterSections();
+    put1(top.querySelector("h1"), sectionName(tab));
+    put1(set.querySelector(".rail footer"), ver);
     top.querySelector("button").title = top.querySelector("button").ariaLabel = w.close;
     // whatever had the focus is gone? keep it in here, or esc has nowhere to land
     if (inside && !set.contains(root.activeElement)) set.focus({ preventScroll: true });
@@ -1446,6 +1741,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     document.documentElement.toggleAttribute("data-spaceten-set", on);
     if (on) {
       st.say({ t: "panel" });
+      if (!was && set.querySelector(".filter input")) set.querySelector(".filter input").value = "";
       draw();
       set.focus({ preventScroll: true });
     } else {
@@ -1472,6 +1768,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     else greet();
   };
   st.open = () => toggle(true);
+  st.notificationSettings = () => { selectSection("alerts"); toggle(true); };
   st.close = () => {
     toggle(false);
     if (pd && !pd.closing) shut(true);
@@ -1493,7 +1790,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     const s = new CSSStyleSheet();
     s.replaceSync(CSS);
     root.adoptedStyleSheets = [s];
-    set = el("div", { id: "set", role: "dialog", hidden: true, tabIndex: -1 });
+    set = el("div", { id: "set", role: "dialog", "aria-modal": "true", hidden: true, tabIndex: -1 });
+    st.settingsInset = pixels => set.style.setProperty("--offset", pixels / (2 * devicePixelRatio) + "px");
     edit = el("div", { id: "edit", role: "dialog", hidden: true });
     aim = el("div", { id: "aim", hidden: true }, el("b"));
     ined = el("div", { id: "ined", role: "dialog", hidden: true });
@@ -1502,7 +1800,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     look = el("div", { id: "find", role: "dialog", hidden: true }, el("input", { type: "search", spellcheck: false }), el("div", { className: "res" }), el("footer"));
     root.append(set, edit, look, aim, ined, pbar, hello);
     st.cover = () => open ? set : null;
+    let backdrop = false;
+    set.addEventListener("pointerdown", e => { backdrop = e.target === set && e.button === 0; });
     set.addEventListener("click", e => {
+      if (e.target === set && backdrop) return toggle(false);
       const a = e.target.closest?.("a[href^='/']");
       if (!a || e.defaultPrevented) return;
       e.preventDefault();
