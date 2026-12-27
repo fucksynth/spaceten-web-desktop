@@ -73,7 +73,7 @@ pub enum Act {
 }
 
 /// section: icon, russian, english, address. the first four are always there, the rest hide under "more"
-const NAV: [(&str, &str, &str, &str); 9] = [
+const NAV: [(&str, &str, &str, &str); 10] = [
     ("M3 8.2 9 3.3l6 4.9V14a1.5 1.5 0 0 1-1.5 1.5H11v-4H7v4H4.5A1.5 1.5 0 0 1 3 14z", "домой", "home", "/home"),
     ("M4.5 3h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8.7L5.2 15.6V13h-.7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "сообщения", "messages", "/messenger"),
     ("M9 2.8a4.3 4.3 0 0 1 4.3 4.3v3.4l1.4 2.3H3.3l1.4-2.3V7.1A4.3 4.3 0 0 1 9 2.8zM7.3 15.1a1.9 1.9 0 0 0 3.4 0", "активность", "activity", "/activity"),
@@ -83,6 +83,7 @@ const NAV: [(&str, &str, &str, &str); 9] = [
     ("M6.8 5h8.2M6.8 9h8.2M6.8 13h5.4M3.2 5h.01M3.2 9h.01M3.2 13h.01", "форум", "forum", "/forum"),
     ("M4.6 3h8.8A1.6 1.6 0 0 1 15 4.6v8.8a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 13.4V4.6A1.6 1.6 0 0 1 4.6 3zM3 7h12M7.4 7v8", "лейауты", "layouts", "/layouts"),
     ("M9 2.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L9 12.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z", "избранное", "favs", "/favs"),
+    ("M2 8L9 2L16 8M4 7V16H14V7M7 16V11H11V16", "клубы", "clubs", "/clubs"),
 ];
 const MAIN: usize = 4;
 
@@ -100,8 +101,9 @@ pub fn nav_order(pins: &str) -> [usize; NAV.len()] {
 
 #[test]
 fn pinned_sections() {
-    assert_eq!(nav_order("8420"), [8,4,2,0,1,3,5,6,7]);
-    assert_eq!(nav_order("009x"), nav_order(""));
+    assert_eq!(nav_order("8420"), [8,4,2,0,1,3,5,6,7,9]);
+    assert_eq!(nav_order("00xx"), nav_order(""));
+    assert_eq!(nav_order("9012")[0], 9);
 }
 const DOWN: &str = "M5 7l4 4 4-4";
 const FIND: &str = "M8 13A5 5 0 1 0 8 3a5 5 0 0 0 0 10zM11.7 11.7 15.5 15.5";
@@ -210,6 +212,9 @@ impl Data {
         let at = self.at.split(['?', '#']).next().unwrap_or("");
         if self.settings {
             return None;
+        }
+        if at.starts_with("/club/") || at.starts_with("/entry/") || at.starts_with("/report/club/") {
+            return NAV.iter().position(|n| n.3 == "/clubs");
         }
         NAV.iter().position(|n| at == n.3 || at.strip_prefix(n.3).is_some_and(|r| r.starts_with('/'))).or((at == "/").then_some(0))
     }
@@ -1059,7 +1064,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     }
     let (gx, gy) = ((gear.left + gear.right) / 2.0 - 9.0, (gear.top + gear.bottom) / 2.0 - 9.0);
     if matches!(d.skin.as_str(), "original" | "icq") {
-        skins::draw(pen, &d.skin, 11, gx, gy, link, false);
+        skins::draw(pen, &d.skin, NAV.len() + 2, gx, gy, link, false);
     } else {
         pen.icon(GEAR, gx, gy, mix(mix(muted, text, k), link, o), false);
     }
@@ -1092,7 +1097,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
             pen.round_a(sunk(b, f.dent(Item::Swap)), 9.0, hover, k);
         }
         if matches!(d.skin.as_str(), "original" | "icq") {
-            skins::draw(pen, &d.skin, 10, b.left + 9.0, b.top + 9.0, link, false);
+            skins::draw(pen, &d.skin, NAV.len() + 1, b.left + 9.0, b.top + 9.0, link, false);
         } else {
             pen.icon(SWAP, b.left + 9.0, b.top + 9.0, mix(muted, text, k), false);
         }
@@ -1833,6 +1838,9 @@ mod tests {
     #[test]
     fn sections() {
         let at = |s: &str| Data { at: s.into(), ..Default::default() }.section();
+        for p in ["/clubs", "/clubs/category/general", "/club/linux/members", "/entry/id/comments"] {
+            assert_eq!(at(p), Some(9));
+        }
         assert_eq!([at("/"), at("/messenger/ab?x=1"), at("/activity?category=friends"), at("/blogger"), at("/profile/x")], [Some(0), Some(1), Some(2), None, None]);
         assert_eq!([clock(0.0), clock(97.9), clock(3700.0)], ["0:00", "1:37", "1:01:40"]);
         assert_eq!(words("M6 1l1.8-.4.4z"), ["M", "6", "1", "l", "1.8", "-.4", ".4", "z"]);

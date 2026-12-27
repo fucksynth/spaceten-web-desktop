@@ -8,6 +8,8 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
+pub const MAX_ACCOUNTS: usize = 10;
+
 /// what's in the file right now, so a save with nothing new skips the disk
 static LAST: Mutex<String> = Mutex::new(String::new());
 
@@ -242,8 +244,7 @@ impl Settings {
         if !self.accounts.iter().any(|a| a == "a0") {
             self.accounts.insert(0, "a0".into());
         }
-        // a0..a8, that's all the app ever makes
-        self.accounts.truncate(9);
+        self.accounts.truncate(MAX_ACCOUNTS);
         if !self.accounts.contains(&self.current) {
             self.current = "a0".into();
         }
@@ -400,6 +401,18 @@ mod tests {
     }
 
     /// settings from 0.2.0 have to open without losing anything
+    #[test]
+    fn ten_accounts_survive_restart() {
+        let mut s = Settings::default();
+        s.accounts = (0..11).map(|i| format!("a{i}")).collect();
+        s.current = "a9".into();
+        let mut restored: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        restored.fix();
+        assert_eq!(restored.accounts.len(), 10);
+        assert_eq!(restored.current, "a9");
+        assert!(!restored.accounts.contains(&"a10".to_string()));
+    }
+
     #[test]
     fn old() {
         let s: Settings = serde_json::from_str(r#"{"theme":"oled","volume":0.5,"plugins":{"wide":"x"},"tip":true}"#).unwrap();

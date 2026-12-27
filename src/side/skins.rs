@@ -1,7 +1,7 @@
 //! Same slot order as NAV, then expand, switch account and settings.
 use super::*;
 
-const ORIGINAL: [&str; 12] = [
+const ORIGINAL: [&str; 13] = [
     "M1 9L9 2L17 9H15V16H11V11H7V16H3V9Z",
     "M1 4H17V15H1ZM2 5L9 11L16 5H14L9 9L4 5Z",
     "M2 13H16L14 10V7Q14 3 10 3V1H8V3Q4 3 4 7V10ZM7 14H11Q11 17 9 17Q7 17 7 14Z",
@@ -11,6 +11,7 @@ const ORIGINAL: [&str; 12] = [
     "M1 2H13V10H7L3 13V10H1ZM5 13L7 11H14V6H17V14H15V17L11 14H5Z",
     "M1 2H17V16H1ZM3 4V6H15V4ZM3 8V14H6V8ZM8 8V14H15V8Z",
     "M9 1L11.5 6L17 7L13 11L14 17L9 14L4 17L5 11L1 7L6.5 6Z",
+    "M1 8L9 1L17 8H15V16H11V10H7V16H3V8Z",
     "M2 4H16L9 10ZM2 10H16L9 16Z",
     "M2 4H11V1L17 6L11 10V7H2ZM16 11V14H7V17L1 12L7 8V11Z",
     "M7 1H11L12 4L15 3L17 7L15 9L17 11L15 15L12 14L11 17H7L6 14L3 15L1 11L3 9L1 7L3 3L6 4ZM9 6a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
@@ -23,7 +24,7 @@ const PAPER: Rgb = [1., 0.99, 0.94];
 const RED: Rgb = [0.97, 0.46, 0.32];
 const SHINE: Rgb = [1.; 3];
 const CLEAR: Rgb = [0.; 3];
-const CLASSIC: [&[(&str, Rgb)]; 12] = [
+const CLASSIC: [&[(&str, Rgb)]; 13] = [
     &[
         ("M3 8V16H15V8", PAPER),
         ("M1 8L9 1L17 8L15 10L9 5L3 10Z", RED),
@@ -82,6 +83,11 @@ const CLASSIC: [&[(&str, Rgb)]; 12] = [
     &[
         ("M9 1L11.3 6L17 7L13 11L14 16L9 13.5L4 16L5 11L1 7L6.7 6Z", YELLOW),
         ("M5 8L8 7L9 4.5", SHINE),
+    ],
+    &[
+        ("M3 7H15V16H3Z", YELLOW),
+        ("M1 8L9 1L17 8Z", RED),
+        ("M7 10H11V16H7Z", BLUE),
     ],
     &[
         ("M2 3H16V7L9 14L2 7Z", GREEN),

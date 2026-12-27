@@ -168,6 +168,11 @@ td{vertical-align:top;padding:0}.label-col{width:34%;padding-right:12px;color:va
   // the bar over the profile. it isn't part of the theme, so the buttons are always where you expect them
   const bar = (p, me, mine, tie) => div("rf-pbar",
     btn(icon("back"), () => R.back(), "icon", T("назад", "back")), div("rf-pname", R.face(p, 30), el("b", {}, R.name(p)), el("small", { title: T("с нами с ", "here since ") + new Date(p.created_at).toLocaleDateString(T("ru-RU", "en-GB")) }, "@" + p.username, p.views_count != null && " · " + R.many(p.views_count, ["просмотр", "просмотра", "просмотров"], ["view", "views"]))),
+    p.featured_club && btn(T("клуб", "club"), () => {
+      const slug = p.featured_club.slug;
+      if (typeof slug === "string" && /^[\w-]+$/.test(slug)) R.go("/club/" + slug);
+      else R.original();
+    }),
     mine ? [btn([icon("edit"), T("изменить", "edit")], () => R.go("/edit_profile")), btn([icon("brush"), T("оформить", "design")], () => st.design?.(), "go", "ctrl+e")]
       : me && [friend(p, tie), R.write(p)],
     div("rf-seg", btn("reforged", () => {}, "on"), btn("original", () => R.original(), "", T("как этот профиль выглядит на сайте", "the way the site shows this profile"))),

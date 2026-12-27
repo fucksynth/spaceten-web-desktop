@@ -99,7 +99,9 @@ people's html and css, `classic.js` is a themed profile the site's way, the othe
 - **pictures in blog posts without code**: "insert picture" in the blog editor puts the photo right
   into the text, paste and drop work too
 - **search**: `ctrl` + `k` looks through all your chats at once, and people too
-- **a few accounts**: each with its own login and its own notifications. hop between them with
+- **clubs**: more → clubs. browse by category, open a club, read posts and see who's in it.
+  the site handles joining, posting and managing your club in the same window
+- **up to 10 accounts**: each with its own login and its own notifications. hop between them with
   the button next to the settings
 - **the site in your language**: menus, buttons and labels follow the app's language. people's
   posts and messages stay as they wrote them
@@ -127,6 +129,7 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 | what | out of the box |
 | --- | --- |
 | home, messages, activity, people, blog, bulletins, forum, layouts, favorites | `alt` + `1` … `9` |
+| clubs | `alt` + `0` |
 | search | `ctrl` + `k` |
 | settings | `ctrl` + `,` |
 | profile design | `ctrl` + `e` |

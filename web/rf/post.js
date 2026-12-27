@@ -109,16 +109,57 @@
   };
 
   // ---- comments. `home` is "/people/id" or "/entries/id". to: "comments" or "write" when the address asks for that place
+  function commentOrder(label, change) {
+    const menu = document.createElement("select");
+    menu.setAttribute("aria-label", label("сортировка комментариев", "sort comments"));
+    menu.style.cssText = "font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:5px;padding:5px 8px;margin:8px 0;max-width:100%;cursor:pointer;color-scheme:light dark";
+    for (const [key, ru, en] of [
+      ["site", "как на сайте", "site order"],
+      ["new", "сначала новые", "newest first"],
+      ["answers", "больше ответов", "most replies"],
+      ["likes", "больше реакций", "most reactions"]
+    ]) menu.add(new Option(label(ru, en), key));
+    const key = "st.commentOrder";
+    try { menu.value = localStorage.getItem(key) || "site"; } catch {}
+    if (!menu.value) menu.selectedIndex = 0;
+    menu.onchange = () => {
+      try { localStorage.setItem(key, menu.value); } catch {}
+      change();
+    };
+    return menu;
+  }
+
+  function ordered(rows, mode) {
+    if (mode === "site") return rows;
+    const score = t => mode === "answers" ? t.reply_count || 0 :
+      mode === "likes" ? Object.values(t.root.reactions || {}).reduce((a, n) => a + Number(n), 0) : 0;
+    return rows.slice().sort((a, b) => Number(!!b.root.pinned) - Number(!!a.root.pinned)
+      || score(b) - score(a) || Date.parse(b.root.created_at) - Date.parse(a.root.created_at));
+  }
+
   R.comments = (home, { can = true, why = "", owner = false, captcha = false, pin = false, count = 0, classic = false, to = "" } = {}) => {
     // classic: the same rows, in the table the site's themes expect
     const rows = classic ? el("tbody") : null, title = classic ? el("p", { className: "st-profile-comment-nav" }) : el("h2", { id: "comments" }), list = rows ? el("table", { className: "comments-table" }, rows) : div("rf-threads"), into = rows ?? list, foot = div("rf-foot"), box = div("rf-comments");
     // seen: threads that are here or were here. slip: a thread got deleted, so the next page starts one earlier than it did
     // views: every comment on the page, by id. the site puts new threads at the end under a post, and on top on a profile
     const seen = new Set(), threads = new Map(), views = new Map(), below = home.startsWith("/entries/");
+    const menu = commentOrder(T, () => sort(true));
+    function sort(reset = false) {
+      if (!reset && menu.value === "site") return;
+      const rows = [...threads.values()].filter(s => s.node.parentNode === into);
+      if (menu.value === "site") rows.sort((a, b) => Number(!!b.root.pinned) - Number(!!a.root.pinned)
+        || (below ? 1 : -1) * (Date.parse(a.root.created_at) - Date.parse(b.root.created_at)));
+      let next = into.firstElementChild;
+      for (const { node } of ordered(rows, menu.value)) {
+        if (node !== next) into.insertBefore(node, next);
+        next = node.nextElementSibling;
+      }
+    }
     const folks = () => [...views.values()].map(v => v.c).reverse();
     // newest: when the latest thread the site gave us was started. edits: you sent or changed something, so an answer that was on its way is old news
     let total = count || 0, page = 0, turn = 0, slip = 0, rest = false, meId = null, self = null, free = true, newest = 0, edits = 0, asking = false;
     const show = () => {
+      sort();
       if (!classic) return title.textContent = T("комментарии", "comments") + (total ? " · " + total : "");
       title.replaceChildren(T("Показано ", "Displaying "), el("span", { className: "count", textContent: Math.min(into.childElementCount, total) }), T(" из ", " of "), el("span", { className: "count", textContent: total }), T(" комментариев", " comments"));
     };
@@ -160,7 +201,7 @@
         const was = { reactions: c.reactions, my_reaction: c.my_reaction }, now = { ...c.reactions }, my = c.my_reaction === emo ? null : emo, mine = ++last;
         if (c.my_reaction) now[c.my_reaction] = (now[c.my_reaction] || 1) - 1;
         if (my) now[my] = (now[my] || 0) + 1;
-        const set = x => { c.reactions = x.reactions || {}; c.my_reaction = x.my_reaction ?? null; faces(true); };
+        const set = x => { c.reactions = x.reactions || {}; c.my_reaction = x.my_reaction ?? null; faces(true); sort(); };
         set({ reactions: now, my_reaction: my });
         edits++;
         try {
@@ -239,6 +280,7 @@
         const w = writer({ to: R.name(c), parent: c.id, done: (n, here) => {
           if (!here) {
             s.n++;
+            sort();
             const x = one({ ...n, reply_to_name: n.reply_to_name ?? R.name(c) }, root, s);
             root.append(x);
             R.grow(x);
@@ -290,7 +332,7 @@
       }
     };
     const thread = (t, at = 0) => {
-      const s = { n: t.reply_count || 0, page: 0, at }, placed = new Set();
+      const s = { root: t.root, get reply_count() { return this.n; }, n: t.reply_count || 0, page: 0, at }, placed = new Set();
       const kids = div(classic ? "st-reply-list" : "rf-replies"), branch = classic ? div("st-reply-branch", kids) : null, first = one(t.root, kids, s), node = classic ? first : div("rf-thread", first, kids);
       seen.add(t.root.id);
       threads.set(t.root.id, s);
@@ -338,6 +380,7 @@
           come(news);
         }
         s.n = n;
+        sort();
         b.textContent = label();
         if (left() > 0) (branch ?? node).append(b); else b.remove();
         return asked;
@@ -479,6 +522,7 @@
         const t = (await R.get(`${home}/comments?threaded=true&thread_id=${c.id}&page=1`)).threads?.[0];
         // it could have come in the usual way while we asked
         if (!threads.has(c.id)) into.prepend(thread({ root: t?.root ?? c, replies: [], reply_count: t?.reply_count }));
+        sort();
         show();
       }
       for (let i = 0; i < 30 && !find("comment-" + id) && await threads.get(c.id).more(); i++);
@@ -489,10 +533,11 @@
         if (here) return;
         const x = thread({ root: c, replies: [], reply_count: 0 });
         into.prepend(x);
+        sort();
         if (!rest) ends();
         classic ? come([x]) : R.grow(x);
       } }) : null;
-      box.append(title, w?.node ?? div("rf-note", meId ? why || T("тут писать нельзя", "you can't write here") : link("/login", {}, T("войди, чтобы писать", "log in to write"))), list, foot);
+      box.append(title, menu, w?.node ?? div("rf-note", meId ? why || T("тут писать нельзя", "you can't write here") : link("/login", {}, T("войди, чтобы писать", "log in to write"))), list, foot);
       show();
       const hash = location.hash.slice(1), id = /^comment/.test(hash) ? hash : to ? "comments" : "";
       await load();

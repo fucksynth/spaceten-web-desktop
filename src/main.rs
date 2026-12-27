@@ -865,6 +865,7 @@ impl App {
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
             "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "updates": s.updates, "friends": s.friends, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
             "hello": !s.hello, "notes": notes(tr!("ru", "en")), "unseen": s.seen != update::VERSION,
+            "canAddAccount": s.accounts.len() < settings::MAX_ACCOUNTS,
             "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
         })
     }
@@ -1010,16 +1011,16 @@ impl App {
 
     /// a new account: a fresh engine folder and the login page
     fn add(&mut self) {
-        if self.tabs.len() >= 4 {
+        if self.set.accounts.len() >= settings::MAX_ACCOUNTS {
             return;
         }
         // an account whose engine didn't start has no tab, but its folder is still somebody's login. never take that one.
         // a name removed this session may still have its engine holding the folder, with the old cookies inside. take a fresh one if there is
-        let ids: Vec<String> = (1..9).map(|n| format!("a{n}")).filter(|id| self.tab(id).is_none() && !self.set.accounts.contains(id)).collect();
-        let Some(id) = ids.iter().find(|id| !self.set.trash.contains(id)).or(ids.first()).cloned() else { return };
-        // leftovers of an old account with the same name
-        let _ = std::fs::remove_dir_all(engine_dir(&id));
-        self.set.trash.retain(|t| *t != id);
+        let Some(id) = (1..10000).map(|n| format!("a{n}")).find(|id| {
+            !self.set.accounts.contains(id) && !self.set.trash.contains(id) && matches!(engine_dir(id).try_exists(), Ok(false))
+        }) else {
+            return toast::plain(tr!("не вышло добавить аккаунт", "couldn't add the account"), tr!("проверь папку данных", "check the data folder"));
+        };
         let tab = match Tab::new(&id, &self.window, &self.set, back(self.theme()), "/login") {
             Ok(t) => t,
             Err(e) => {
