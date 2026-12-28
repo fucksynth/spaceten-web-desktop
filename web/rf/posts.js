@@ -56,15 +56,15 @@
   };
   // the face goes where the name next to it goes, so the keyboard stops there once
   const face = (e, size) => link(R.to(e), { tabIndex: -1, ariaHidden: "true" }, R.face(e, size));
-  R.post = (e, { kind = false } = {}) => {
+  R.post = (e, { kind = false, club = false } = {}) => {
     if (e.kind === "layout") return layout(e);
-    const k = KIND[e.kind] || KIND.blog, to = k.path + e.id, marks = e.kind !== "forum", text = plain(e.preview, marks), end = new Date(e.expires_at || NaN);
+    const k = KIND[e.kind] || KIND.blog, to = (club ? "/entry/" : k.path) + e.id, marks = e.kind !== "forum", text = plain(e.preview, marks), end = new Date(e.expires_at || NaN);
     const c = el("article", { className: "rf-card rf-post" },
       div("rf-by", face(e, 36), div("", R.user(e), el("small", {}, R.when(e.created_at), kind && " · " + k.name())), div("rf-tags", tags(e))),
       link(to, "rf-title", e.title || T("без названия", "untitled")),
       text && el("p", { className: "rf-cut" }, marks ? R.marks(text, { flat: true }) : text),
       R.pics(e.media),
-      div("rf-acts", R.like(e), (e.comment_count || e.allow_comments !== false && !e.closed) && link(to + "#comments", "rf-btn soft", icon("talk"), e.comment_count || T("обсудить", "discuss")),
+      div("rf-acts", R.like(e), (e.comment_count || e.allow_comments !== false && !e.closed) && link(to + (club ? "/comments" : "#comments"), "rf-btn soft", icon("talk"), e.comment_count || T("обсудить", "discuss")),
         !isNaN(end) && el("small", { className: "rf-right" }, T("исчезнет ", "gone "), end.toLocaleDateString(T("ru-RU", "en-GB"), { day: "numeric", month: "short" }))));
     c.onclick = x => { if (!x.target.closest("a,button,img") && !getSelection()?.toString()) R.go(to); };
     return c;
@@ -210,7 +210,7 @@
   // the busy sections first, the rest behind a button: there are dozens of them and most are empty.
   // the one you pick keeps its place, and what you've opened stays open while you go from one to another
   const opened = new Set();
-  const chips = (cats, base, on) => {
+  const chips = R.chips = (cats, base, on) => {
     const n = c => c.topics_count || 0, is = c => is_(c, on), list = [...cats].sort((a, b) => n(b) - n(a)), at = list.findIndex(is);
     if (!on) opened.delete(base);
     const all = opened.has(base) || list.length < 8;

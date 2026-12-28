@@ -30,6 +30,11 @@ const CARD: (f32, f32) = (220.0, 102.0);
 /// what you clicked
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Item {
+    Page(usize),
+    ClosePage(usize),
+    NewPage,
+    PageList,
+    Club(usize),
     News,
     Search,
     Activity,
@@ -55,6 +60,9 @@ pub enum Item {
 /// what the app should do about it
 #[derive(Debug)]
 pub enum Act {
+    Pages(&'static str, usize),
+    OpenPage(String),
+    Move(usize, usize),
     Go(String),
     Search,
     Activity,
@@ -90,13 +98,30 @@ const MAIN: usize = 4;
 // Keep the original section ids for clicks, badges and keyboard shortcuts.
 pub fn nav_order(pins: &str) -> [usize; NAV.len()] {
     let mut order = std::array::from_fn(|i| i);
-    for (slot, digit) in pins.bytes().take(MAIN).enumerate() {
+    for (slot, digit) in pins.bytes().take(NAV.len()).enumerate() {
         let id = digit.wrapping_sub(b'0') as usize;
         if id >= NAV.len() || order[..slot].contains(&id) { continue; }
         let pos = order.iter().position(|&n| n == id).unwrap();
         order[slot..=pos].rotate_right(1);
     }
     order
+}
+
+pub fn move_section(pins: &str, from: usize, to: usize) -> String {
+    let mut order = nav_order(pins);
+    let at = |id| order.iter().position(|&i| i == id);
+    if let (Some(a), Some(b)) = (at(from), at(to)) {
+        if a < b { order[a..=b].rotate_left(1); }
+        if b < a { order[b..=a].rotate_right(1); }
+    }
+    order.iter().map(|&n| (b'0' + n as u8) as char).collect()
+}
+
+#[test]
+fn dragged_sections() {
+    assert_eq!(move_section("0123", 9, 0), "9012345678");
+    assert_eq!(move_section("9012345678", 9, 8), "0123456789");
+    assert_eq!(move_section("8420", 8, 2), "4280135679");
 }
 
 #[test]
@@ -153,8 +178,17 @@ pub struct Person {
     pub pic: Option<Pic>,
 }
 
+#[derive(Clone, Default)]
+pub struct Pages {
+    pub names: Vec<String>,
+    pub active: usize,
+    pub arrows: Option<(bool, bool)>,
+    pub clubs: Vec<(String, String, u64)>,
+}
+
 /// everything the panel knows
 pub struct Data {
+    pub pages: Pages,
     pub skin: String,
     pub connected: Option<bool>,
     caption: bool,
@@ -188,7 +222,7 @@ pub struct Data {
 
 impl Default for Data {
     fn default() -> Self {
-        Data { connected: None, caption: false, skin: "reforged".into(), colors: [[0.0; 3]; 8], news: true, tint: true, order: nav_order(""), more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None, back: false, forth: false, online: vec![], online_n: 0 }
+        Data { pages: Pages::default(), connected: None, caption: false, skin: "reforged".into(), colors: [[0.0; 3]; 8], news: true, tint: true, order: nav_order(""), more: false, settings: false, at: String::new(), messages: 0, other: 0, who: vec![], chats: 0, me: None, mood: String::new(), track: None, next: None, back: false, forth: false, online: vec![], online_n: 0 }
     }
 }
 
@@ -907,7 +941,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let (from, room) = (y + 1.0, (top - row - y - 1.0).max(0.0));
     let fold = f.fold.go(if d.more { 1.0 } else { 0.0 }, 0.24);
     let shown = if d.more || fold > 0.0 { NAV.len() } else { MAIN };
-    let tall = 8.0 + ((MAIN + 1) as f32 + (NAV.len() - MAIN) as f32 * fold) * 36.0;
+    let tall = 8.0 + ((MAIN + 1 + d.pages.clubs.len()) as f32 + (NAV.len() - MAIN) as f32 * fold) * 36.0;
     let most = (tall - room).max(0.0);
     f.scroll = f.scroll.clamp(0.0, most);
     let slot = |id| d.order.iter().position(|&n| n == id).unwrap_or(0);
@@ -915,6 +949,7 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     if let Some(n) = match key {
         Some(Item::Nav(id)) => Some(slot(id) + usize::from(slot(id) >= MAIN)),
         Some(Item::More) => Some(MAIN),
+        Some(Item::Club(i)) => Some(shown + 1 + i),
         _ => None,
     } {
         let at = 4.0 + n as f32 * 36.0;
@@ -933,6 +968,9 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     let lit = f.here.go(if mark.is_some() { 1.0 } else { 0.0 }, 0.18);
     let end = from + room.min((tall - view).max(0.0));
     unsafe { pen.t.PushAxisAlignedClip(&r(0.0, from, w, end - from), D2D1_ANTIALIAS_MODE_ALIASED) };
+    let club_top = from + 4. - view + ((MAIN + 1) as f32 + (NAV.len() - MAIN) as f32 * fold) * 36.;
+    let nav_end = if d.pages.clubs.is_empty() { end } else { end.min(club_top).max(from) };
+    unsafe { pen.t.PushAxisAlignedClip(&r(0., from, w, nav_end - from), D2D1_ANTIALIAS_MODE_ALIASED) };
     let mut y = from + 4.0 - view;
     for (at, i) in d.order[..MAIN].iter().copied().map(Item::Nav).chain([Item::More]).chain(d.order[MAIN..shown].iter().copied().map(Item::Nav)).enumerate() {
         let k = f.hot(i);
@@ -975,10 +1013,34 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         } else if n > 0 {
             pen.badge(&n.min(99).to_string(), w - 4.0, y + 10.0, link, on_link);
         }
+        if let (Some(Item::Nav(src)), Item::Nav(dst)) = (f.down, i) {
+            if src != dst && f.hover == Some(i) {
+                let edge = if slot(src) < slot(dst) { y + 34. } else { y };
+                pen.fill(r(inner, edge, w - inner * 2., 2.), link);
+            }
+        }
         // keyboard needs the ones you can't see too, the mouse doesn't
-        let seen = (y.max(from), (y + 36.0).min(end));
+        let seen = (y.max(from), (y + 36.0).min(nav_end));
         pen.spot(r(0.0, seen.0, w, (seen.1 - seen.0).max(0.0)), i, if wide { String::new() } else if n > 0 { format!("{name}: {n}") } else { name.into() });
         y += 36.0;
+    }
+    // pinned clubs follow the folding list and share its scroll area
+    unsafe { pen.t.PopAxisAlignedClip() };
+    y = club_top;
+    for (index, (name, path, unread)) in d.pages.clubs.iter().enumerate() {
+        let i = Item::Club(index);
+        let active = d.at.split(['?', '#']).next().and_then(|p| p.strip_prefix(path.as_str())).is_some_and(|s| s.is_empty() || s.starts_with('/'));
+        let b = r(inner, y + 2., w - 2. * inner, 32.);
+        if index == 0 { pen.fill(r(inner, y, w - 2. * inner, 1.), line); }
+        pen.round_a(b, corner, if active { raised } else { hover }, if active { 1. } else { f.hot(i) });
+        let initial = name.chars().next().unwrap_or('#').to_uppercase().to_string();
+        pen.round(r(pad - 2., y + 7., 22., 22.), corner, mix(card,link,0.13));
+        pen.text(&initial, r(pad - 2., y + 6., 22., 24.), 1, link, DWRITE_TEXT_ALIGNMENT_CENTER);
+        if wide { pen.text(name, r(46., y, w-86., 36.), active as usize, text, LEFT); }
+        if *unread > 0 { pen.badge(&unread.to_string(), w-inner, y+if wide { 18. } else { 10. }, link, on_link); }
+        let top = y.max(from);
+        pen.spot(r(0.,top,w,((y+36.).min(end)-top).max(0.)), i, name.clone());
+        y += 36.;
     }
     // the open one gets a little bar of the accent color, it slides over when you go somewhere else
     if lit > 0.0 {
@@ -1276,6 +1338,11 @@ impl Side {
             }),
             Item::Search => Act::Search,
             Item::Activity => Act::Activity,
+            Item::NewPage => Act::Pages("add", 0),
+            Item::PageList => Act::Pages("list", 0),
+            Item::Page(n) => Act::Pages("use", n),
+            Item::ClosePage(n) => Act::Pages("close", n),
+            Item::Club(n) => Act::Go(self.data.pages.clubs.get(n)?.1.clone()),
             Item::Nav(n) => Act::Go(NAV[n].3.into()),
             Item::More => Act::More,
             Item::Play => Act::Toggle,
@@ -1443,7 +1510,7 @@ fn hover(n: usize, i: Option<Item>) {
 
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let n = GetWindowLongPtrW(h, GWLP_USERDATA) as usize;
-    if n == PANEL && matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE | WM_MOUSEWHEEL | WM_KEYDOWN | WM_SYSKEYDOWN)
+    if n == PANEL && matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MBUTTONUP | WM_MOUSEMOVE | WM_MOUSEWHEEL | WM_KEYDOWN | WM_SYSKEYDOWN)
         && settings_open() {
         if msg == WM_LBUTTONDOWN || (msg == WM_KEYDOWN && wp.0 == VK_ESCAPE.0 as usize) {
             tell(Msg::Side(Act::Settings));
@@ -1529,6 +1596,19 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             SetCursor(LoadCursorW(None, if hand { IDC_HAND } else { IDC_ARROW }).unwrap_or_default());
             return LRESULT(1);
         }
+        WM_MBUTTONUP => {
+            let cmd = with(n, |s| {
+                let (x, y) = s.at(lp);
+                match s.find(x, y)? {
+                    Item::Page(k) | Item::ClosePage(k) => Some(Act::Pages("close", k)),
+                    i => match s.press(i)? {
+                        Act::Go(path) => Some(Act::OpenPage(path)),
+                        _ => None,
+                    },
+                }
+            });
+            if let Some(a) = cmd.flatten() { tell(Msg::Side(a)); }
+        }
         WM_LBUTTONDOWN => {
             let grab = with(n, |s| {
                 let (x, y) = s.at(lp);
@@ -1558,7 +1638,13 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     s.again();
                     return Some(Act::Seek(to));
                 }
-                was.filter(|i| s.find(x, y) == Some(*i)).and_then(|i| s.press(i))
+                let target = s.find(x, y);
+                if n == PANEL {
+                    if let (Some(Item::Nav(a)), Some(Item::Nav(b))) = (was, target) {
+                        if a != b { return Some(Act::Move(a, b)); }
+                    }
+                }
+                was.filter(|i| target == Some(*i)).and_then(|i| s.press(i))
             });
             let _ = ReleaseCapture();
             if let Some(a) = act.flatten() {
@@ -1661,6 +1747,7 @@ pub fn edit(f: impl FnOnce(&mut Data)) {
             let d = &s.data;
             bar.data.colors = d.colors;
             bar.data.skin.clone_from(&d.skin);
+            bar.data.pages.clone_from(&d.pages);
             bar.data.at.clone_from(&d.at);
             bar.data.connected = d.connected;
             bar.data.other = d.other;
@@ -1756,6 +1843,25 @@ mod tests {
         let face = pic::load(include_bytes!("../docs/icon.png"), false);
         let p = |n: &str| Person { name: n.into(), path: format!("/{n}"), pic: face.clone() };
         Data { colors: crate::extras::COLORS.map(|c| rgb(t[c].as_str().unwrap())), at: "/messenger/1".into(), messages: 3, other: 120, who: vec![p("marta"), p("lowtide")], chats: 2, me: Some(p("synth")), mood: "♪ band — a song with a really long name".into(), track: Some(Track::sample("a song with a really long name", "band", face.clone())), back: true, ..Default::default() }
+    }
+
+    #[test]
+    fn tab_strip_and_clubs() {
+        let mut d = data("dark-blue");
+        d.pages.names = vec!["домой".into(), "профиль".into(), "клубы".into(), "форум".into()];
+        d.pages.active = 2;
+        d.pages.clubs = vec![("кино".into(), "/club/film".into(), 5), ("музыка".into(), "/club/music".into(), 0)];
+        d.caption = true;
+        d.track = None;
+        for width in [650, 860, 1240] {
+            let hits = shot_of(title::draw_title, &format!("tabs-{width}"), &d, width, 40, &mut Feel::default());
+            assert_eq!(hits.iter().any(|(_,i,_)| *i == Item::PageList), width < 1240);
+            for item in [Item::NewPage, Item::Page(2), Item::ClosePage(2)] {
+                assert!(hits.iter().any(|(b,i,_)| *i == item && b.left > 0. && b.right < width as f32 - 132.));
+            }
+        }
+        let hits = shot("clubs", &d, 220, 620, &mut Feel::default());
+        assert!(hits.iter().any(|(_,i,_)| *i == Item::Club(1)));
     }
 
     #[test]

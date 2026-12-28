@@ -1,4 +1,22 @@
 {
+ "1.5.0": {
+  "ru": [
+   "открывай ссылки колёсиком в новой вкладке. ctrl + tab переключает, ctrl + shift + t вернёт закрытую",
+   "ctrl + k теперь ищет и клубы с записями. там же вкладки, история и черновики",
+   "разделы слева можно таскать мышкой. чтобы закрепить клуб, открой «…» в нём",
+   "у клубов свои страницы. наведи на ссылку клуба, чтобы узнать, сколько там людей и о чём он",
+   "в записи или сообщении листай картинки стрелками, приближай колёсиком, копируй через ctrl + c",
+   "ctrl + alt + цифра переключает аккаунт. сочетания меняются в настройках → клавиши"
+  ],
+  "en": [
+   "middle-click a link to open a tab. ctrl + tab switches tabs, ctrl + shift + t brings one back",
+   "ctrl + k finds clubs and posts too. your tabs, history and drafts are there as well",
+   "drag sections on the left to move them around. open “…” in a club to pin it",
+   "clubs have their own pages. hover over a club link to see what it's about",
+   "use the arrows to flip through photos in a post or message, the wheel to zoom and ctrl + c to copy",
+   "ctrl + alt + a number switches accounts. change the shortcuts in settings → hotkeys"
+  ]
+ },
  "1.4.0": {
   "ru": [
    "клубы в боковой панели, alt + 0",

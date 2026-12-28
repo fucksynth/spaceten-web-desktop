@@ -169,7 +169,7 @@ td{vertical-align:top;padding:0}.label-col{width:34%;padding-right:12px;color:va
   const bar = (p, me, mine, tie) => div("rf-pbar",
     btn(icon("back"), () => R.back(), "icon", T("назад", "back")), div("rf-pname", R.face(p, 30), el("b", {}, R.name(p)), el("small", { title: T("с нами с ", "here since ") + new Date(p.created_at).toLocaleDateString(T("ru-RU", "en-GB")) }, "@" + p.username, p.views_count != null && " · " + R.many(p.views_count, ["просмотр", "просмотра", "просмотров"], ["view", "views"]))),
     p.featured_club && btn(T("клуб", "club"), () => {
-      const slug = p.featured_club.slug;
+      const slug = p.featured_club.username ?? p.featured_club.slug;
       if (typeof slug === "string" && /^[\w-]+$/.test(slug)) R.go("/club/" + slug);
       else R.original();
     }),

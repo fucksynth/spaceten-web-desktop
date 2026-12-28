@@ -323,6 +323,14 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
     try { localStorage.setItem(DRAFTS, JSON.stringify({ me: me ?? owner, list: [...drafts].slice(-30) })); } catch {}
   }
   addEventListener("pagehide", () => keepDraft());
+  st.chatDrafts = id => {
+    keepDraft();
+    if ((me ?? owner) !== id) return [];
+    return [...drafts].slice(-30).reverse().map(([key,text]) => {
+      const c = inList(key);
+      return { path:"/messenger/"+encodeURIComponent(key), name:c?.display_name || c?.username || T("сообщение","message"), text };
+    });
+  };
 
   // ---- the frame
   function build() {
@@ -822,7 +830,7 @@ html.stx-on,html.stx-on body{overflow:hidden!important}
         img.onclick = () => {
           const at = img.closest(".stx-m"), id = msgs.get(at?.dataset.id)?.media?.[i];
           if (!id || at.classList.contains("failed")) return;
-          if (at.dataset.pack) sheet(at.dataset.pack); else if (!at.classList.contains("stx-stk")) st.view?.(pic(id));
+          if (at.dataset.pack) sheet(at.dataset.pack); else if (!at.classList.contains("stx-stk")) st.view?.(pic(id), (msgs.get(at.dataset.id)?.media || []).map(pic));
         };
         img.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); img.click(); } };
         img.addEventListener("load", () => { sticker(img, m); if (!own) move(img, [{ opacity: 0 }, { opacity: 1 }], 160); }, { once: true });

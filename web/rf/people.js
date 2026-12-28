@@ -94,6 +94,13 @@
     return div("rf-find", icon("search"), i);
   };
 
+  R.searchFeed = (q, ctx, hint, feed) => {
+    const hold = div("rf-stack"), text = typed() ?? q.get("q") ?? "";
+    const draw = v => R.swap(hold, feed(v));
+    draw(text);
+    return [finder(text, draw, hint, ctx), hold];
+  };
+
   route(/^\/(browse|search(?:\/([^/]*))?)\/?$/, (m, q, ctx) => {
     ctx.head(T("люди", "people"));
     const view = ["new", "online"].includes(q.get("view")) ? q.get("view") : "all", hold = div("rf-stack");

@@ -6,7 +6,7 @@
 
   const T = {
     ru: {
-      g_app: "программа", g_toast: "всплывающие уведомления", selfup: "обновляться самой", selfup2: "выключишь — новую версию ставишь сам: настройки → о программе", has: "есть новая версия", g_pages: "страницы", wideness: "вид", g_design: "оформление", g_version: "версия", show: "показать", write: "написать", site2: "помощь и поддержка самого spaceten", from2: "для плеера и для трека в профиле", profile: "профиль", onlysite: "в reforged не нужен: там это уже есть", onlychat: "нужен только в чате сайта, в нашем это уже есть", look: "вид", account: "аккаунт", photo: "фото", state_: "статус", words: "о себе", links: "ссылки", edit3: "что о тебе видно", edit2: "страницы, где это меняется", nologin: "ты не вошёл, настраивать пока нечего", login: "войти", title: "настройки", close: "закрыть", g_sound: "звук", g_carry: "перенос", g_player: "плеер", g_mood: "что ты слушаешь и во что играешь", general: "общее", music: "звук", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_clubs: "клубы", k_search: "поиск", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
+      g_app: "программа", g_toast: "всплывающие уведомления", selfup: "обновляться самой", selfup2: "выключишь — новую версию ставишь сам: настройки → о программе", has: "есть новая версия", g_pages: "страницы", wideness: "вид", g_design: "оформление", g_version: "версия", show: "показать", write: "написать", site2: "помощь и поддержка самого spaceten", from2: "для плеера и для трека в профиле", profile: "профиль", onlysite: "в reforged не нужен: там это уже есть", onlychat: "нужен только в чате сайта, в нашем это уже есть", look: "вид", account: "аккаунт", photo: "фото", state_: "статус", words: "о себе", links: "ссылки", edit3: "что о тебе видно", edit2: "страницы, где это меняется", nologin: "ты не вошёл, настраивать пока нечего", login: "войти", title: "настройки", close: "закрыть", g_sound: "звук", g_carry: "перенос", g_player: "плеер", g_mood: "что ты слушаешь и во что играешь", general: "общее", music: "звук", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_clubs: "клубы", k_search: "поиск", k_newTab: "новая вкладка", k_closeTab: "закрыть вкладку", k_undoTab: "вернуть закрытую вкладку", k_nextTab: "следующая вкладка", k_prevTab: "предыдущая вкладка", k_history: "история", k_drafts: "черновики", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
       pages: "стиль окна", pages2: "цвета у каждого стиля свои. у чата свой переключатель, в шапке беседы", pinned: "над «ещё»", pinRow: "строка", sections: "найти раздел", noSection: "такого раздела нет", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
@@ -30,10 +30,10 @@
       about: "о программе", about2: "неофициальный клиент spaceten. его делает один человек", gh: "код на github", tg: "канал в telegram", donate: "поддержать автора", bug: "нашёл баг?", whatsnew: "что нового в этой версии",
       hi: "привет! это spaceten web desktop", hi1: "неофициальный клиент spaceten. его делает один человек в свободное время.", hi2: "поэтому баги тут вполне могут быть. нашёл — напиши в", hi3: "и я починю.", hilang: "язык программы и сайта", go: "понятно, поехали", newin: "что нового в {v}", cool: "круто",
       market2: "плагины приходят из открытого репозитория на github. каждый проверен руками, свой можно предложить через pull request", repo: "открыть репозиторий", findp: "поиск плагинов", fall: "все", fmine: "установленные", fupd: "обновления", install: "установить", remove: "удалить", remove2: "точно удалить?", more: "подробнее", less: "свернуть", kb: "кб", none2: "ничего не нашлось",
-      seek: "поиск по перепискам и людям", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", deaf: "сайт не ответил, попробуй ещё раз", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
+      seek: "поиск по spaceten", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", deaf: "сайт не ответил, попробуй ещё раз", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
-      g_app: "the app", g_toast: "pop-up notifications", selfup: "update by itself", selfup2: "turn it off and you install updates yourself: settings → about", has: "there's a new version", g_pages: "pages", wideness: "size", g_design: "looks", g_version: "version", show: "show", write: "write", site2: "help and support of spaceten itself", from2: "for the player and for the song in your profile", profile: "profile", onlysite: "not needed in reforged, it's built in there", onlychat: "only for the site's own chat, ours has it built in", look: "looks", account: "account", photo: "photo", state_: "status", words: "about you", links: "links", edit3: "what people see", edit2: "the pages where you change it", nologin: "you're not logged in, nothing to set up yet", login: "log in", title: "settings", close: "close", g_sound: "sound", g_carry: "moving", g_player: "player", g_mood: "what you listen to and play", general: "general", music: "sound", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_clubs: "clubs", k_search: "search", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
+      g_app: "the app", g_toast: "pop-up notifications", selfup: "update by itself", selfup2: "turn it off and you install updates yourself: settings → about", has: "there's a new version", g_pages: "pages", wideness: "size", g_design: "looks", g_version: "version", show: "show", write: "write", site2: "help and support of spaceten itself", from2: "for the player and for the song in your profile", profile: "profile", onlysite: "not needed in reforged, it's built in there", onlychat: "only for the site's own chat, ours has it built in", look: "looks", account: "account", photo: "photo", state_: "status", words: "about you", links: "links", edit3: "what people see", edit2: "the pages where you change it", nologin: "you're not logged in, nothing to set up yet", login: "log in", title: "settings", close: "close", g_sound: "sound", g_carry: "moving", g_player: "player", g_mood: "what you listen to and play", general: "general", music: "sound", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_clubs: "clubs", k_search: "search", k_newTab: "new tab", k_closeTab: "close tab", k_undoTab: "reopen closed tab", k_nextTab: "next tab", k_prevTab: "previous tab", k_history: "history", k_drafts: "drafts", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
       pages: "window style", pages2: "each style remembers its colors. chat has its own switch at the top of the conversation", pinned: 'above "more"', pinRow: "row", sections: "find a section", noSection: "no section found", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
@@ -57,7 +57,7 @@
       about: "about", about2: "an unofficial spaceten client. one person makes it", gh: "code on github", tg: "telegram channel", donate: "support the author", bug: "found a bug?", whatsnew: "what's new in this version",
       hi: "hi! this is spaceten web desktop", hi1: "an unofficial spaceten client. one person makes it in their free time.", hi2: "so bugs can totally show up here. found one? write to", hi3: "and i'll fix it.", hilang: "language of the app and the site", go: "got it, let's go", newin: "what's new in {v}", cool: "cool",
       market2: "plugins come from an open repo on github. each one is checked by hand, and you can suggest yours with a pull request", repo: "open the repo", findp: "search plugins", fall: "all", fmine: "installed", fupd: "updates", install: "install", remove: "remove", remove2: "remove for real?", more: "more", less: "less", kb: "kb", none2: "nothing found",
-      seek: "search your chats and people", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", deaf: "the site didn't answer, try again", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
+      seek: "search spaceten", chats: "in your chats", people: "find people", folk: "people", typing: "looking…", nothing: "nothing in your chats", deaf: "the site didn't answer, try again", short: "type at least two letters", you: "you", hint: "↑↓ pick · enter open · esc close",
     },
   };
   const KEYS = ["bg", "card", "raised", "line", "text", "muted", "accent", "link"];
@@ -128,7 +128,11 @@
   }
   // hotkeys: id, what it does, the combo it comes with. yours live in state.keys and win over these
   const GO = { home: "/home", messages: "/messenger", activity: "/activity", people: "/browse", blog: "/blog", bulletins: "/bulletins", forum: "/forum", layouts: "/layouts", favs: "/favs", clubs: "/clubs" };
-  const HOT = [...Object.keys(GO).map((k, i) => [k, "alt+Digit" + ((i + 1) % 10)]), ["search", "ctrl+KeyK"], ["settings", "ctrl+Comma"], ["design", "ctrl+KeyE"], ["back", "alt+ArrowLeft"], ["forward", "alt+ArrowRight"], ["reload", ""]];
+  const HOT = [...Object.keys(GO).map((k, i) => [k, "alt+Digit" + ((i + 1) % 10)]), ["search", "ctrl+KeyK"], ["settings", "ctrl+Comma"], ["design", "ctrl+KeyE"], ["back", "alt+ArrowLeft"], ["forward", "alt+ArrowRight"], ["reload", ""],
+    ["newTab", "ctrl+KeyT"], ["closeTab", "ctrl+KeyW"], ["undoTab", "ctrl+shift+KeyT"],
+    ["nextTab", "ctrl+Tab"], ["prevTab", "ctrl+shift+Tab"], ["history", "ctrl+KeyH"], ["drafts", "ctrl+shift+KeyD"],
+    ...Array.from({ length:10 }, (_,i) => ["account"+i, "ctrl+alt+Digit"+((i+1)%10)])];
+  const tabAction = { newTab:"add", closeTab:"close", undoTab:"undo", nextTab:"next", prevTab:"prev" };
   const combo = e => (e.ctrlKey ? "ctrl+" : "") + (e.altKey ? "alt+" : "") + (e.shiftKey ? "shift+" : "") + e.code;
   const pretty = c => c ? c.split("+").map(p => ({ ctrl: "Ctrl", alt: "Alt", shift: "Shift", Comma: ",", Period: ".", Slash: "/", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Backquote: "`", Minus: "-", Equal: "=" })[p] ?? p.replace(/^(Key|Digit|Numpad)/, "")).join(" + ") : "";
   const bound = () => Object.fromEntries(HOT.map(([id, d]) => [id, state?.keys?.[id] ?? d]));
@@ -254,6 +258,11 @@ input[type=time].txt{width:auto}
 #pbar{position:fixed;z-index:2147483647;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(560px,90vw);padding:10px 14px 10px 18px;border-radius:14px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font:${FONT};animation:fade .2s ease}
 #find{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 112px);display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);z-index:2147483647;font:${FONT};color-scheme:light;animation:drop .16s cubic-bezier(.2,.8,.3,1)}
 #find>input{border:0;border-bottom:1px solid var(--line);background:none;padding:15px 18px;font-size:15px;outline:0}
+#find .filters{display:flex;flex-wrap:wrap;gap:3px;padding:8px 10px 0}
+#find .filter,#find .extra{color:var(--muted);background:none;border:0;border-radius:8px;padding:6px 8px;cursor:pointer;font:500 12px/1.3 "Segoe UI",sans-serif}
+#find .filter[aria-pressed=true],#find .filter:hover{background:var(--raised);color:var(--text)}
+#find .extra{color:var(--link);margin-left:5px}
+#find .extra:hover{text-decoration:underline}
 #find .res{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:6px}
 #find h2{margin:10px 12px 4px;font-size:12px;color:var(--muted)}
 #find .it{display:block;width:100%;padding:8px 12px;border-radius:10px}
@@ -581,8 +590,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   }
   function pinnedRows(w) {
     const options = ["home","messages","activity","people","blog","bulletins","forum","layouts","favs","clubs"].map((key,i) => [String(i), w["k_" + key]]);
-    const pins = [...(state.pins || "0123")];
-    const rows = pins.map((id, i) => pick("pin" + i, w.pinRow + " " + (i + 1), "", id, options, value => {
+    const pins = [...new Set([...(state.pins || ""), ..."0123456789"])];
+    const rows = pins.slice(0, 4).map((id, i) => pick("pin" + i, w.pinRow + " " + (i + 1), "", id, options, value => {
       const other = pins.indexOf(value);
       if (other >= 0) pins[other] = pins[i];
       pins[i] = value;
@@ -849,11 +858,12 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         grab = id;
         draw();
       }, grab === id ? "kb on" : "kb");
-      b.ariaLabel = w["k_" + id] + ": " + text;
-      return el("div", { className: "row", "data-k": id }, label(w["k_" + id]), b);
+      const name = id.startsWith("account") ? w.account + " " + (Number(id.slice(7))+1) : w["k_" + id];
+      b.ariaLabel = name + ": " + text;
+      return el("div", { className: "row", "data-k": id }, label(name), b);
     };
     return [tools(w.keys2, btn(w.reset, () => send("keys", null))),
-      el("h2", {}, w.ksite), HOT.filter(([id]) => GO[id]).map(row), el("h2", {}, w.kdo), HOT.filter(([id]) => !GO[id]).map(row)];
+      el("h2", {}, w.ksite), HOT.filter(([id]) => GO[id]).map(row), el("h2", {}, w.kdo), HOT.filter(([id]) => !GO[id] && (!id.startsWith("account") || state.accounts?.[id.slice(7)])).map(row)];
   };
 
   // your theme for everyone: a prefilled issue on github with its colors. you look at it there and press the button yourself
@@ -1386,131 +1396,216 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     ined.hidden = true;
   }
 
-  // ---- search. chats go through the site's own search in each chat, people through its people page
-  let asked = 0, picked = 0, shownQ = "", convs = null, convsAt = 0;
-  function seek(open = true) {
+  // Ctrl+K. Only people, clubs and messages accept a search query on the site.
+  // Entries are filtered here, one page of each kind at a time.
+  let asked = 0, picked = 0, shownQ = "", scope = "all";
+  const scopes = () => state?.lang === "ru"
+    ? { all:"всё", chats:"чаты", people:"люди", clubs:"клубы", posts:"записи", drafts:"черновики", history:"история", tabs:"вкладки" }
+    : { all:"all", chats:"chats", people:"people", clubs:"clubs", posts:"posts", drafts:"drafts", history:"history", tabs:"tabs" };
+  const msg = (ru,en) => state?.lang === "ru" ? ru : en;
+  function choose(key) {
+    scope = key;
+    picked = 0;
+    const field = look.querySelector("input");
+    for (const b of look.querySelectorAll(".filters button")) b.ariaPressed = String(b.dataset.scope === key);
+    field.focus();
+    hunt(field.value.trim());
+  }
+  function seek(open = true, key = "all") {
     if (!look) return;
     if (!open) {
-      // stop whatever search is still running
       asked++;
       if (!looking) return;
       looking = false;
-      put(look, false);
+      put(look,false);
       return recall();
     }
-    // the hello card is on top and wants an answer first
     if (modal) return;
     toggle(false);
     if (!looking) remember();
     looking = true;
-    const w = words();
-    look.setAttribute("aria-label", w.seek);
-    look.querySelector("input").placeholder = look.querySelector("input").ariaLabel = w.seek;
+    const w = words(), field = look.querySelector("input");
+    look.setAttribute("aria-label",w.seek);
+    field.placeholder = field.ariaLabel = w.seek;
+    if (key !== "all") field.value = "";
     look.querySelector("footer").textContent = w.hint;
-    put(look, true);
-    const i = look.querySelector("input");
-    i.focus();
-    i.select();
-    // closing cut the last search short, so run it again instead of showing a stuck "looking…"
-    i.value ? hunt(i.value.trim()) : show([], "");
-  }
-  // what matched, a bit before and after
-  function bit(text, q) {
-    const at = text.toLowerCase().indexOf(q.toLowerCase());
-    if (at < 0) return [text.slice(0, 120)];
-    const from = Math.max(0, at - 40);
-    return [(from ? "…" : "") + text.slice(from, at), el("mark", {}, text.slice(at, at + q.length)), text.slice(at + q.length, at + q.length + 90)];
-  }
-  function show(found, q, busy = false, bad = false) {
-    const w = words(), res = look.querySelector(".res");
-    const people = el("button", { type: "button", className: "it" }, el("b", {}, el("span", {}, w.people + (q ? ": «" + q + "»" : ""))));
-    people.onclick = () => folks(q);
-    const items = found.flatMap(c => c.hits.map(m => {
-      const b = el("button", { type: "button", className: "it" },
-        el("b", {}, el("span", {}, c.name), el("em", {}, new Date(m.created_at).toLocaleDateString(state?.lang))),
-        el("small", {}, m.mine ? w.you + ": " : "", bit((m.body ?? "").replace(/\s+/g, " "), q)));
-      b.onclick = () => {
-        seek(false);
-        window.__go("/messenger/" + c.id);
-      };
+    look.querySelector(".filters").replaceChildren(...Object.entries(scopes()).map(([k,label]) => {
+      const b = btn(label,()=>choose(k),"filter");
+      b.dataset.scope = k;
       return b;
     }));
-    const status = !q ? "" : q.length < 2 ? w.short : busy ? w.typing : items.length ? "" : bad ? w.deaf : w.nothing;
-    res.replaceChildren(...[el("h2", {}, w.chats), status && el("p", { role: "status" }, status), items, el("h2", {}, w.folk), people].flat().filter(Boolean));
-    // results trickle in, the arrow pick stays put while the query is the same
-    if (q !== shownQ) picked = 0;
-    shownQ = q;
-    mark();
+    put(look,true);
+    choose(key);
+    field.select();
   }
-  function mark() {
+  function bit(text,q) {
+    const at = text.toLowerCase().indexOf(q.toLowerCase());
+    if (at < 0 || !q) return [text.slice(0,120)];
+    const from = Math.max(0,at-40);
+    return [(from ? "…" : "")+text.slice(from,at),el("mark",{},text.slice(at,at+q.length)),text.slice(at+q.length,at+q.length+90)];
+  }
+  function mark(scroll = true) {
     const all = [...look.querySelectorAll(".it")];
-    picked = Math.max(0, Math.min(picked, all.length - 1));
-    all.forEach((b, n) => b.setAttribute("aria-selected", String(n === picked)));
-    all[picked]?.scrollIntoView({ block: "nearest" });
-  }
-  async function folks(q) {
-    seek(false);
-    window.__go("/search" + (q ? "?q=" + encodeURIComponent(q) : ""));
-    // our own page reads the address itself, it only needs the cursor. the old page is still up for a moment, so check the words too
-    if (st.rf?.takes("/search")) {
-      for (let i = 0; i < 40; i++) {
-        await new Promise(r => setTimeout(r, 50));
-        if (!/^\/search/.test(location.pathname)) return;
-        const box = document.querySelector("#rf .rf-find input");
-        if (box && box.value === q) return box.focus();
-      }
-      return;
-    }
-    for (let i = 0; i < 40; i++) {
-      const box = document.querySelector("main input[name=q]");
-      if (box && /^\/search/.test(location.pathname)) {
-        // the page might not read the address, then we type it in for it
-        if (q && box.value !== q) {
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(box, q);
-          box.dispatchEvent(new Event("input", { bubbles: true }));
-          box.form?.requestSubmit();
-        }
-        return box.focus();
-      }
-      await new Promise(r => setTimeout(r, 50));
-    }
+    picked = Math.max(0,Math.min(picked,all.length-1));
+    all.forEach((b,n) => b.setAttribute("aria-selected",String(n===picked)));
+    if (scroll) all[picked]?.scrollIntoView({block:"nearest"});
   }
   async function hunt(q) {
-    const turn = ++asked;
-    if (q.length < 2) return show([], q);
-    show([], q, true);
-    let list = [], bad = false;
-    // the chat list barely changes while you type, no need to ask for it on every letter
-    if (convs && Date.now() - convsAt < 60000) list = convs;
-    else {
-      try {
-        list = (await st.get("/chat/conversations")).slice(0, 80);
-        convs = list;
-        convsAt = Date.now();
-      } catch { bad = true; }
-    }
-    if (turn !== asked) return;
-    const me = await st.account?.().catch(() => null);
-    if (turn !== asked) return;
-    const found = [];
-    // a few at a time, the site doesn't need fifty requests at once
-    let next = 0;
-    const one = async () => {
-      while (next < list.length && turn === asked) {
-        const c = list[next++];
+    const turn = ++asked, current = () => looking && turn === asked;
+    const w = words(), res = look.querySelector(".res"), labels = scopes();
+    const groups = {}, busy = new Set(), errors = new Set(), term = q.toLowerCase();
+    const filter = row => !term || [row.name,row.text].some(s => s?.toLowerCase().includes(term));
+    const local = ["drafts","history","tabs"].includes(scope);
+    let any = scope === "all";
+    if (q !== shownQ) picked = 0;
+    shownQ = q;
+    const row = (o,k) => {
+      const b = btn([el("b",{},el("span",{},bit(o.name || "SpaceTen",q)),o.tag && el("em",{},o.tag)),
+        o.text && el("small",{},bit(o.text.replace(/\s+/g," "),q))],async e => {
+        if (e.ctrlKey && o.path && st.pages?.open(o.path,true)) return;
+        seek(false);
         try {
-          const d = await st.get("/chat/conversations/" + c.id + "/messages?" + new URLSearchParams({ q }));
-          const hits = (d.messages ?? []).filter(m => !m.deleted_at && m.body).slice(-3).reverse().map(m => ({ ...m, mine: m.sender_id === me }));
-          if (hits.length && turn === asked) {
-            found.push({ id: c.id, name: c.display_name || c.username || "?", hits, at: Date.parse(hits[0].created_at) || 0 });
-            found.sort((a, b) => b.at - a.at);
-            show(found, q, true);
-          }
-        } catch {}
-      }
+          if (o.key) await st.resumeDraft(o);
+          else if (k === "tabs") st.pages?.command("use",o.index);
+          else if (o.path) window.__go(o.path);
+        } catch (x) { st.rf?.toast(x.message,true); }
+      },"it");
+      b.dataset.result = k+"-"+(o.key || o.index || o.path)+"-"+(o.tag || "");
+      return b;
     };
-    await Promise.all([one(), one(), one(), one()]);
-    if (turn === asked) show(found, q, false, bad);
+    const more = {};
+    function nextPage(k) {
+      if (!current() || busy.has(k) || !more[k]) return;
+      if (any) {
+        scope = k;
+        any = false;
+        for (const b of look.querySelectorAll(".filters button")) b.ariaPressed = String(b.dataset.scope === k);
+      }
+      const load = more[k];
+      delete more[k];
+      errors.delete(k);
+      job(k,load);
+      draw();
+    }
+    function draw() {
+      if (!current()) return;
+      const selected = res.querySelector('.it[aria-selected="true"]')?.dataset.result;
+      const kids = [], keys = any ? ["people","clubs","posts","chats"] : [scope];
+      for (const k of keys) {
+        const list = groups[k] || [];
+        if (any && !list.length && !more[k] && !busy.has(k) && !errors.has(k)) continue;
+        const h = el("h2",{},labels[k]);
+        if (any && list.length > 3) h.append(btn(msg("все","all")+" ("+list.length+")",()=>choose(k),"extra"));
+        if (k === "history" && list.length) h.append(btn(msg("очистить","clear"),()=>{ st.pages.clear(); hunt(q); },"extra"));
+        kids.push(h,...(any ? list.slice(0,3) : list).map(o=>row(o,k)));
+        if (busy.has(k)) kids.push(el("p",{ role:"status" },w.typing));
+        if (errors.has(k)) kids.push(el("p",{},w.deaf));
+        if (k === "posts" && !busy.has(k)) {
+          kids.push(el("p",{},msg("поиск по заголовкам и началу записей в блогах, бюллетенях и на форуме","searching titles and previews in blogs, bulletins and the forum")));
+        }
+        if (more[k] && !busy.has(k)) kids.push(btn(msg("искать дальше","search more"),()=>nextPage(k),"extra"));
+      }
+      if (!busy.size && !errors.size && !keys.some(k => groups[k]?.length))
+        kids.unshift(el("p",{role:"status"},local && !q ? msg("тут пока пусто","nothing here yet") : msg("ничего не нашлось","nothing found")));
+      res.replaceChildren(...kids);
+      if (selected) {
+        const i = [...res.querySelectorAll(".it")].findIndex(b => b.dataset.result===selected);
+        if (i>=0 && picked) picked=i;
+      }
+      mark(false);
+    }
+    res.scrollTop = 0;
+    if (local) {
+      if (scope === "history") groups.history = (st.pages?.history() || []).filter(filter);
+      else if (scope === "tabs") groups.tabs = (st.pages?.list() || []).filter(filter);
+      else {
+        try {
+          const id = (await st.rf.me())?.id;
+          if (!current()) return;
+          groups.drafts = id ? [...st.postDrafts(id), ...st.chatDrafts(id)].filter(filter) : [];
+        } catch { errors.add("drafts"); }
+      }
+      draw();
+      return;
+    }
+    if (q.length < 2) {
+      res.replaceChildren(el("p",{},q ? w.short : msg("введи имя, название или слова из сообщения","enter a name, title or part of a message")));
+      return;
+    }
+    const job = async (k,work) => {
+      if (!(any || scope===k)) return;
+      busy.add(k);
+      try { await work(); } catch { errors.add(k); }
+      finally { busy.delete(k); draw(); }
+    };
+    const get = async (path,params) => {
+      const result = await st.rf.get(path+"?"+new URLSearchParams(params));
+      return Array.isArray(result) ? result : result.items;
+    };
+    function directory(k, params, size, row) {
+      let page = 0;
+      const seen = new Set(), found = groups[k] = [];
+      const load = async () => {
+        const list = await get("/"+k, { ...params, page:++page });
+        const before = seen.size;
+        for (const item of list.slice(0,size)) {
+          const result = row(item);
+          if (!seen.has(result.path)) found.push(result);
+          seen.add(result.path);
+        }
+        if (seen.size > before && list.length >= (k === "clubs" ? size+1 : size) && page < 1000) more[k] = load;
+      };
+      job(k,load);
+    }
+    directory("people",{view:"all",q:q.slice(0,80),limit:24},24,p=>({name:st.rf.name(p),text:"@"+p.username,path:st.rf.to(p)}));
+    directory("clubs",{mine:false,category:"",q:q.slice(0,30)},20,c=>({name:c.name,text:c.description,path:"/club/"+encodeURIComponent(c.username)}));
+    let page = 0, kinds = ["blog","bulletin","forum"];
+    groups.posts=[];
+    const posts = async () => {
+      const at = ++page, next = [];
+      await Promise.all(kinds.map(async kind=>{
+        try {
+          const list = await st.rf.entries(kind)(at);
+          if (!current()) return;
+          if (list.length >= 20 && at < 1000) next.push(kind);
+          for (const e of list.slice(0,20)) {
+            const k = st.rf.KIND[kind], path = (e.club_username ? "/entry/" : k.path)+e.id;
+            const o = {path, name:e.title || k.name(),tag:k.name(), text:String(e.preview || "").replace(/<[^>]*>/g," "), time:Date.parse(e.created_at)};
+            if (filter(o) && !groups.posts.some(x=>x.path===path)) groups.posts.push(o);
+          }
+        } catch { errors.add("posts"); }
+      }));
+      kinds = next;
+      groups.posts.sort((a,b)=>b.time-a.time);
+      if (next.length) more.posts = posts;
+    };
+    job("posts",posts);
+    job("chats",async()=>{
+      const list = await st.rf.get("/chat/conversations",60000);
+      if (!current()) return;
+      const me = (await st.rf.me())?.id, hits = groups.chats = [];
+      let n = 0;
+      let end;
+      const one = async () => {
+        while (n < end && current()) {
+          const c = list[n++];
+          try {
+            const d = await st.get("/chat/conversations/"+c.id+"/messages?"+new URLSearchParams({q}));
+            const messages = (d.messages || []).filter(m=>!m.deleted_at && m.body).slice(-3);
+            for (const m of messages) hits.push({name:c.display_name || c.username,text:(m.sender_id===me?w.you+" · ":"")+m.body,
+              time:Date.parse(m.created_at), tag:new Date(m.created_at).toLocaleDateString(state?.lang),path:"/messenger/"+c.id});
+            if (messages.length) { hits.sort((a,b)=>b.time-a.time); draw(); }
+          } catch { errors.add("chats"); }
+        }
+      };
+      const batch = async () => {
+        end = Math.min(list.length,n+80);
+        await Promise.all([one(),one(),one(),one()]);
+        if (n < list.length) more.chats = batch;
+      };
+      await batch();
+    });
+    draw();
   }
 
   const visit = p => {
@@ -1770,12 +1865,24 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   st.open = () => toggle(true);
   st.notificationSettings = () => { selectSection("alerts"); toggle(true); };
   st.close = () => {
+    if (looking) seek(false);
     toggle(false);
     if (pd && !pd.closing) shut(true);
   };
   st.toggle = () => toggle();
 
-  // one box for everything: your chats and people
+  st.clearSearch = () => {
+    seek(false);
+    if (!look) return;
+    look.querySelector("input").value = "";
+    look.querySelector(".res").replaceChildren();
+    shownQ = "";
+  };
+  st.selectAccount = i => {
+    const a = state?.accounts?.[i];
+    if (a && !a.on) st.say({ t:"account", do:"use", id:a.id });
+  };
+  st.library = key => { if (st.site && look) seek(true,key); };
   st.find = () => {
     if (!st.site || !look) return;
     looking ? seek(false) : seek();
@@ -1798,6 +1905,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     pbar = el("div", { id: "pbar", role: "status", hidden: true });
     hello = el("div", { id: "hi", hidden: true });
     look = el("div", { id: "find", role: "dialog", hidden: true }, el("input", { type: "search", spellcheck: false }), el("div", { className: "res" }), el("footer"));
+    look.querySelector("input").after(el("div",{className:"filters"}));
     root.append(set, edit, look, aim, ined, pbar, hello);
     st.cover = () => open ? set : null;
     let backdrop = false;
@@ -1813,7 +1921,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     let wait = 0;
     box.oninput = () => {
       clearTimeout(wait);
-      wait = setTimeout(() => looking && hunt(box.value.trim()), 350);
+      const turn = ++asked;
+      wait = setTimeout(() => looking && turn === asked && hunt(box.value.trim()), 300);
     };
     box.onkeydown = e => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -1899,6 +2008,9 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
         visit(GO[id]);
       } else if (id === "settings") toggle();
       else if (id === "search" && st.site) st.find();
+      else if (tabAction[id] && st.pages && !e.isComposing && !pd) st.pages.command(tabAction[id]);
+      else if ((id === "history" || id === "drafts") && st.site && !pd) st.library(id);
+      else if (id.startsWith("account") && !pd && state?.accounts?.[id.slice(7)]) st.selectAccount(+id.slice(7));
       else if (id === "design" && st.site) pd && !pd.closing ? shut() : design();
       else if (id === "back" || id === "forward") window.__nav ? __nav(id === "back" ? -1 : 1) : history.go(id === "back" ? -1 : 1);
       else if (id === "reload") window.__nav ? __nav(0) : location.reload();

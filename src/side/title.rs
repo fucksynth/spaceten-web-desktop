@@ -166,7 +166,7 @@ pub(super) fn draw_title(p: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
         p.icon(icon,x+5.5,y-9.,if enabled { fg } else { mix(base,fg,0.3) },false);
     }
     let end = w - BUTTON*3.;
-    let wide = w >= 550.;
+    let wide = w >= 550. && (w >= 780. || d.pages.names.len() < 2);
     let sw = if wide { (w*0.24).clamp(125.,280.) } else { 30. };
     let sx = end - 69. - sw;
     let bell = r(end - 65., y-14., 30., 28.);
@@ -186,7 +186,47 @@ pub(super) fn draw_title(p: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
     }
     p.spot(field,Item::Search,tr!("поиск (ctrl+k)","search (ctrl+k)"));
     let start = home + 105.;
-    if sx-start > 65. {
+    // Leave room to grab the window between the last tab and search.
+    let room = sx - start - 34.;
+    let pages = &d.pages;
+    let count = pages.names.len();
+    let mut plus = start;
+    if count > 1 && room >= 120. {
+        let overflow = count as f32 * 112. > room - 30.;
+        let space = room - if overflow { 58. } else { 30. };
+        let shown = ((space / 112.) as usize).max(1).min(count);
+        let width = (space / shown as f32).min(178.);
+        let first = pages.active.saturating_sub(shown/2).min(count-shown);
+        for n in first..first+shown {
+            let item = Item::Page(n);
+            let close = Item::ClosePage(n);
+            let active = n == pages.active;
+            let name = &pages.names[n];
+            let b = r(plus,y-14.,width-3.,28.);
+            if active {
+                p.round(b,radius,if original { mix(base,fg,0.19) } else { card });
+                p.fill(r(plus+7.,y+12.,width-17.,2.),mark);
+            } else {
+                p.round_a(b,radius,over,f.hot(item).max(f.hot(close)));
+            }
+            p.text(name,r(plus+8.,0.,width-38.,h),if active { 1 } else { 0 },if active { fg } else { dim },LEFT);
+            p.spot(b,item,name.clone());
+            let x = plus+width-27.;
+            let c = r(x,y-10.,20.,20.);
+            p.round_a(c,radius,over,f.hot(close));
+            p.icon(CLOSE_ICON,x+1.,y-9.,dim,false);
+            p.spot(c,close,tr!("закрыть вкладку","close tab"));
+            plus += width;
+        }
+        if overflow {
+            let item = Item::PageList;
+            let b = r(plus,y-13.,26.,26.);
+            p.round_a(b,radius,over,f.hot(item));
+            for x in [7.,13.,19.] { p.round(r(plus+x-1.5,y-1.5,3.,3.),1.5,dim); }
+            p.spot(b,item,tr!("другие вкладки","more tabs"));
+            plus += 28.;
+        }
+    } else if room > 75. {
         let title = if d.settings { tr!("настройки","settings") }
         else if let Some(i) = d.section() { if win::en() { NAV[i].2 } else { NAV[i].1 } }
         else { match d.at.split(['?','#']).next().unwrap_or("") {
@@ -194,7 +234,17 @@ pub(super) fn draw_title(p: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
             "/search" => tr!("поиск","search"), "/settings" => tr!("настройки","settings"),
             _ => "SpaceTen"
         }};
-        p.text(title,r(start,0.,sx-start-10.,h),1,dim,LEFT);
+        let title = pages.names.get(pages.active).map(String::as_str).filter(|s| !s.is_empty()).unwrap_or(title);
+        let width = (room - 32.).min(172.);
+        p.text(title,r(start,0.,width,h),1,dim,LEFT);
+        plus += width + 3.;
+    }
+    if room >= 30. {
+        let b = r(plus,y-13.,26.,26.);
+        p.round_a(b,radius,over,f.hot(Item::NewPage));
+        p.fill(r(plus+7.,y-0.8,12.,1.6),fg);
+        p.fill(r(plus+12.2,y-6.,1.6,12.),fg);
+        p.spot(b,Item::NewPage,tr!("новая вкладка","new tab"));
     }
     let status = match d.connected { Some(true)=>[0.15,0.72,0.35],Some(false)=>[0.96,0.32,0.21],None=>[0.95,0.65,0.14] };
     p.round(r(end-23.,y-4.,8.,8.),4.,status);

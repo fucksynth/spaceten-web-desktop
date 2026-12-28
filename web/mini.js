@@ -44,18 +44,20 @@ svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7}
       else later();
     }, 220);
   }
-  async function show(a, key, ticket) {
+  async function show(a, key, ticket, club) {
     const at = location.href;
     try {
-      const [p, me] = await Promise.all([R.get("/people/" + encodeURIComponent(decodeURIComponent(key))), R.me()]);
+      const [p, me] = await Promise.all([R.get((club ? "/clubs/" : "/people/") + encodeURIComponent(decodeURIComponent(key))), R.me()]);
       if (ticket !== version || !a.isConnected || location.href !== at || !p?.id) return;
       const palette = R.palette();
       for (const k of ["card","text","raised","line","muted","link"]) host.style.setProperty("--" + k, palette[k]);
       host.setAttribute("skin", window.__stpages || "reforged");
-      const info = el("div", {}, el("b", {}, R.name(p)),
+      const info = club ? el("div", {}, el("b", {}, p.name),
+        el("small", {}, R.many(p.members || 0, ["участник","участника","участников"], ["member","members"])),
+        p.private && T("закрытый клуб","private club")) : el("div", {}, el("b", {}, R.name(p)),
         p.username && el("small", {}, "@" + p.username),
         [p.online && T("в сети","online"), p.friend_count != null && T("друзей: ","friends: ") + p.friend_count].filter(Boolean).join(" · "));
-      const link = R.link(a.pathname, {}, R.face(p,54), info);
+      const link = R.link(a.pathname, {}, R.face(club ? {display_name:p.name,avatar_id:p.avatar_id} : p,54), info);
       link.onclick = e => {
         if (e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
         e.preventDefault();
@@ -64,7 +66,11 @@ svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7}
       };
       box.replaceChildren(link);
       if (p.status || p.intro || p.mood) box.append(el("p", {}, p.status || p.intro || p.mood));
-      if (me && me.id !== p.id && !p.blocked) box.append(el("footer", {}, R.write(p), R.friend(p)));
+      if (club && (!p.private || p.role)) {
+        if (p.description) box.append(el("p", {}, p.description));
+        if (me) box.append(el("footer", {}, R.btn(st.pages?.has(p.id) ? T("убрать с панели","unpin from sidebar") : T("закрепить слева","pin to sidebar"), () => { st.pages?.pin(p); close(); })));
+      }
+      if (!club && me && me.id !== p.id && !p.blocked) box.append(el("footer", {}, R.write(p), R.friend(p)));
       document.documentElement.append(host);
       const r = a.getBoundingClientRect(), w = host.offsetWidth, h = host.offsetHeight;
       host.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
@@ -75,12 +81,13 @@ svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7}
     if (e.pointerType === "touch" || e.buttons) return;
     if (e.target === host) return clearTimeout(leave);
     const a = e.target.closest?.("a[href]");
-    const key = a?.origin === location.origin && a.pathname.match(/^\/profile\/([^/]+)\/?$/)?.[1];
+    const club = a?.pathname?.startsWith("/club/");
+    const key = a?.origin === location.origin && a.pathname.match(/^\/(?:profile|club)\/([^/]+)\/?$/)?.[1];
     if (!key || key === "me") return;
     if (anchor === a) return clearTimeout(leave);
     close();
     anchor = a;
-    timer = setTimeout(() => show(a, key, version), 380);
+    timer = setTimeout(() => show(a, key, version, club), 380);
   }, true);
   document.addEventListener("pointerout", e => {
     if (!anchor || !(e.target === host || anchor.contains(e.target))) return;

@@ -514,7 +514,7 @@
       const i = x.target;
       if (!i.matches("img[src^='/api/v1/media/']") || i.closest("a,button,summary") || i.clientWidth < 60 && i.naturalWidth <= i.clientWidth) return;
       x.preventDefault();
-      st.view?.(i.getAttribute("src"));
+      st.view?.(i.getAttribute("src"), [...box.querySelectorAll("img[src^='/api/v1/media/']")].filter(pic => !pic.closest("a,button,summary") && (pic.clientWidth >= 60 || pic.naturalWidth > pic.clientWidth)).map(pic => pic.src));
     });
     return box;
   };

@@ -136,6 +136,7 @@
   const div = R.div = (cls, ...kids) => el("div", { className: cls }, ...kids);
   const ICONS = {
     heart: "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z", talk: "M4 5h16v11H9.500L5 20v-4H4z", star: "M12 4l2.500 5.200 5.600.7-4.100 3.900 1 5.600-5-2.700-5 2.700 1-5.600-4.100-3.900 5.600-.7z",
+    sort: "M3 6h18M3 12h12M3 18h6",
     more: "M6 12h.01M12 12h.01M18 12h.01", plus: "M12 5v14M5 12h14", back: "M15 5l-7 7 7 7", close: "M6 6l12 12M18 6 6 18", clip: "M16.500 6.500 8.400 14.600a2 2 0 0 0 2.800 2.800l8.100-8.100a4 4 0 0 0-5.700-5.700L5.500 11.700a6 6 0 0 0 8.500 8.500L20 14.200",
     send: "M4 12 20 4l-6 16-3-7z", smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.500 14.500a4.500 4.500 0 0 0 7 0M9 9.500h.01M15 9.500h.01", reply: "M10 7 4 12l6 5M4 12h10a6 6 0 0 1 6 6", pin: "M9 4h6l-1 6 4 3H6l4-3zM12 13v7", lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3",
     edit: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", trash: "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13", flag: "M6 21V4h11l-2 4 2 4H6", link: "M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20a7.500 7.500 0 0 1 15 0",
@@ -326,7 +327,7 @@
     return el("div", { className: "rf-pics", data: { n: Math.min(ids.length, 4) } }, ids.map(id => {
       const i = el("img", { src: R.pic(id), alt: "", loading: "lazy", decoding: "async", tabIndex: 0, role: "button", ariaLabel: T("открыть картинку", "open the picture") });
       i.onkeydown = e => { if (e.key === "Enter" || e.key === " ") i.onclick(e); };
-      i.onclick = e => { e.preventDefault(); e.stopPropagation(); st.view(R.pic(id)); };
+      i.onclick = e => { e.preventDefault(); e.stopPropagation(); st.view(R.pic(id), ids.map(R.pic)); };
       return i;
     }));
   };
@@ -498,7 +499,12 @@
     t.addEventListener("input", grow);
     // it may show up later, sit in a closed <details>, or get narrower with the window
     let wide = 0;
-    new ResizeObserver(() => { if (t.clientWidth !== wide) { wide = t.clientWidth; grow(); } }).observe(t);
+    new ResizeObserver(() => {
+      if (t.clientWidth === wide) return;
+      wide = t.clientWidth;
+      // don't resize the field inside its own resize notification
+      if (wide) requestAnimationFrame(grow);
+    }).observe(t);
     return t;
   };
   R.select = (value, options, f) => {
@@ -595,7 +601,7 @@
     moved();
   };
   // the first page the app opened has nothing of the site behind it, only the app's own waiting screen
-  R.back = (or = "/home") => (window.navigation ? navigation.canGoBack : history.length > 1) ? history.back() : R.go(or);
+  R.back = (or = "/home") => st.pages?.step(-1, or) || ((window.navigation ? navigation.canGoBack : history.length > 1) ? history.back() : R.go(or));
   // the same page as the site makes it, until you leave it
   R.original = () => { plain = location.pathname; sync(); wake(); };
   R.reforged = () => { plain = ""; sync(); };
@@ -739,7 +745,8 @@
       document.body.append(root);
     }
     paint();
-    if (path === shown && !again) {
+    const requested = st.pages?.scroll();
+    if (path === shown && !again && requested == null) {
       // the same page, another place on it: a jump to something, or back from one
       const k = here(), y = scrolls.get(k);
       if (mounted !== path || k === key) return;
@@ -749,7 +756,7 @@
     }
     // asked to load again before it ever came: then it's still the first time
     if (mounted !== path) again = false;
-    const same = at === r.f && !again, back = scrolls.get(here());
+    const same = at === r.f && !again, back = requested ?? scrolls.get(here());
     shown = path;
     said = window.__sttr === "en";
     let titled = false;
@@ -808,7 +815,7 @@
       }
       if (free) s.focus({ preventScroll: true });
       reach(again ? top : back ?? 0, mine);
-      if (back == null && !again) jump();
+      if (!again && (back == null || requested === 0)) jump();
     });
   }
   // back to where you were. a long list or the comments may still be on their way, so it waits for them a moment, unless you move yourself
@@ -842,6 +849,9 @@
     n?.scrollIntoView({ block: own ? "center" : "start", behavior: soft && !calm.matches ? "smooth" : "instant" });
     return !!n;
   };
+  R.position = () => root?.isConnected ? scroller().scrollTop : window.scrollY;
+  R.unsaved = () => root?.isConnected && (root.querySelector('.rf-thumbs img[src^="blob:"]') ||
+    dirty && root.querySelector(".rf-form:not([data-autosave])"));
   R.again = () => sync(true);
   R.sync = sync;
   // the theme or the switch in settings changed while you look

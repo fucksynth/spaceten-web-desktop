@@ -82,25 +82,42 @@ people's html and css, `classic.js` is a themed profile the site's way, the othe
 - **tray**: the x hides the window, music and connection stay on. the taskbar button shows how
   many new things you've got
 - **panel on the left** instead of the site's top bar: pages, counters, who wrote and your profile.
-  in a narrow window it shrinks to icons, or keep it that way
+  in a narrow window it shrinks to icons, or keep it that way. drag a section onto another
+  to move it. open "more" to reach the rest
 - settings → looks → **above "more"**: pick four sections and put them in any order. the rest
   are under "more"
 - **mini profile**: hover over a name or picture that links to a profile. you can send a message
   or add them as a friend right there
 - **up top**: back, forward, reload and search. the icon in the window, tray and taskbar changes
   color with your theme
+- **tabs**. click the plus up top, middle-click a link or hold `ctrl` and click it.
+  middle-click a tab to close it. open “…” for the ones that don't fit. each tab has its own
+  back and forward buttons. up to 24 per account. reloading brings back the sections without their history
 - **pages that don't flicker**: the old page stays up while the new one loads, then they swap
 - **new stuff comes in by itself**: new posts and comments show up on the open page without a
   reload, your scroll and whatever you're typing stay put
-- **pictures** the site opens "in a new window" show right over the page, with a download button
+- **pictures**. open a photo in a post or message. use the arrow keys to flip through photos,
+  the wheel to zoom and the mouse to drag. `ctrl` + `c` copies the picture, `esc` closes it
 - **quick reply**: "reply" and "add comment" on profiles, blogs, bulletins and layouts, and "post
   forum reply", open a box right there, no separate page. up to 4 pictures in a comment: button,
   paste or drop. `enter` sends, `shift` + `enter` is a new line
 - **pictures in blog posts without code**: "insert picture" in the blog editor puts the photo right
   into the text, paste and drop work too
-- **search**: `ctrl` + `k` looks through all your chats at once, and people too
-- **clubs**: more → clubs. browse by category, open a club, read posts and see who's in it.
-  the site handles joining, posting and managing your club in the same window
+- **search**. `ctrl` + `k` finds people, clubs, messages and posts. it checks titles and previews
+  in blogs, bulletins and the forum, one page from each and up to 80 chats at a time.
+  click “search more” to keep going
+- **drafts**. `ctrl` + `shift` + `d` shows unfinished posts, comments and messages for this account.
+  click a draft to pick up where you left off. you'll need to attach files again
+- **history**. `ctrl` + `h` shows up to 80 recent pages. chats, search and settings stay out.
+  “clear” removes the whole list
+- **clubs**: more → clubs. find one by name or category, join and write a post.
+  “my clubs” lists the ones you've joined. in your own club you can edit the description,
+  approve requests and pick editors. to change privacy or renew the invite link,
+  go to “edit club” → “all settings on the site”
+- hover over a club link or open “…” in the club and click “pin to sidebar”. up to 6 clubs
+  per account. while the window is active, it checks the last 20 posts every couple of minutes.
+  open the club feed to clear the count. if the club closes, you can still unpin it from “…”
+  in the club directory
 - **up to 10 accounts**: each with its own login and its own notifications. hop between them with
   the button next to the settings
 - **the site in your language**: menus, buttons and labels follow the app's language. people's
@@ -131,6 +148,11 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 | home, messages, activity, people, blog, bulletins, forum, layouts, favorites | `alt` + `1` … `9` |
 | clubs | `alt` + `0` |
 | search | `ctrl` + `k` |
+| open / close a tab | `ctrl` + `t` / `ctrl` + `w` |
+| reopen a closed tab | `ctrl` + `shift` + `t` |
+| next / previous tab | `ctrl` + `tab` / `ctrl` + `shift` + `tab` |
+| history / drafts | `ctrl` + `h` / `ctrl` + `shift` + `d` |
+| accounts 1 to 10 | `ctrl` + `alt` + `1` … `0` |
 | settings | `ctrl` + `,` |
 | profile design | `ctrl` + `e` |
 | back / forward | `alt` + `←` / `→`, and the side buttons of your mouse |
@@ -183,7 +205,8 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 - the app doesn't like or mark anything as read. it only writes when you tell it to: an answer you
   typed into a notification or under a comment, and your mood if you turned that on
 - the activity badge remembers when you last looked on your pc, the site isn't told anything
-- search asks the site, nothing from your chats gets saved on disk
+- message search asks the site and doesn't save results to disk. drafts and pinned clubs
+  stay on your pc. page history lasts until you reload or log out
 - what's playing comes from windows itself, no logging into spotify or anything
 - everything lives in `%LOCALAPPDATA%\spaceten-web-desktop`. to wipe it, turn off autostart, quit,
   delete that folder and the exe

@@ -8,20 +8,68 @@
   // comments you began and didn't send. they outlive the page: a reload, an update, a closed app
   const DRAFTS = "spaceten-rf-draft:comments";
   const drafts = new Map((() => { try { const l = JSON.parse(localStorage.getItem(DRAFTS)); return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x.length === 2) : []; } catch { return []; } })());
-  let later = 0;
+  const targets = (() => { try { return new Map(JSON.parse(localStorage.getItem(DRAFTS + ":paths")) || []); } catch { return new Map(); } })();
+  let later = 0, pending = null;
   const store = () => {
     clearTimeout(later);
     later = 0;
+    for (const k of targets.keys()) if (!drafts.has(k)) targets.delete(k);
+    try { localStorage.setItem(DRAFTS + ":paths", JSON.stringify([...targets])); } catch {}
     try { drafts.size ? localStorage.setItem(DRAFTS, JSON.stringify([...drafts])) : localStorage.removeItem(DRAFTS); } catch {}
   };
   const keep = (key, text) => {
     drafts.delete(key);
-    if (text.trim()) drafts.set(key, text);
+    if (text.trim()) {
+      drafts.set(key, text);
+      targets.set(key, { path: location.pathname, name: document.title.split(" | ")[0], time: Date.now() });
+    }
     // the oldest one makes room
     if (drafts.size > 30) drafts.delete(drafts.keys().next().value);
     later ||= setTimeout(store, 400);
   };
-  addEventListener("pagehide", () => { if (later) store(); });
+  st.flushDrafts = () => { if (later) store(); pending?.(); };
+  addEventListener("pagehide", st.flushDrafts);
+  const draftPaths = { blog:"/create_blog", bulletin:"/create_bulletin", forum:"/forum/new_topic", layout:"/layouts/share" };
+  st.postDrafts = id => {
+    st.flushDrafts();
+    const out = [], prefix = "spaceten-rf-draft:" + id + ":";
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(prefix)) continue;
+      try {
+        const d = JSON.parse(localStorage.getItem(key)), kind = key.slice(prefix.length).split(":")[0];
+        const club = key.includes(":club:"), path = club ? d.path : draftPaths[kind];
+        if (!KIND[kind]) continue;
+        out.push({ path, name:d.title || KIND[kind].name(), text:d.body || T("без текста","no text"), time:d.time, key });
+      } catch {}
+    }
+    for (const [key,text] of [...drafts].reverse()) {
+      const [author, home, parent] = key.split(",");
+      if (author !== id) continue;
+      const meta = targets.get(key), [,type,target] = home.split("/");
+      const path = meta?.path || (type === "people" ? "/profile/"+target : null);
+      out.push({ name:meta?.name || T("комментарий","comment"), text, time:meta?.time, key, path,
+        target:type === "entries" ? target : null, parent, comment:true });
+    }
+    return out.sort((a,b) => (b.time || 0)-(a.time || 0));
+  };
+  st.resumeDraft = async d => {
+    let path = d.path;
+    if (!path && d.target && R.ID.test(d.target)) {
+      const e = await R.get("/entries/" + d.target);
+      path = (e.club_username ? "/entry/" : KIND[e.kind]?.path) + e.id;
+    }
+    if (!path || !/^\/(?:profile|entry|blog|forum|layouts|bulletin|create_blog|create_bulletin|club)(?:\/|$)/.test(path))
+      throw Error(T("открой эту запись из клуба","open this post from its club"));
+    if (d.comment) {
+      const hash = d.parent ? "#comment-" + d.parent : "#comments";
+      if (location.pathname === path) {
+        history.replaceState(history.state,"",path + hash);
+        return R.again();
+      }
+      path += hash;
+    }
+    R.go(path);
+  };
 
   // the same as in the chat: enter sends, shift+enter is a new line
   const sends = e => e.key === "Enter" && !e.shiftKey && !e.isComposing;
@@ -109,23 +157,34 @@
   };
 
   // ---- comments. `home` is "/people/id" or "/entries/id". to: "comments" or "write" when the address asks for that place
-  function commentOrder(label, change) {
-    const menu = document.createElement("select");
-    menu.setAttribute("aria-label", label("сортировка комментариев", "sort comments"));
-    menu.style.cssText = "font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:5px;padding:5px 8px;margin:8px 0;max-width:100%;cursor:pointer;color-scheme:light dark";
-    for (const [key, ru, en] of [
-      ["site", "как на сайте", "site order"],
-      ["new", "сначала новые", "newest first"],
-      ["answers", "больше ответов", "most replies"],
-      ["likes", "больше реакций", "most reactions"]
-    ]) menu.add(new Option(label(ru, en), key));
-    const key = "st.commentOrder";
-    try { menu.value = localStorage.getItem(key) || "site"; } catch {}
-    if (!menu.value) menu.selectedIndex = 0;
-    menu.onchange = () => {
-      try { localStorage.setItem(key, menu.value); } catch {}
-      change();
-    };
+  function commentOrder(change) {
+    const key = "st.commentOrder", choices = new Map([
+      ["site", T("как на сайте", "site order")],
+      ["new", T("сначала новые", "newest first")],
+      ["answers", T("больше ответов", "most replies")],
+      ["likes", T("больше реакций", "most reactions")]
+    ]);
+    const caption = el("span"), menu = btn([icon("sort"), caption], b => {
+      R.menu(b, [...choices].map(([value, label]) => {
+        const selected = value === b.value;
+        const item = R.item(selected ? "check" : "", label, () => {
+          if (selected) return;
+          pick(value);
+          try { localStorage.setItem(key, value); } catch {}
+          change();
+        }, selected ? "on" : "");
+        item.ariaPressed = String(selected);
+        return item;
+      }));
+    }, "soft rf-order");
+    function pick(value) {
+      menu.value = choices.has(value) ? value : "site";
+      caption.textContent = menu.value === "site" ? T("сортировка", "sort") : choices.get(menu.value);
+      menu.title = menu.ariaLabel = T("сортировка комментариев", "sort comments") + " · " + choices.get(menu.value);
+    }
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    pick(saved);
     return menu;
   }
 
@@ -143,7 +202,7 @@
     // seen: threads that are here or were here. slip: a thread got deleted, so the next page starts one earlier than it did
     // views: every comment on the page, by id. the site puts new threads at the end under a post, and on top on a profile
     const seen = new Set(), threads = new Map(), views = new Map(), below = home.startsWith("/entries/");
-    const menu = commentOrder(T, () => sort(true));
+    const menu = commentOrder(() => sort(true));
     function sort(reset = false) {
       if (!reset && menu.value === "site") return;
       const rows = [...threads.values()].filter(s => s.node.parentNode === into);
@@ -159,6 +218,7 @@
     // newest: when the latest thread the site gave us was started. edits: you sent or changed something, so an answer that was on its way is old news
     let total = count || 0, page = 0, turn = 0, slip = 0, rest = false, meId = null, self = null, free = true, newest = 0, edits = 0, asking = false;
     const show = () => {
+      menu.hidden = into.childElementCount < 2;
       sort();
       if (!classic) return title.textContent = T("комментарии", "comments") + (total ? " · " + total : "");
       title.replaceChildren(T("Показано ", "Displaying "), el("span", { className: "count", textContent: Math.min(into.childElementCount, total) }), T(" из ", " of "), el("span", { className: "count", textContent: total }), T(" комментариев", " comments"));
@@ -299,7 +359,7 @@
         if (c.my_reaction === e) { x.style.background = "var(--raised)"; x.ariaPressed = "true"; }
         return x;
       }))]), "icon soft", T("реакция", "react")),
-        meId && can && btn([icon("reply"), T("ответить", "reply")], answer, "soft"), menu];
+        meId && can && btn([icon("reply"), T("ответить", "reply")], answer, "soft rf-reply"), menu];
       if (classic) {
         const when = el("p", { className: "st-byline" }, R.when(c.created_at), said, c.pinned && el("b", {}, T("закреплён", "pinned")));
         const foot = div("st-comment-footer", div("st-comment-interactions", rx, div("st-actions st-comment-actions", deeds)));
@@ -537,7 +597,7 @@
         if (!rest) ends();
         classic ? come([x]) : R.grow(x);
       } }) : null;
-      box.append(title, menu, w?.node ?? div("rf-note", meId ? why || T("тут писать нельзя", "you can't write here") : link("/login", {}, T("войди, чтобы писать", "log in to write"))), list, foot);
+      box.append(div("rf-comments-head", title, menu), w?.node ?? div("rf-note", meId ? why || T("тут писать нельзя", "you can't write here") : link("/login", {}, T("войди, чтобы писать", "log in to write"))), list, foot);
       show();
       const hash = location.hash.slice(1), id = /^comment/.test(hash) ? hash : to ? "comments" : "";
       await load();
@@ -546,6 +606,7 @@
       if (far && meId && !find(id)) await bring(id.slice(8)).catch(() => {});
       const n = far ? find(id) : null;
       (n ?? title).scrollIntoView({ block: "center" });
+      if (n && drafts.has([meId, home, id.slice(8)].join())) n.querySelector(".rf-reply")?.click();
       // which one of them it was
       if (n) R.move(n, [{ outline: "2px solid var(--accent)", outlineOffset: "4px" }, { outline: "2px solid var(--accent)", outlineOffset: "4px", offset: .6 }, { outline: "2px solid transparent", outlineOffset: "4px" }], 1600);
       else if (to === "write") w?.focus();
@@ -564,17 +625,20 @@
   };
 
   // ---- one post
-  route(/^\/(blog|bulletin|forum\/topic|forum\/reply|layouts)\/([\w-]{20,64})(\/comments)?\/?$/, async (m, q, ctx) => {
-    const kind = m[1] === "layouts" ? "layout" : m[1].startsWith("forum") ? "forum" : m[1], k = KIND[kind];
+  route(/^\/(entry|blog|bulletin|forum\/topic|forum\/reply|layouts)\/([\w-]{20,64})(\/comments)?\/?$/, async (m, q, ctx) => {
+    const kind = m[1] === "entry" ? "blog" : m[1] === "layouts" ? "layout" : m[1].startsWith("forum") ? "forum" : m[1];
     const [e, me] = await Promise.all([R.get(`/entries/${m[2]}?kind=${kind}`), R.me()]), mine = me?.id === e.author_id;
+    const club = e.club_username, frozen = e.club_state === "frozen";
+    const moderator = club && !frozen && ["owner", "editor"].includes(e.club_role);
+    const k = club ? { ...KIND.blog, list: "/club/" + encodeURIComponent(club), path: "/entry/" } : KIND[kind];
     ctx.head(e.title || k.name());
     const menu = btn(icon("more"), b => R.menu(b, [
       R.item("link", T("скопировать ссылку", "copy the link"), () => copy(location.origin + k.path + e.id, T("ссылка скопирована", "the link is copied"))),
-      mine && (!e.editable_until || Date.now() < Date.parse(e.editable_until)) && R.item("edit", T("изменить", "edit"), () => R.go(k.edit + e.id)),
+      mine && !frozen && (!e.editable_until || Date.now() < Date.parse(e.editable_until)) && R.item("edit", T("изменить", "edit"), () => R.go(k.edit + e.id)),
       R.item("eye", T("как на сайте", "as on the site"), () => R.original()),
       !mine && me && R.item("flag", T("пожаловаться", "report"), () => R.go(`/report/${kind}/${e.id}`)),
-      mine && R.sure([icon("trash"), T("удалить", "delete")], T("точно удалить?", "really delete?"), async () => {
-        await R.call("DELETE", "/entries/" + e.id);
+      (mine || moderator) && R.sure([icon("trash"), T("удалить", "delete")], T("точно удалить?", "really delete?"), async () => {
+        await R.call("DELETE", "/entries/" + e.id, mine ? undefined : { reason: "Removed by club moderation." });
         // you may be somewhere else by now. and "back" shouldn't lead to what's gone
         if (ctx.alive()) { R.shut(); R.go(k.list, true); } else R.toast(T("удалено", "deleted"));
       }, "item red"),
@@ -609,15 +673,15 @@
     // a picture that's already in the text doesn't need to show twice
     const rest = (e.media || []).filter(id => kind === "layout" || !e.body?.includes(id));
     return [
-      R.head(k.name(), { back: k.list, button: menu }),
+      R.head(club ? link(k.list, "", T("клуб", "club") + (club.length <= 15 ? " · " + club : "")) : k.name(), { back: k.list, button: menu }),
       el("article", { className: "rf-card rf-full" },
         el("h1", {}, e.title || T("без названия", "untitled")),
         div("rf-by", link(R.to(e), {}, R.face(e, 44)), div("", R.user(e), el("small", {}, R.when(e.created_at), e.updated_at !== e.created_at && T(" · изменено", " · edited"))), div("rf-tags", R.tags(e))),
         body, R.pics(rest),
         e.tags?.length ? div("rf-chips", e.tags.map(t => link("/layouts/tag/" + encodeURIComponent(t), "", t))) : null,
-        div("rf-acts", R.like(e), kind === "layout" && me ? fav() : null, kind === "blog" && !mine && me ? R.follow(e.author_id) : null)),
+        div("rf-acts", R.like(e), kind === "layout" && me ? fav() : null, kind === "blog" && !club && !mine && me ? R.follow(e.author_id) : null)),
       R.comments("/entries/" + e.id, {
-        can: e.allow_comments !== false && !e.closed, why: e.closed ? T("тема закрыта", "this topic is closed") : T("комментарии выключены", "comments are off"),
+        can: !frozen && e.allow_comments !== false && !e.closed, why: frozen ? T("клуб заморожен", "this club is frozen") : e.closed ? T("тема закрыта", "this topic is closed") : T("комментарии выключены", "comments are off"),
         owner: mine, pin: mine && kind !== "forum", captcha: kind === "forum", count: e.comment_count, to: m[1] === "forum/reply" ? "write" : m[3] ? "comments" : "",
       }),
     ];
@@ -625,19 +689,23 @@
 
   // ---- writing
   const LIMIT = { blog: [150, 24000], bulletin: [150, 10000], forum: [150, 10000], layout: [160, 24000] };
-  async function editor(kind, id, q, ctx) {
-    const me = await R.me(), k = KIND[kind], code = kind === "layout", forum = kind === "forum", blog = kind === "blog";
+  R.clubEditor = (club, q, ctx) => editor("blog", null, q, ctx, club);
+  async function editor(kind, id, q, ctx, club) {
+    const me = await R.me(), code = kind === "layout", forum = kind === "forum", blog = kind === "blog";
     if (!me) return R.empty(T("сначала войди", "log in first"));
     ctx.head(id ? T("правка", "editing") : T("новая запись", "new post"));
     const e = id ? await R.get(`/entries/${id}?kind=${kind}`, 0) : { visibility: "public", allow_comments: true, media: [], tags: [] };
     if (id && e.author_id !== me.id) return R.empty(T("это не твоя запись", "this one isn't yours"), T("менять её может только автор", "only its author can change it"));
-    const cats = !code ? await R.get("/categories/" + kind, 600000).catch(() => []) : [];
-    const draftKey = `spaceten-rf-draft:${me.id}:${kind}`;
+    const clubName = club?.username || e.club_username;
+    const k = clubName ? { ...KIND.blog, list: "/club/" + encodeURIComponent(clubName), path: "/entry/" } : KIND[kind];
+    const cats = !code && !clubName ? await R.get("/categories/" + kind, 600000).catch(() => []) : [];
+    const draftKey = `spaceten-rf-draft:${me.id}:${kind}` + (club ? ":club:" + club.id : "");
     if (!id) try { Object.assign(e, JSON.parse(localStorage.getItem(draftKey))); } catch {}
     // a section that's closed for new posts isn't in the list, but the post is still in it
     const sections = id && e.category_id && cats.length && !cats.some(c => c.id === e.category_id) ? [{ id: e.category_id, name: e.category_name || T("как сейчас", "the current one") }, ...cats] : cats;
 
     const form = div("rf-card rf-form");
+    if (!id) form.dataset.autosave = "";
     const title = R.input(e.title, { maxLength: LIMIT[kind][0], placeholder: T("о чём это", "what's it about") });
     const text = R.area(e.body, { maxLength: LIMIT[kind][1], rows: code ? 14 : 8, spellcheck: !code, className: "rf-in" + (code ? " code" : ""), placeholder: code ? "<style>\n…\n</style>" : T("текст", "text") });
     if (!code) nicks(text);
@@ -667,14 +735,17 @@
     const typed = () => {
       tell();
       clearTimeout(soon);
-      soon = setTimeout(() => {
+      pending = () => {
+        pending = null;
+        clearTimeout(soon);
         // what you wrote survives a closed page, until it's published
         if (!id && !sent) try {
-          if (title.value || text.value || css.value || kept.length) localStorage.setItem(draftKey, JSON.stringify({ title: title.value, body: text.value, media: kept, visibility: vis.value, category_id: cat.value, lifespan: +life.value, allow_comments: talk.checked, theme_css: css.value, words: words.value }));
+          if (title.value || text.value || css.value || kept.length) localStorage.setItem(draftKey, JSON.stringify({ time:Date.now(), path:club ? k.list + "/entries/new" : draftPaths[kind], title: title.value, body: text.value, media: kept, visibility: vis.value, category_id: cat.value, lifespan: +life.value, allow_comments: talk.checked, theme_css: css.value, words: words.value }));
           else localStorage.removeItem(draftKey);
         } catch {}
-        draw();
-      }, 400);
+        if (form.isConnected) draw();
+      };
+      soon = setTimeout(pending, 400);
     };
     form.addEventListener("input", typed);
     tell();
@@ -712,7 +783,7 @@
       if (cap && !cap.ok()) { cap.focus(); throw Error(T("осталась капча", "the captcha is left")); }
       if (pics && kept.length + pics.files.length > 4) throw Error(T("картинок можно до 4", "4 pictures at most"));
       const up = pics ? await pics.upload() : [];
-      const d = { title: title.value.trim(), body: text.value, visibility: forum ? "public" : vis.value };
+      const d = { title: title.value.trim(), body: text.value, visibility: clubName ? (e.visibility || "public") : forum ? "public" : vis.value };
       if (!forum) d.allow_comments = talk.checked;
       if (cats.length) d.category_id = cat.value || null;
       if (blog) d.theme_css = css.value;
@@ -720,9 +791,10 @@
       if (pics && (!id || changed || up.length)) d.media = [...kept, ...up];
       if (!id && code) d.tags = [...new Set(words.value.toLowerCase().split(",").map(x => x.trim()).filter(Boolean))].slice(0, 12);
       let r;
-      try { r = await R.call(id ? "PATCH" : "POST", "/entries" + (id ? "/" + id : ""), id ? d : { kind, ...d, ...(cap?.value ?? {}) }); }
+      try { r = await R.call(id ? "PATCH" : "POST", "/entries" + (id ? "/" + id : ""), id ? d : { kind, club_id: club?.id, ...d, ...(cap?.value ?? {}) }); }
       catch (x) { cap?.renew(); throw x; }
       sent = true;
+      pending = null;
       clearTimeout(soon);
       if (!id) localStorage.removeItem(draftKey);
       // you may have left while the pictures were going up: then it only says so. and "back" doesn't lead to a sent form
@@ -733,7 +805,7 @@
       R.field(T("название", "title"), title), R.field(code ? T("код", "code") : T("текст", "text"), text, code || forum ? "" : T("**жирный**  *курсив*  __подчёркнутый__  ~~зачёркнутый~~  ||спойлер||  `код`  [текст](ссылка)  > цитата", "**bold**  *italic*  __underlined__  ~~struck~~  ||spoiler||  `code`  [words](link)  > quote")),
       div("rf-row", blog ? inline() : pics?.button, left), old, pics?.row ?? "", pics?.pick ?? "", look,
       div("rf-two",
-        !forum && R.field(T("кому видно", "who sees it"), vis), cats.length > 0 && R.field(T("раздел", "section"), cat),
+        !forum && !clubName && R.field(T("кому видно", "who sees it"), vis), cats.length > 0 && R.field(T("раздел", "section"), cat),
         !id && kind === "bulletin" && R.field(T("сколько живёт", "how long it lives"), life), !id && code && R.field(T("теги через запятую", "tags, comma between"), words)),
       ...[!forum && el("label", { className: "rf-line" }, talk, T("можно комментировать", "people can comment")),
         blog && el("details", { open: !!e.theme_css }, el("summary", { textContent: T("своё оформление записи (css)", "your own look for this post (css)") }), css),
@@ -743,7 +815,7 @@
     const names = { blog: T("запись в блог", "blog post"), bulletin: T("новый бюллетень", "new bulletin"), forum: T("новая тема", "new topic"), layout: T("поделиться лейаутом", "share a layout") };
     const until = !id || !e.editable_until ? "" : Date.parse(e.editable_until) < Date.now() ? T("время на правку вышло, сайт её не примет", "the time to edit is over, the site won't take it")
       : T("править можно до ", "editable until ") + new Date(e.editable_until).toLocaleTimeString(T("ru-RU", "en-GB"), { hour: "2-digit", minute: "2-digit" });
-    return [R.head(id ? T("правка", "editing") : names[kind], { back: k.list, sub: until }), form];
+    return [R.head(id ? T("правка", "editing") : club ? T("запись в клуб", "post to club") + " · " + club.name : names[kind], { back: k.list, sub: until }), form];
   }
   for (const [re, kind] of [
     [/^\/create_blog\/?$/, "blog"], [/^\/edit_blog\/([\w-]+)\/?$/, "blog"],

@@ -217,12 +217,12 @@
       history.go(d);
     }));
   };
-  Object.defineProperty(window, "__nav", { value: d => d ? step(d) : location.reload() });
+  Object.defineProperty(window, "__nav", { value: d => d ? window.__st?.pages?.step(d) || step(d) : location.reload() });
   // alt+arrows are hotkeys now, you can change them in settings (panel.js)
   addEventListener("mouseup", e => {
     if (e.button !== 3 && e.button !== 4) return;
     e.preventDefault();
-    step(e.button === 3 ? -1 : 1);
+    window.__nav(e.button === 3 ? -1 : 1);
   }, true);
 
   // new posts and comments show up by themselves. we nudge the site's own data: it fetches the lists that are on screen again
@@ -275,68 +275,177 @@
     x.send();
   };
 
-  // a picture opened "in a new window" shows up right over the page. click or esc and it's gone
+  // a gallery for attachments in a post or message
   let unview = null;
-  if (window.__st) window.__st.view = path => {
-    let u = null;
-    try { u = new URL(String(path), location.origin); } catch {}
-    if (!u || u.origin !== location.origin || !u.pathname.startsWith("/api/v1/media/") || !document.body) return;
+  if (window.__st) window.__st.closeView = () => unview?.();
+  if (window.__st) window.__st.view = (path, group = []) => {
+    const media = raw => {
+      try {
+        const u = new URL(String(raw), location.origin);
+        if (u.origin === location.origin && u.pathname.startsWith("/api/v1/media/")) return u.href;
+      } catch {}
+    };
+    const first = media(path);
+    if (!first || !document.body) return;
     unview?.();
-    const was = document.activeElement, box = document.createElement("div"), img = document.createElement("img");
+    const urls = [...new Set(group.map(media).filter(Boolean))];
+    if (!urls.includes(first)) urls.unshift(first);
+    const was = document.activeElement, box = document.createElement("div");
     box.className = "stq-view";
-    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.86);cursor:zoom-out;outline:0");
-    box.setAttribute("role", "dialog");
-    box.setAttribute("aria-modal", "true");
-    box.setAttribute("aria-label", T("картинка", "picture"));
     box.tabIndex = -1;
-    img.setAttribute("style", "max-width:94vw;max-height:94vh;object-fit:contain;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px;color:#fff;font:14px system-ui,sans-serif");
-    img.onerror = () => { img.alt = T("картинка не открылась", "couldn't open the picture"); };
-    img.src = u.href;
-    img.alt = "";
-    box.append(img);
+    box.setAttribute("role","dialog");
+    box.setAttribute("aria-modal","true");
+    box.setAttribute("aria-label",T("картинка","picture"));
+    box.style.cssText = "position:fixed;inset:0;z-index:2147483646;outline:none";
+    const root = box.attachShadow({mode:"closed"}), css = document.createElement("style");
+    css.textContent = `
+      main{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#08080be6;color:#fff;user-select:none;touch-action:none;font:14px "Segoe UI",sans-serif}
+      img{max-width:94vw;max-height:calc(100vh - 124px);object-fit:contain;touch-action:none}
+      footer{position:absolute;bottom:15px;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96vw;padding:4px;gap:3px;background:#1e1e22f5;border:1px solid #ffffff25;border-radius:12px}
+      button{color:inherit;font:inherit;background:none;border:0;border-radius:8px;cursor:pointer;padding:7px 10px}
+      button:hover,button:focus-visible{background:#ffffff24}
+      button:disabled{opacity:.5}
+      .edge{position:absolute;font-size:23px;background:#1e1e22cc;min-width:36px}
+      .exit{right:12px;top:12px}.prev{left:12px}.next{right:12px}
+      output{padding:0 10px;color:#ddd;font-variant-numeric:tabular-nums}
+    `;
+    const main = document.createElement("main"), img = new Image(), bar = document.createElement("footer"), pos = document.createElement("output");
+    img.draggable = false;
+    img.alt = T("картинка","picture");
+    main.append(img,bar);
+    root.append(css,main);
+    const button = (text, fn, label, cls) => {
+      const b = document.createElement("button");
+      b.textContent = text;
+      b.title = b.ariaLabel = label || text;
+      b.type = "button";
+      if (cls) b.className = "edge "+cls;
+      b.onclick = fn;
+      (cls ? main : bar).append(b);
+      return b;
+    };
+    let i = urls.indexOf(first), scale = 1, x = 0, y = 0, drag = null;
+    const clamp = (n, limit) => Math.max(-limit, Math.min(n, limit));
+    const paint = () => {
+      x = clamp(x,Math.max(0,(img.clientWidth*scale-innerWidth)/2+24));
+      y = clamp(y,Math.max(0,(img.clientHeight*scale-innerHeight)/2+62));
+      img.style.transform = "translate("+x+"px,"+y+"px) scale("+scale+")";
+      img.style.cursor = drag ? "grabbing" : scale > 1 ? "grab" : "zoom-in";
+      reset.textContent = Math.round(scale*100)+"%";
+    };
+    function zoom(next, dx = 0, dy = 0) {
+      next = Math.min(8,Math.max(1,next));
+      x = next === 1 ? 0 : dx + (x-dx)*next/scale;
+      y = next === 1 ? 0 : dy + (y-dy)*next/scale;
+      scale = next;
+      paint();
+    }
+    const turn = d => {
+      i = (i+d+urls.length)%urls.length;
+      drag = null;
+      zoom(1);
+      img.src = urls[i];
+      pos.textContent = (i+1)+" / "+urls.length;
+      img.alt = T("картинка","picture");
+    };
     const close = unview = () => {
-      if (unview === close) unview = null;
+      unview = null;
       removeEventListener("keydown", key, true);
-      box.style.pointerEvents = "none";
-      // back to where you were typing
-      if (box.contains(document.activeElement)) was?.focus?.({ preventScroll: true });
-      ease(box, [{ opacity: 1 }, { opacity: 0 }], 130, "forwards").onfinish = () => box.remove();
+      removeEventListener("resize", paint);
+      removeEventListener("popstate",close);
+      window.navigation?.removeEventListener("navigate",close);
+      box.remove();
+      was?.focus?.({preventScroll:true});
     };
-    const key = e => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      close();
-    };
-    // save it: the browser engine's own download, lands in your downloads folder
-    const save = document.createElement("button");
-    save.type = "button";
-    save.textContent = T("скачать", "download");
-    save.setAttribute("style", "position:fixed;right:20px;bottom:20px;font:600 13px system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 16px;cursor:pointer");
-    save.addEventListener("click", async e => {
-      e.stopPropagation();
+    button("×", close, T("закрыть","close"),"exit");
+    if (urls.length > 1) {
+      button("‹",()=>turn(-1),T("назад","previous"),"prev");
+      button("›",()=>turn(1),T("дальше","next"),"next");
+      bar.append(pos);
+    }
+    button("−",()=>zoom(scale/1.25),T("уменьшить","zoom out"));
+    const reset = button("100%",()=>zoom(1),T("вписать в окно","fit to window"));
+    button("+",()=>zoom(scale*1.25),T("увеличить","zoom in"));
+    const label = T("копировать","copy");
+    let feedback;
+    const copy = button(label, async () => {
+      copy.disabled = true;
+      try {
+        if (!img.naturalWidth || img.naturalWidth*img.naturalHeight > 32000000) throw Error();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext("2d").drawImage(img,0,0);
+        const png = new Promise((ok,no)=>canvas.toBlob(b => b ? ok(b) : no(Error()), "image/png"));
+        await navigator.clipboard.write([new ClipboardItem({"image/png":png})]);
+        copy.textContent = T("скопировано","copied");
+      } catch { copy.textContent = T("не скопировалось","copy failed"); }
+      copy.disabled = false;
+      clearTimeout(feedback);
+      feedback = setTimeout(()=>copy.textContent=label,1800);
+    });
+    const save = button(T("скачать","download"), async () => {
+      const u = new URL(urls[i]);
       save.disabled = true;
       try {
-        const r = await fetch(u.href, { credentials: "same-origin" });
-        if (!r.ok) throw 0;
-        // "svg+xml" and friends: just the first bit
-        const blob = await r.blob(), ext = (blob.type.split("/")[1] || "png").split("+")[0].replace(/[^a-z0-9]/g, "").replace("jpeg", "jpg") || "png";
+        const r = await fetch(u.href, {credentials:"same-origin"});
+        if (!r.ok) throw Error();
+        const blob = await r.blob(), ext = (blob.type.split("/")[1] || "").split("+")[0].replace(/[^a-z0-9]/g, "").replace("jpeg","jpg") || "png";
         const a = document.createElement("a"), href = URL.createObjectURL(blob);
         a.href = href;
-        a.download = "spaceten-" + u.pathname.split("/").pop().slice(0, 8) + "." + ext;
+        a.download = "spaceten-" + u.pathname.split("/").pop().slice(0,8) + "." + ext;
         a.click();
-        setTimeout(() => URL.revokeObjectURL(href), 60000);
-        save.textContent = T("скачать", "download");
-      } catch { save.textContent = T("не скачалось, ещё раз", "didn't download, try again"); }
+        setTimeout(() => URL.revokeObjectURL(href),60000);
+        save.textContent = T("скачать","download");
+      } catch { save.textContent = T("ещё раз","try again"); }
       save.disabled = false;
     });
-    box.append(save);
-    box.addEventListener("click", close);
-    addEventListener("keydown", key, true);
+    function key(e) {
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowLeft") turn(-1);
+      else if (e.key === "ArrowRight") turn(1);
+      else if (e.key === "+" || e.key === "=") zoom(scale*1.25);
+      else if (e.key === "-") zoom(scale/1.25);
+      else if (e.key === "0") zoom(1);
+      else if (e.ctrlKey && e.code === "KeyC") copy.click();
+      else if (e.key === "Tab" && !e.ctrlKey) {
+        const buttons = [...root.querySelectorAll("button:enabled")], n = buttons.indexOf(root.activeElement);
+        buttons[(n + (e.shiftKey ? -1 : 1) + buttons.length)%buttons.length].focus();
+      } else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+    main.onwheel = e => { e.preventDefault(); zoom(scale*(e.deltaY<0?1.2:1/1.2),e.clientX-innerWidth/2,e.clientY-innerHeight/2); };
+    main.onclick = e => { if (e.target === main) close(); };
+    img.onpointerdown = e => {
+      if (e.button) return;
+      img.setPointerCapture(e.pointerId);
+      drag = { ax:e.clientX, ay:e.clientY, x,y };
+    };
+    img.onpointermove = e => {
+      if (!drag || scale === 1) return;
+      x = drag.x+e.clientX-drag.ax;
+      y = drag.y+e.clientY-drag.ay;
+      paint();
+    };
+    img.onpointerup = e => {
+      if (!drag) return;
+      const click = Math.hypot(e.clientX-drag.ax,e.clientY-drag.ay)<4;
+      drag = null;
+      if (click) zoom(scale === 1 ? 2 : 1,e.clientX-innerWidth/2,e.clientY-innerHeight/2);
+      else paint();
+    };
+    img.onpointercancel = () => { drag=null; paint(); };
+    img.onerror = () => img.alt = T("картинка не открылась","couldn't open the picture");
+    img.onload = paint;
+    addEventListener("keydown",key,true);
+    addEventListener("resize",paint);
+    addEventListener("popstate",close);
+    window.navigation?.addEventListener("navigate",close);
     document.body.append(box);
-    box.focus({ preventScroll: true });
-    ease(box, [{ opacity: 0 }, { opacity: 1 }], 150);
-    ease(img, [{ transform: "scale(.96)" }, { transform: "none" }], 190);
+    box.focus({preventScroll:true});
+    turn(0);
+    ease(box,[{opacity:0},{opacity:1}],130);
   };
 
   // a few site links send you off to a separate page just to type a comment: "reply" under a comment on themed profiles,
@@ -689,6 +798,7 @@
     me = lastMe = null;
     window.__st?.closeMini?.();
     window.__st?.activity?.logout();
+    window.__st?.pages?.reset();
     window.__st?.settingsAvatar?.("");
     if (told !== "out") say({ t: "me" });
     if (told !== "out") say({ t: "who", list: [], n: 0 });
@@ -698,6 +808,7 @@
   };
   async function hello() {
     me ??= (await get("/auth/me")).id;
+    window.__st?.pages?.identify(me);
     const p = await get("/people/" + me);
     const s = JSON.stringify([p.id, p.display_name, p.username, p.mood, p.status, p.avatar_id]);
     if (s === told) return;
@@ -884,6 +995,7 @@
     // just left the page where you edit yourself
     if (/^\/(edit_|settings)/.test(place) && live) hello().catch(() => {});
     place = p;
+    window.__st?.pages?.update();
     say({ t: "at", path: p });
     visit();
   };

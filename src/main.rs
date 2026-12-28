@@ -255,11 +255,13 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         .with_initialization_script_for_main_only(web!("rf/posts.js"), false)
         .with_initialization_script_for_main_only(web!("rf/post.js"), false)
         .with_initialization_script_for_main_only(web!("rf/people.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/clubs.js"), false)
         .with_initialization_script_for_main_only(web!("rf/classic.js"), false)
         .with_initialization_script_for_main_only(web!("rf/profile.js"), false)
         .with_initialization_script_for_main_only(web!("rf/account.js"), false)
         .with_initialization_script_for_main_only(web!("mini.js"), false)
         .with_initialization_script_for_main_only(web!("activity.js"), false)
+        .with_initialization_script_for_main_only(web!("workspace.js"), false)
         .with_initialization_script_for_main_only(web!("rf/start.js"), false)
         .with_background_color(bg)
         .with_hotkeys_zoom(true)
@@ -392,6 +394,7 @@ fn watch(view: &WebView, acct: &str) -> windows::core::Result<()> {
 
 /// one account: its own engine, its own cookies, its own page. only one is on screen, the rest just listen
 struct Tab {
+    pages: side::Pages,
     id: String,
     connected: Option<bool>,
     view: WebView,
@@ -427,7 +430,7 @@ impl Tab {
         let mut ctx = WebContext::new(Some(engine_dir(id)));
         let view = webview(&mut ctx, w, bg, rest(w, side_width(w, set)), id)?;
         let _ = view.zoom(set.zoom);
-        Ok(Tab { connected: None, id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false, fell: None })
+        Ok(Tab { pages: side::Pages::default(), connected: None, id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false, fell: None })
     }
 }
 
@@ -720,7 +723,8 @@ impl App {
             let line = if self.set.field == "status" && self.writes() { tab.status.clone() } else { tab.mood.clone() };
             (d.me, d.mood, d.who, d.chats, d.at, d.messages, d.other) = (tab.me.clone(), line, tab.who.clone(), tab.chats, tab.at.clone(), tab.messages, tab.other);
             d.next = next;
-            (d.back, d.forth) = (tab.back, tab.forth);
+            d.pages.clone_from(&tab.pages);
+            (d.back, d.forth) = tab.pages.arrows.unwrap_or((tab.back, tab.forth));
             (d.online, d.online_n) = if s.friends { (tab.online.clone(), tab.online_n) } else { (vec![], 0) };
         });
     }
@@ -785,6 +789,12 @@ impl App {
     fn side(&mut self, a: side::Act) {
         use media::Cmd;
         match a {
+            side::Act::Pages(action, n) => {
+                self.run(&format!("window.__st?.pages?.command('{action}', {n})"));
+                let _ = self.view().focus();
+            }
+            side::Act::OpenPage(path) => self.run(&format!("window.__st?.pages?.open({})", json!(path))),
+            side::Act::Move(from, to) => self.change("pins", &json!(side::move_section(&self.set.pins, from, to))),
             side::Act::Go(p) => {
                 self.run("window.__st?.close&&__st.close()");
                 self.go(&p);
@@ -1094,7 +1104,7 @@ impl App {
             ("tray", Some(on), _) => s.tray = on,
             ("pins", ..) => {
                 let order = side::nav_order(v.as_str().unwrap_or_default());
-                s.pins = order[..4].iter().map(|&n| (b'0' + n as u8) as char).collect();
+                s.pins = order.iter().map(|&n| (b'0' + n as u8) as char).collect();
             }
             ("news", Some(on), _) => s.news = on,
             ("fresh", Some(on), _) => s.fresh = on,
@@ -1579,7 +1589,7 @@ impl App {
         let here = k == self.cur;
         let kind = v["t"].as_str().unwrap_or("").to_string();
         // the accounts in the background only get to say what's new and where they are
-        if !here && !["connection", "at", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free", "oops", "tidy"].contains(&kind.as_str()) {
+        if !here && !["connection", "at", "pages", "clubs", "counts", "gone", "toast", "many", "me", "who", "online", "sent", "pulled", "free", "oops", "tidy"].contains(&kind.as_str()) {
             return;
         }
         v["acct"] = json!(acct);
@@ -1659,6 +1669,22 @@ impl App {
                 self.tabs[k].connected = v["ok"].as_bool();
                 if here { self.show(); }
             }
+            Some("pages") => {
+                let pages = &mut self.tabs[k].pages;
+                pages.names = v["names"].as_array().into_iter().flatten().take(24)
+                    .map(|s| s.as_str().unwrap_or("").chars().take(90).collect()).collect();
+                pages.active = (v["active"].as_u64().unwrap_or(0) as usize).min(pages.names.len().saturating_sub(1));
+                pages.arrows = (v["managed"] == true).then_some((v["back"] == true, v["forward"] == true));
+                if here { self.show(); }
+            }
+            Some("clubs") => {
+                self.tabs[k].pages.clubs = v["list"].as_array().into_iter().flatten().take(6).filter_map(|c| {
+                    let slug = c["slug"].as_str()?;
+                    if slug.is_empty() || slug.len() > 64 || !slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') { return None; }
+                    Some((c["name"].as_str()?.chars().take(40).collect(), format!("/club/{slug}"), c["unread"].as_u64().unwrap_or(0).min(20)))
+                }).collect();
+                if here { self.show(); }
+            }
             Some("at") => {
                 self.tabs[k].at = v["path"].as_str().unwrap_or("").into();
                 self.show();
@@ -1730,7 +1756,8 @@ fn notes(lang: &str) -> Option<Value> {
     // the state goes out on every song change, no need to parse this every time
     static ALL: OnceLock<Value> = OnceLock::new();
     let all = ALL.get_or_init(|| serde_json::from_str(include_str!("../web/changes.json")).unwrap_or(Value::Null));
-    let l = all[update::VERSION][lang].as_array()?;
+    let notes = all.get(update::LABEL).or_else(|| all.get(update::VERSION))?;
+    let l = notes[lang].as_array()?;
     (!l.is_empty()).then(|| json!(l))
 }
 
