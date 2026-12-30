@@ -19,6 +19,7 @@ macro_rules! web {
     };
 }
 
+mod apps;
 mod extras;
 mod games;
 mod icon;
@@ -82,8 +83,12 @@ const OWN: &str = "https://spaceten.localhost/";
 pub enum Msg {
     /// show the window, and go somewhere if there's a path
     Open(Option<String>),
-    /// a link on the site that wanted a new window. it doesn't get one
-    Go(String),
+    /// a link from an account that asked for a new window
+    Go(String, String),
+    /// launch an app with the account that followed the play link
+    Play(String, String),
+    Player(tao::window::WindowId, apps::Action),
+    SignIn(tao::window::WindowId, String),
     Menu(u32),
     /// the page said something. which account, what
     Page(String, String),
@@ -214,8 +219,7 @@ fn engine_dir(acct: &str) -> PathBuf {
     dir().join(if acct == "a0" { "engine".into() } else { format!("engine-{acct}") })
 }
 
-fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acct: &str) -> wry::Result<WebView> {
-    let js = |s: &str| s.replace("{SITE}", SITE);
+fn browser_args(acct: &str) -> String {
     // edge basically freezes timers of hidden pages after a few minutes, and the site would keep losing its connection. we live in the background, so no thanks
     let args = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling,CalculateNativeWinOcclusion \
         --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows \
@@ -227,9 +231,15 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         Some(p) => format!("--remote-debugging-port={}", p + shift),
         None => a.into(),
     }).collect::<Vec<_>>().join(" ");
-    let args = if TEST { format!("{args} {extra}") } else { args.into() };
+    if TEST { format!("{args} {extra}") } else { args.into() }
+}
+
+fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acct: &str) -> wry::Result<WebView> {
+    let js = |s: &str| s.replace("{SITE}", SITE);
+    let source = acct.to_string();
+    let popup = source.clone();
     let view = WebViewBuilder::with_web_context(ctx)
-        .with_additional_browser_args(args)
+        .with_additional_browser_args(browser_args(acct))
         // https, so the site's own https page may load sticker pictures from here
         .with_https_scheme(true)
         .with_custom_protocol("spaceten".into(), |_, rq| {
@@ -256,6 +266,7 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         .with_initialization_script_for_main_only(web!("rf/post.js"), false)
         .with_initialization_script_for_main_only(web!("rf/people.js"), false)
         .with_initialization_script_for_main_only(web!("rf/clubs.js"), false)
+        .with_initialization_script_for_main_only(web!("rf/apps.js"), false)
         .with_initialization_script_for_main_only(web!("rf/classic.js"), false)
         .with_initialization_script_for_main_only(web!("rf/profile.js"), false)
         .with_initialization_script_for_main_only(web!("rf/account.js"), false)
@@ -267,16 +278,19 @@ fn webview(ctx: &mut WebContext, w: &Window, bg: (u8, u8, u8, u8), at: Rect, acc
         .with_hotkeys_zoom(true)
         .with_clipboard(true)
         .with_devtools(TEST)
-        .with_navigation_handler(|u| {
+        .with_navigation_handler(move |u| {
+            if local(&u).is_some_and(|p| apps::launch(&source, p)) {
+                return false;
+            }
             let ours = u == "about:blank" || u.starts_with(OWN) || local(&u).is_some();
             if !ours {
                 win::open_url(&u);
             }
             ours
         })
-        .with_new_window_req_handler(|u| {
+        .with_new_window_req_handler(move |u| {
             match local(&u) {
-                Some(p) => tell(Msg::Go(p.into())),
+                Some(p) => tell(Msg::Go(popup.clone(), p.into())),
                 None => win::open_url(&u),
             }
             false
@@ -398,6 +412,7 @@ struct Tab {
     id: String,
     connected: Option<bool>,
     view: WebView,
+    players: Vec<apps::Player>,
     _ctx: WebContext,
     /// numbers of our scripts inside the engine
     scripts: Vec<String>,
@@ -430,7 +445,7 @@ impl Tab {
         let mut ctx = WebContext::new(Some(engine_dir(id)));
         let view = webview(&mut ctx, w, bg, rest(w, side_width(w, set)), id)?;
         let _ = view.zoom(set.zoom);
-        Ok(Tab { pages: side::Pages::default(), connected: None, id: id.into(), view, _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false, fell: None })
+        Ok(Tab { pages: side::Pages::default(), connected: None, id: id.into(), view, players: vec![], _ctx: ctx, scripts: vec![], waiting: 0, again: false, start: Some(start.into()), messages: 0, other: 0, me: None, mood: String::new(), status: String::new(), who: vec![], chats: 0, online: vec![], online_n: 0, at: String::new(), back: false, forth: false, fell: None })
     }
 }
 
@@ -531,6 +546,9 @@ impl App {
     }
 
     fn go(&self, p: &str) {
+        if apps::launch(&self.tabs[self.cur].id, p) {
+            return;
+        }
         // a picture or a file isn't a page. the site can't show it, so pictures open in the viewer and the rest in your browser
         if p.starts_with("/api/v1/media/") {
             return self.run(&format!("window.__st?.view?__st.view({}):0", json!(p)));
@@ -1055,6 +1073,7 @@ impl App {
         if self.cur == k {
             self.turn(0);
         }
+        self.tabs[k].players.clear();
         let t = self.tabs.remove(k);
         if self.cur > k {
             self.cur -= 1;
@@ -1104,7 +1123,7 @@ impl App {
             ("tray", Some(on), _) => s.tray = on,
             ("pins", ..) => {
                 let order = side::nav_order(v.as_str().unwrap_or_default());
-                s.pins = order.iter().map(|&n| (b'0' + n as u8) as char).collect();
+                s.pins = side::encode_order(&order);
             }
             ("news", Some(on), _) => s.news = on,
             ("fresh", Some(on), _) => s.fresh = on,
@@ -1343,6 +1362,9 @@ impl App {
             return;
         }
         if self.ready.is_some() {
+            if self.playing_app() {
+                return;
+            }
             // restarting in the middle of a song is rude
             let loud = self.tabs.iter().any(|t| {
                 let mut loud = windows::Win32::Foundation::BOOL(0);
@@ -1595,6 +1617,11 @@ impl App {
         v["acct"] = json!(acct);
         match v["t"].as_str() {
             Some("counts") => self.count(k, v["messages"].as_u64().unwrap_or(0), v["other"].as_u64().unwrap_or(0)),
+            Some("play") => {
+                if let Some(path) = v["path"].as_str() {
+                    apps::launch(acct, path);
+                }
+            }
             Some("gone") => toast::gone(&v),
             Some("account") => match v["do"].as_str() {
                 Some("add") => self.add(),
@@ -1651,7 +1678,7 @@ impl App {
                 _ => self.switch(v["id"].as_str().unwrap_or(""), v["on"] == true),
             },
             Some("free") if !here => self.typing |= v["ok"] != true,
-            Some("free") if v["ok"] == true && self.ready.is_some() && self.set.updates => self.upgrade(v["at"].as_str().unwrap_or("/")),
+            Some("free") if v["ok"] == true && self.ready.is_some() && self.set.updates && !self.playing_app() => self.upgrade(v["at"].as_str().unwrap_or("/")),
             Some("mood") => self.moody(&v),
             Some("stickers") if stickers::slow(v["do"].as_str().unwrap_or("")) => {
                 let (acct, n) = (acct.to_string(), v["n"].clone());
@@ -1696,9 +1723,10 @@ impl App {
             }
             Some("me") => {
                 let me = v["name"].as_str().map(|n| person(&v, n));
-                if me.is_none() && here {
+                if me.is_none() {
+                    self.tabs[k].players.clear();
                     // somebody logged out. the next one has their own mood
-                    self.mood = None;
+                    if here { self.mood = None; }
                 }
                 if let Some(p) = &me {
                     if self.set.names.get(acct) != Some(&p.name) {
@@ -1931,7 +1959,12 @@ fn main() {
             let _ = std::fs::remove_dir_all(engine_dir(&id));
         }
     }
-    let start = to.or(at).unwrap_or("/".into());
+    let mut start = to.or(at).unwrap_or("/".into());
+    // a play link on a cold start still leaves a real page in the main window
+    if let Some(id) = apps::play_id(&start) {
+        tell(Msg::Play(set.current.clone(), start.clone()));
+        start = format!("/apps/{id}");
+    }
     let mut tabs = vec![];
     for id in set.accounts.clone() {
         let mut tries = 0;
@@ -1993,9 +2026,15 @@ fn main() {
         tell(Msg::Tick);
     });
 
-    events.run(move |event, _, flow| {
+    events.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;
         match event {
+            // the player WebView follows its own window's size and focus
+            Event::WindowEvent { window_id, event, .. } if window_id != app.window.id() => {
+                if matches!(event, WindowEvent::CloseRequested | WindowEvent::Destroyed) {
+                    app.player(window_id, apps::Action::Close);
+                }
+            }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 if app.set.tray {
                     app.hide();
@@ -2039,23 +2078,31 @@ fn main() {
                             None => (None, p),
                         };
                         // switch while it's still hidden, so you don't see the wrong account first
-                        if let Some(k) = acct.and_then(|a| app.tab(&a)) {
-                            app.turn(k);
-                        }
+                        let account = acct.as_ref().and_then(|a| app.tab(a));
+                        if let Some(k) = account { app.turn(k); }
                         app.open();
-                        app.go(&p);
+                        if acct.is_none() || account.is_some() {
+                            app.go(&p);
+                        }
                     } else {
                         app.open();
                     }
                 }
-                Msg::Go(p) => app.go(&format!("/{}", p.trim_start_matches('/'))),
+                Msg::Go(acct, p) => {
+                    if acct == app.tabs[app.cur].id {
+                        app.go(&format!("/{}", p.trim_start_matches('/')));
+                    }
+                }
+                Msg::Play(acct, path) => app.play(target, &acct, &path),
+                Msg::Player(id, action) => app.player(id, action),
+                Msg::SignIn(owner, url) => app.sign_in(target, owner, &url),
                 Msg::Page(a, b) => app.page(&a, &b),
                 Msg::Script(a, id) => app.script(&a, id),
                 Msg::Reply(a, chat, text) => app.reply(&a, &chat, &text),
                 Msg::Extras(v) => app.fresh(v),
                 Msg::Tick => app.tick(),
                 Msg::Beat => app.beat(),
-                Msg::Free if app.ready.is_some() && !app.typing => app.run("window.__st&&__st.free()"),
+                Msg::Free if app.ready.is_some() && !app.typing && !app.playing_app() => app.run("window.__st&&__st.free()"),
                 Msg::Free => {}
                 Msg::Stickers(acct, ok, data, n) => {
                     if let Some(k) = app.tab(&acct) {

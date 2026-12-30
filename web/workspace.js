@@ -9,7 +9,7 @@
     if (typeof path !== "string" || !path || path.length > 4096) return "";
     try {
       const u = new URL(path, location.origin);
-      if (u.origin === location.origin && !/^\/(?:api|public|assets|login|signup|auth|logout|reset_password|verify|invite)(?:\/|$)/i.test(u.pathname)
+      if (u.origin === location.origin && !/^\/(?:api|public|assets|apps\/authorize|login|signup|auth|logout|reset_password|verify|invite)(?:\/|$)/i.test(u.pathname)
         && !u.pathname.startsWith("//") && !/[?&](?:token|code|key|password)=/i.test(u.search))
         return u.pathname + u.search + u.hash;
     } catch {}
@@ -18,7 +18,7 @@
   const names = () => ({
     home:T("домой","home"), messenger:T("сообщения","messages"), browse:T("люди","people"),
     activity:T("активность","activity"), blog:T("блог","blog"), forum:T("форум","forum"),
-    clubs:T("клубы","clubs"), favs:T("избранное","favorites"), layouts:T("лейауты","layouts"),
+    clubs:T("клубы","clubs"), apps:T("игры и приложения","games and apps"), favs:T("избранное","favorites"), layouts:T("лейауты","layouts"),
     bulletins:T("бюллетени","bulletins"), settings:T("настройки","settings")
   });
   const title = path => {
@@ -45,7 +45,7 @@
   // Page reloads replace the document, including this script. Keep only the
   // open routes until the next load, without page titles, forms or back stacks.
   const snapshot = "st.reloadTabs";
-  const resumable = path => local(path) && /^\/(?:home|profile|messenger|browse|people|activity|friends|blog|entry|forum|club|clubs|favs|layouts|bulletin|bulletins|create_blog|create_bulletin)(?:\/|$)/.test(path);
+  const resumable = path => local(path) && /^\/(?:home|profile|messenger|browse|people|activity|friends|blog|entry|forum|club|clubs|apps|favs|layouts|bulletin|bulletins|create_blog|create_bulletin)(?:\/|$)/.test(path);
   let pending = read(snapshot, sessionStorage);
   try { sessionStorage.removeItem(snapshot); } catch {}
   addEventListener("pagehide", () => {

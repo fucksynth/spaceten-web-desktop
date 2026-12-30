@@ -42,7 +42,7 @@ starting with windows is off until you turn it on.
 
 since 1.1.0 it's almost only the api that's left from spaceten, the pages are ours: home,
 blogs, bulletins, the forum, layouts, posts with comments, people, friends and requests, activity,
-profiles, editors, the account and reports.
+profiles, clubs, games and apps, editors, the account and reports.
 
 - **window style**: settings → looks. reforged gives you our pages, spaceten original gives you
   the site's, icq classic gives you ours with smaller panels and raised buttons. the icons on the
@@ -103,13 +103,17 @@ people's html and css, `classic.js` is a themed profile the site's way, the othe
   paste or drop. `enter` sends, `shift` + `enter` is a new line
 - **pictures in blog posts without code**: "insert picture" in the blog editor puts the photo right
   into the text, paste and drop work too
-- **search**. `ctrl` + `k` finds people, clubs, messages and posts. it checks titles and previews
+- **search**. `ctrl` + `k` finds people, clubs, games, apps, messages and posts. it checks titles and previews
   in blogs, bulletins and the forum, one page from each and up to 80 chats at a time.
   click “search more” to keep going
 - **drafts**. `ctrl` + `shift` + `d` shows unfinished posts, comments and messages for this account.
   click a draft to pick up where you left off. you'll need to attach files again
 - **history**. `ctrl` + `h` shows up to 80 recent pages. chats, search and settings stay out.
   “clear” removes the whole list
+- **games and apps**. open “more” → “games and apps” or press `alt` + `g`.
+  pick a game and click “launch”. it opens in its own window, so your tabs stay put and the music
+  keeps playing. sign in with spaceten in a small window over the game. closing it leaves the game open.
+  click “launch” again to return to the same game. you can disconnect an app from your account on its page
 - **clubs**: more → clubs. find one by name or category, join and write a post.
   “my clubs” lists the ones you've joined. in your own club you can edit the description,
   approve requests and pick editors. to change privacy or renew the invite link,
@@ -147,6 +151,7 @@ all of them live in settings → hotkeys, click one and press your own. backspac
 | --- | --- |
 | home, messages, activity, people, blog, bulletins, forum, layouts, favorites | `alt` + `1` … `9` |
 | clubs | `alt` + `0` |
+| games and apps | `alt` + `g` |
 | search | `ctrl` + `k` |
 | open / close a tab | `ctrl` + `t` / `ctrl` + `w` |
 | reopen a closed tab | `ctrl` + `shift` + `t` |

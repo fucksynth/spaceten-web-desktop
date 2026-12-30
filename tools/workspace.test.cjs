@@ -69,7 +69,7 @@ test("each tab has its own back stack and scroll, even at the same address", () 
 
 test("unsafe routes stay out, protected forms stay put and the last tab stays open", () => {
   const { pages, state, location } = app();
-  for (const p of ["//other.test/", "/api/v1/media/1", "/login", "/auth", "/home?token=x"])
+  for (const p of ["//other.test/", "/api/v1/media/1", "/apps/authorize?client_id=x", "/login", "/auth", "/home?token=x"])
     assert.equal(pages.open(p), false);
   pages.command("close");
   assert.equal(pages.list().length, 1);
@@ -86,12 +86,16 @@ test("unsafe routes stay out, protected forms stay put and the last tab stays op
 test("a reload restores routes only for the same account, without searches", () => {
   const { pages, sessionStorage, events } = app();
   pages.open("/clubs?q=letters", true);
+  pages.open("/apps?category=games", true);
   pages.open("/settings", true);
   events.pagehide();
   const next = app({ sessionStorage, reload:true });
-  assert.equal(next.pages.list().length, 2);
+  assert.equal(next.pages.list().length, 3);
   next.pages.command("next");
   assert.equal(next.location.pathname, "/clubs");
+  assert.equal(next.location.search, "");
+  next.pages.command("next");
+  assert.equal(next.location.pathname, "/apps");
   assert.equal(next.location.search, "");
   next.events.pagehide();
   assert.equal(app({ sessionStorage, reload:true, user:"two" }).pages.list().length, 1);

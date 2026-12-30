@@ -6,7 +6,7 @@
 
   const T = {
     ru: {
-      g_app: "программа", g_toast: "всплывающие уведомления", selfup: "обновляться самой", selfup2: "выключишь — новую версию ставишь сам: настройки → о программе", has: "есть новая версия", g_pages: "страницы", wideness: "вид", g_design: "оформление", g_version: "версия", show: "показать", write: "написать", site2: "помощь и поддержка самого spaceten", from2: "для плеера и для трека в профиле", profile: "профиль", onlysite: "в reforged не нужен: там это уже есть", onlychat: "нужен только в чате сайта, в нашем это уже есть", look: "вид", account: "аккаунт", photo: "фото", state_: "статус", words: "о себе", links: "ссылки", edit3: "что о тебе видно", edit2: "страницы, где это меняется", nologin: "ты не вошёл, настраивать пока нечего", login: "войти", title: "настройки", close: "закрыть", g_sound: "звук", g_carry: "перенос", g_player: "плеер", g_mood: "что ты слушаешь и во что играешь", general: "общее", music: "звук", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_clubs: "клубы", k_search: "поиск", k_newTab: "новая вкладка", k_closeTab: "закрыть вкладку", k_undoTab: "вернуть закрытую вкладку", k_nextTab: "следующая вкладка", k_prevTab: "предыдущая вкладка", k_history: "история", k_drafts: "черновики", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
+      g_app: "программа", g_toast: "всплывающие уведомления", selfup: "обновляться самой", selfup2: "выключишь — новую версию ставишь сам: настройки → о программе", has: "есть новая версия", g_pages: "страницы", wideness: "вид", g_design: "оформление", g_version: "версия", show: "показать", write: "написать", site2: "помощь и поддержка самого spaceten", from2: "для плеера и для трека в профиле", profile: "профиль", onlysite: "в reforged не нужен: там это уже есть", onlychat: "нужен только в чате сайта, в нашем это уже есть", look: "вид", account: "аккаунт", photo: "фото", state_: "статус", words: "о себе", links: "ссылки", edit3: "что о тебе видно", edit2: "страницы, где это меняется", nologin: "ты не вошёл, настраивать пока нечего", login: "войти", title: "настройки", close: "закрыть", g_sound: "звук", g_carry: "перенос", g_player: "плеер", g_mood: "что ты слушаешь и во что играешь", general: "общее", music: "звук", themes: "темы", plugins: "плагины", alerts: "уведомления", friends: "друзья в сети", friends2: "строка с лицами над плеером. клик — профиль", follow: "слежу за записями", follow2: "«следить за записями» в меню «…» на профиле человека. его новые записи в блоге, бюллетени и темы на форуме придут уведомлением", nofollow: "пока ни за кем. открой профиль, и в «…» сверху нажми «следить за записями»", unfollow: "убрать", share: "в маркет", thmarket: "темы приходят из открытого репозитория на github. свою можно предложить кнопкой «в маркет» под ней", keys: "клавиши", keys2: "нажми на сочетание и задай своё. backspace — выключить", press: "нажми клавиши…", nokey: "—", reset: "как было", needmod: "нужен ctrl или alt", k_home: "главная", k_messages: "сообщения", k_activity: "активность", k_people: "люди", k_blog: "блог", k_bulletins: "бюллетени", k_forum: "форум", k_layouts: "лейауты", k_favs: "избранное", k_clubs: "клубы", k_apps: "игры и приложения", k_search: "поиск", k_newTab: "новая вкладка", k_closeTab: "закрыть вкладку", k_undoTab: "вернуть закрытую вкладку", k_nextTab: "следующая вкладка", k_prevTab: "предыдущая вкладка", k_history: "история", k_drafts: "черновики", k_settings: "настройки", k_design: "оформление профиля", k_back: "назад", k_forward: "вперёд", k_reload: "обновить страницу", ksite: "разделы", kdo: "действия",
       side: "панель слева", side2: "в узком окне сожмётся сама", wide: "широкая", slim: "только значки", news: "кто написал", news2: "строка сверху панели. нет новых, нет и строки",
       pages: "стиль окна", pages2: "цвета у каждого стиля свои. у чата свой переключатель, в шапке беседы", pinned: "над «ещё»", pinRow: "строка", sections: "найти раздел", noSection: "такого раздела нет", speak: "язык", speak2: "программы и сайта", system: "как в windows", zoom: "масштаб сайта", volume: "громкость", beeps: "звуки сайта", auto: "запускать вместе с windows", tray: "крестик прячет в трей", live: "новое появляется само", live2: "посты и комментарии на открытой странице подтягиваются без перезагрузки",
       site: "сайт", help: "помощь", support: "поддержать spaceten", logout: "выйти из аккаунта",
@@ -33,7 +33,7 @@
       seek: "поиск по spaceten", chats: "в переписках", people: "искать людей", folk: "люди", typing: "ищу…", nothing: "в переписках не нашлось", deaf: "сайт не ответил, попробуй ещё раз", short: "напиши хотя бы две буквы", you: "ты", hint: "↑↓ выбрать · enter открыть · esc закрыть",
     },
     en: {
-      g_app: "the app", g_toast: "pop-up notifications", selfup: "update by itself", selfup2: "turn it off and you install updates yourself: settings → about", has: "there's a new version", g_pages: "pages", wideness: "size", g_design: "looks", g_version: "version", show: "show", write: "write", site2: "help and support of spaceten itself", from2: "for the player and for the song in your profile", profile: "profile", onlysite: "not needed in reforged, it's built in there", onlychat: "only for the site's own chat, ours has it built in", look: "looks", account: "account", photo: "photo", state_: "status", words: "about you", links: "links", edit3: "what people see", edit2: "the pages where you change it", nologin: "you're not logged in, nothing to set up yet", login: "log in", title: "settings", close: "close", g_sound: "sound", g_carry: "moving", g_player: "player", g_mood: "what you listen to and play", general: "general", music: "sound", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_clubs: "clubs", k_search: "search", k_newTab: "new tab", k_closeTab: "close tab", k_undoTab: "reopen closed tab", k_nextTab: "next tab", k_prevTab: "previous tab", k_history: "history", k_drafts: "drafts", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
+      g_app: "the app", g_toast: "pop-up notifications", selfup: "update by itself", selfup2: "turn it off and you install updates yourself: settings → about", has: "there's a new version", g_pages: "pages", wideness: "size", g_design: "looks", g_version: "version", show: "show", write: "write", site2: "help and support of spaceten itself", from2: "for the player and for the song in your profile", profile: "profile", onlysite: "not needed in reforged, it's built in there", onlychat: "only for the site's own chat, ours has it built in", look: "looks", account: "account", photo: "photo", state_: "status", words: "about you", links: "links", edit3: "what people see", edit2: "the pages where you change it", nologin: "you're not logged in, nothing to set up yet", login: "log in", title: "settings", close: "close", g_sound: "sound", g_carry: "moving", g_player: "player", g_mood: "what you listen to and play", general: "general", music: "sound", themes: "themes", plugins: "plugins", alerts: "notifications", friends: "friends online", friends2: "a row of faces above the player. click one for their profile", follow: "following posts", follow2: "\"follow posts\" in the … menu on someone's profile. their new blog entries, bulletins and forum topics come as notifications", nofollow: "nobody yet. open a profile and pick \"follow posts\" in the … menu on top", unfollow: "remove", share: "to the market", thmarket: "themes come from an open repo on github. suggest yours with the \"to the market\" button under it", keys: "hotkeys", keys2: "click a combo and press your own. backspace turns it off", press: "press keys…", nokey: "—", reset: "reset", needmod: "needs ctrl or alt", k_home: "home", k_messages: "messages", k_activity: "activity", k_people: "people", k_blog: "blog", k_bulletins: "bulletins", k_forum: "forum", k_layouts: "layouts", k_favs: "favorites", k_clubs: "clubs", k_apps: "games and apps", k_search: "search", k_newTab: "new tab", k_closeTab: "close tab", k_undoTab: "reopen closed tab", k_nextTab: "next tab", k_prevTab: "previous tab", k_history: "history", k_drafts: "drafts", k_settings: "settings", k_design: "profile designer", k_back: "back", k_forward: "forward", k_reload: "reload the page", ksite: "sections", kdo: "actions",
       side: "the panel", side2: "shrinks on its own in a narrow window", wide: "wide", slim: "icons only", news: "who wrote", news2: "a row on top of the panel. nothing new, no row",
       pages: "window style", pages2: "each style remembers its colors. chat has its own switch at the top of the conversation", pinned: 'above "more"', pinRow: "row", sections: "find a section", noSection: "no section found", speak: "language", speak2: "of the app and the site", system: "same as windows", zoom: "site zoom", volume: "volume", beeps: "site sounds", auto: "start with windows", tray: "x hides to tray", live: "new stuff shows up by itself", live2: "posts and comments on the open page load in without a reload",
       site: "site", help: "help", support: "support spaceten", logout: "log out",
@@ -127,8 +127,8 @@
     draw();
   }
   // hotkeys: id, what it does, the combo it comes with. yours live in state.keys and win over these
-  const GO = { home: "/home", messages: "/messenger", activity: "/activity", people: "/browse", blog: "/blog", bulletins: "/bulletins", forum: "/forum", layouts: "/layouts", favs: "/favs", clubs: "/clubs" };
-  const HOT = [...Object.keys(GO).map((k, i) => [k, "alt+Digit" + ((i + 1) % 10)]), ["search", "ctrl+KeyK"], ["settings", "ctrl+Comma"], ["design", "ctrl+KeyE"], ["back", "alt+ArrowLeft"], ["forward", "alt+ArrowRight"], ["reload", ""],
+  const GO = { home: "/home", messages: "/messenger", activity: "/activity", people: "/browse", blog: "/blog", bulletins: "/bulletins", forum: "/forum", layouts: "/layouts", favs: "/favs", clubs: "/clubs", apps: "/apps" };
+  const HOT = [...Object.keys(GO).map((k, i) => [k, k === "apps" ? "alt+KeyG" : "alt+Digit" + ((i + 1) % 10)]), ["search", "ctrl+KeyK"], ["settings", "ctrl+Comma"], ["design", "ctrl+KeyE"], ["back", "alt+ArrowLeft"], ["forward", "alt+ArrowRight"], ["reload", ""],
     ["newTab", "ctrl+KeyT"], ["closeTab", "ctrl+KeyW"], ["undoTab", "ctrl+shift+KeyT"],
     ["nextTab", "ctrl+Tab"], ["prevTab", "ctrl+shift+Tab"], ["history", "ctrl+KeyH"], ["drafts", "ctrl+shift+KeyD"],
     ...Array.from({ length:10 }, (_,i) => ["account"+i, "ctrl+alt+Digit"+((i+1)%10)])];
@@ -589,8 +589,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     return el("label", { className: "row", "data-k": key }, label(title, about), s);
   }
   function pinnedRows(w) {
-    const options = ["home","messages","activity","people","blog","bulletins","forum","layouts","favs","clubs"].map((key,i) => [String(i), w["k_" + key]]);
-    const pins = [...new Set([...(state.pins || ""), ..."0123456789"])];
+    const options = Object.keys(GO).map((key,i) => [i.toString(36), w["k_" + key]]);
+    const pins = [...new Set([...(state.pins || ""), ...options.map(([id]) => id)])];
     const rows = pins.slice(0, 4).map((id, i) => pick("pin" + i, w.pinRow + " " + (i + 1), "", id, options, value => {
       const other = pins.indexOf(value);
       if (other >= 0) pins[other] = pins[i];
@@ -1396,12 +1396,12 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     ined.hidden = true;
   }
 
-  // Ctrl+K. Only people, clubs and messages accept a search query on the site.
+  // Ctrl+K. The site searches people, clubs, apps and messages. Posts are filtered here.
   // Entries are filtered here, one page of each kind at a time.
   let asked = 0, picked = 0, shownQ = "", scope = "all";
   const scopes = () => state?.lang === "ru"
-    ? { all:"всё", chats:"чаты", people:"люди", clubs:"клубы", posts:"записи", drafts:"черновики", history:"история", tabs:"вкладки" }
-    : { all:"all", chats:"chats", people:"people", clubs:"clubs", posts:"posts", drafts:"drafts", history:"history", tabs:"tabs" };
+    ? { all:"всё", chats:"чаты", people:"люди", clubs:"клубы", apps:"игры и приложения", posts:"записи", drafts:"черновики", history:"история", tabs:"вкладки" }
+    : { all:"all", chats:"chats", people:"people", clubs:"clubs", apps:"games and apps", posts:"posts", drafts:"drafts", history:"history", tabs:"tabs" };
   const msg = (ru,en) => state?.lang === "ru" ? ru : en;
   function choose(key) {
     scope = key;
@@ -1490,7 +1490,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     function draw() {
       if (!current()) return;
       const selected = res.querySelector('.it[aria-selected="true"]')?.dataset.result;
-      const kids = [], keys = any ? ["people","clubs","posts","chats"] : [scope];
+      const kids = [], keys = any ? ["people","clubs","apps","posts","chats"] : [scope];
       for (const k of keys) {
         const list = groups[k] || [];
         if (any && !list.length && !more[k] && !busy.has(k) && !errors.has(k)) continue;
@@ -1538,27 +1538,26 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       try { await work(); } catch { errors.add(k); }
       finally { busy.delete(k); draw(); }
     };
-    const get = async (path,params) => {
-      const result = await st.rf.get(path+"?"+new URLSearchParams(params));
-      return Array.isArray(result) ? result : result.items;
-    };
     function directory(k, params, size, row) {
       let page = 0;
       const seen = new Set(), found = groups[k] = [];
       const load = async () => {
-        const list = await get("/"+k, { ...params, page:++page });
+        const data = await st.rf.get("/"+k+"?"+new URLSearchParams({ ...params, page:++page }));
+        const list = Array.isArray(data) ? data : data.items;
         const before = seen.size;
         for (const item of list.slice(0,size)) {
           const result = row(item);
           if (!seen.has(result.path)) found.push(result);
           seen.add(result.path);
         }
-        if (seen.size > before && list.length >= (k === "clubs" ? size+1 : size) && page < 1000) more[k] = load;
+        const next = data.has_more ?? (list.length >= (k === "clubs" ? size+1 : size));
+        if (seen.size > before && next && page < 1000) more[k] = load;
       };
       job(k,load);
     }
     directory("people",{view:"all",q:q.slice(0,80),limit:24},24,p=>({name:st.rf.name(p),text:"@"+p.username,path:st.rf.to(p)}));
     directory("clubs",{mine:false,category:"",q:q.slice(0,30)},20,c=>({name:c.name,text:c.description,path:"/club/"+encodeURIComponent(c.username)}));
+    directory("apps",{q:q.slice(0,80)},undefined,a=>({name:a.name,text:a.description,path:"/apps/"+encodeURIComponent(a.id)}));
     let page = 0, kinds = ["blog","bulletin","forum"];
     groups.posts=[];
     const posts = async () => {

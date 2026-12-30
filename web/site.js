@@ -189,6 +189,18 @@
     if (moving) picked = a;
   }, true);
 
+  // Cancel before the browser sends a GET. By NavigationStarting the request may
+  // already be on the wire, and only the player window needs to load this page.
+  const player = u => {
+    if (u.origin !== location.origin || u.username || u.password ||
+        !/^\/api\/v1\/apps\/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\/play$/i.test(u.pathname)) return false;
+    say({ t: "play", path: u.pathname + u.search + u.hash });
+    return true;
+  };
+  window.navigation?.addEventListener("navigate", e => {
+    if (e.cancelable && !e.defaultPrevented && e.downloadRequest == null && player(new URL(e.destination.url))) e.preventDefault();
+  });
+
   // go to a page without reloading, so your music doesn't cut off
   Object.defineProperty(window, "__go", { value: p => {
     // paths come from notifications, i.e. from the server. only ever a page of this site
@@ -196,6 +208,7 @@
     try { u = new URL(String(p), location.origin); } catch {}
     if (!u || u.origin !== location.origin) return;
     p = u.pathname + u.search + u.hash;
+    if (player(u)) return;
     if (location.pathname + location.search === p) return;
     if (window.__st?.rf?.takes(u.pathname)) return window.__st.rf.go(p);
     smooth(() => {
@@ -282,7 +295,8 @@
     const media = raw => {
       try {
         const u = new URL(String(raw), location.origin);
-        if (u.origin === location.origin && u.pathname.startsWith("/api/v1/media/")) return u.href;
+        if (u.origin === location.origin && (u.pathname.startsWith("/api/v1/media/") ||
+            /^\/api\/v1\/apps\/[\da-f-]{36}\/images\/[\da-f-]{36}$/i.test(u.pathname))) return u.href;
       } catch {}
     };
     const first = media(path);

@@ -81,7 +81,7 @@ pub enum Act {
 }
 
 /// section: icon, russian, english, address. the first four are always there, the rest hide under "more"
-const NAV: [(&str, &str, &str, &str); 10] = [
+const NAV: [(&str, &str, &str, &str); 11] = [
     ("M3 8.2 9 3.3l6 4.9V14a1.5 1.5 0 0 1-1.5 1.5H11v-4H7v4H4.5A1.5 1.5 0 0 1 3 14z", "домой", "home", "/home"),
     ("M4.5 3h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8.7L5.2 15.6V13h-.7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "сообщения", "messages", "/messenger"),
     ("M9 2.8a4.3 4.3 0 0 1 4.3 4.3v3.4l1.4 2.3H3.3l1.4-2.3V7.1A4.3 4.3 0 0 1 9 2.8zM7.3 15.1a1.9 1.9 0 0 0 3.4 0", "активность", "activity", "/activity"),
@@ -92,19 +92,25 @@ const NAV: [(&str, &str, &str, &str); 10] = [
     ("M4.6 3h8.8A1.6 1.6 0 0 1 15 4.6v8.8a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 13.4V4.6A1.6 1.6 0 0 1 4.6 3zM3 7h12M7.4 7v8", "лейауты", "layouts", "/layouts"),
     ("M9 2.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L9 12.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z", "избранное", "favs", "/favs"),
     ("M2 8L9 2L16 8M4 7V16H14V7M7 16V11H11V16", "клубы", "clubs", "/clubs"),
+    ("M5.5 4.5h7q2 0 2.5 2.4l1 5.2q.4 3.5-2.5 1.8L11 11.5H7l-2.5 2.4Q1.6 15.6 2 12.1l1-5.2Q3.5 4.5 5.5 4.5zM4.6 8.2h3M6.1 6.7v3M11 9h.01M13 7.3h.01", "игры и приложения", "games and apps", "/apps"),
 ];
 const MAIN: usize = 4;
+const PIN_IDS: &[u8; NAV.len()] = b"0123456789a";
 
 // Keep the original section ids for clicks, badges and keyboard shortcuts.
 pub fn nav_order(pins: &str) -> [usize; NAV.len()] {
     let mut order = std::array::from_fn(|i| i);
-    for (slot, digit) in pins.bytes().take(NAV.len()).enumerate() {
-        let id = digit.wrapping_sub(b'0') as usize;
-        if id >= NAV.len() || order[..slot].contains(&id) { continue; }
-        let pos = order.iter().position(|&n| n == id).unwrap();
-        order[slot..=pos].rotate_right(1);
+    let mut slot = 0;
+    for pin in pins.bytes().take(NAV.len()) {
+        let Some(offset) = order[slot..].iter().position(|&id| PIN_IDS[id] == pin) else { continue };
+        order[slot..=slot + offset].rotate_right(1);
+        slot += 1;
     }
     order
+}
+
+pub fn encode_order(order: &[usize; NAV.len()]) -> String {
+    order.iter().map(|&id| PIN_IDS[id] as char).collect()
 }
 
 pub fn move_section(pins: &str, from: usize, to: usize) -> String {
@@ -114,19 +120,23 @@ pub fn move_section(pins: &str, from: usize, to: usize) -> String {
         if a < b { order[a..=b].rotate_left(1); }
         if b < a { order[b..=a].rotate_right(1); }
     }
-    order.iter().map(|&n| (b'0' + n as u8) as char).collect()
+    encode_order(&order)
 }
 
 #[test]
 fn dragged_sections() {
-    assert_eq!(move_section("0123", 9, 0), "9012345678");
-    assert_eq!(move_section("9012345678", 9, 8), "0123456789");
-    assert_eq!(move_section("8420", 8, 2), "4280135679");
+    assert_eq!(move_section("0123", 9, 0), "9012345678a");
+    assert_eq!(move_section("9012345678", 9, 8), "0123456789a");
+    assert_eq!(move_section("8420", 8, 2), "4280135679a");
+    assert_eq!(move_section("0123", 10, 0), "a0123456789");
+    assert_eq!(move_section("a0123456789", 10, 9), "0123456789a");
 }
 
 #[test]
 fn pinned_sections() {
-    assert_eq!(nav_order("8420"), [8,4,2,0,1,3,5,6,7,9]);
+    assert_eq!(nav_order("8420"), [8,4,2,0,1,3,5,6,7,9,10]);
+    assert_eq!(encode_order(&nav_order("9876543210")), "9876543210a");
+    assert_eq!(encode_order(&nav_order("a:9a12")), "a9120345678");
     assert_eq!(nav_order("00xx"), nav_order(""));
     assert_eq!(nav_order("9012")[0], 9);
 }
@@ -1006,7 +1016,8 @@ fn draw(pen: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
             pen.icon(icon, ix, y + 9.0, c, false);
         }
         if wide {
-            pen.text(name, r(46.0, y, w - 96.0, 36.0), on as usize, if i == Item::More && !on { muted } else { text }, LEFT);
+            let label_width = w - if n > 0 { 96.0 } else { 64.0 };
+            pen.text(name, r(46.0, y, label_width, 36.0), on as usize, if i == Item::More && !on { muted } else { text }, LEFT);
             if n > 0 {
                 pen.badge(&n.min(999).to_string(), w - inner - 8.0, y + 18.0, link, on_link);
             }
@@ -1880,10 +1891,12 @@ mod tests {
             }
             d.caption = true;
             d.more = true;
+            d.at = "/apps".into();
             d.next = Some(("test".into(), false));
             d.who.clear();
             d.track = None;
             let h = shot(&format!("title-sidebar-{skin}"), &d, 220, 640, &mut Feel::default());
+            assert!(h.iter().any(|(b, item, _)| *item == Item::Nav(10) && b.bottom > b.top));
             assert!(!h.iter().any(|(_, i, _)| matches!(i, Item::Back | Item::Forth | Item::Again | Item::Search)));
         }
     }
@@ -1947,6 +1960,7 @@ mod tests {
         for p in ["/clubs", "/clubs/category/general", "/club/linux/members", "/entry/id/comments"] {
             assert_eq!(at(p), Some(9));
         }
+        assert_eq!([at("/apps"), at("/apps/game?x=1#play"), at("/appstore")], [Some(10), Some(10), None]);
         assert_eq!([at("/"), at("/messenger/ab?x=1"), at("/activity?category=friends"), at("/blogger"), at("/profile/x")], [Some(0), Some(1), Some(2), None, None]);
         assert_eq!([clock(0.0), clock(97.9), clock(3700.0)], ["0:00", "1:37", "1:01:40"]);
         assert_eq!(words("M6 1l1.8-.4.4z"), ["M", "6", "1", "l", "1.8", "-.4", ".4", "z"]);

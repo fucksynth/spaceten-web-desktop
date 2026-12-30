@@ -10,6 +10,7 @@
   const D = {
     // nav, header, footer
     "Home": "Главная",
+    "Apps & Games": "Игры и приложения",
     "Browse": "Люди",
     "Messenger": "Сообщения",
     "Blog": "Блог",
@@ -1108,7 +1109,28 @@
   const VIS = { public: "для всех", friends: "друзья", private: "приватный", favorites: "избранные", link: "по ссылке" };
   function unitSec(n) { return n + " " + pl(n, "секунды", "секунд", "секунд"); }
 
-  function lookup(core, ctx) {
+  // Common words like "Games" here belong to the directory, not to someone's profile.
+  const MARKET = {
+    "Categories": "Категории", "All apps": "Все приложения", "Games": "Игры", "Social": "Общение",
+    "Creative": "Творчество", "Utilities": "Утилиты", "Other": "Другое",
+    "Search apps and games": "Найти игру или приложение", "Search results": "Результаты поиска",
+    "Latest releases": "Новинки", "No matching apps": "Ничего не нашлось",
+    "No apps in this category yet": "В этом разделе пока пусто", "Clear filters": "Сбросить фильтры",
+    "Loading apps and games": "Загружаем игры и приложения", "Loading app details": "Загружаем приложение",
+    "View game »": "К игре »", "View app »": "К приложению »", "Launch": "Запустить",
+    "Developer Console »": "Консоль разработчика »", "Application review queue »": "Проверка приложений »",
+    "Support only": "Только для поддержавших", "Support badge required": "Нужен значок поддержки",
+    "Sign in to launch": "Войти для запуска", "Please wait…": "Подождите…",
+    "Screenshots": "Скриншоты", "Full size »": "Во весь экран »", "‹ Previous": "‹ Назад", "Next ›": "Дальше ›",
+    "About this game": "Об игре", "About this app": "О приложении", "Game details": "Сведения об игре",
+    "App details": "Сведения о приложении", "Version": "Версия", "Updated": "Обновлено", "Access": "Доступ",
+    "SpaceTen members": "Все с аккаунтом", "SpaceTen access": "Доступ к аккаунту", "Disconnect app": "Отключить приложение",
+    "SpaceTen profile": "Профиль SpaceTen", "Friends list": "Список друзей", "App settings": "Настройки приложения",
+    "Game data": "Данные игры", "Achievements": "Достижения",
+  };
+
+  function lookup(core, ctx, el) {
+    if (own(MARKET, core) && el?.closest(".st-market")) return MARKET[core];
     if (own(D, core)) return D[core];
     if (core.length > 400) return null; // no pattern is that long, skip the regex run
     for (const p of P) {
@@ -1126,6 +1148,8 @@
     ".pinned-item-text", ".own-status-text", ".data-col", ".st-profile-name",
     ".chat-display-name", ".chat-name", ".chat-header-name", ".reply-preview",
     ".chat-pin-preview", ".user-name",
+    ".st-market-card-title h3", ".st-market-summary", ".st-market-title h1", ".st-market-about p",
+    ".st-market-dialog-bar strong", ".st-market-consent strong", ".st-market-consent header p",
     // post titles and layout tags (a topic called "Music" must stay "Music")
     ".blog-entry-title", ".blog-title", ".topic-title", ".bulletin-subject", ".layout-card h3",
     ".layout-tag", ".favorite-layout-info b", ".st-layout-import b", "code", "pre", "script", "style", "noscript",
@@ -1203,7 +1227,7 @@
     if (!v || !/[A-Za-z]/.test(v)) return;
     const [l, core, t] = splitWs(v);
     if (FRAG.has(core)) return;
-    const tr = lookup(core, { attr: true });
+    const tr = lookup(core, { attr: true }, el);
     if (tr == null || tr === core) return;
     const val = l + tr + t;
     if (!rec) { rec = {}; AS.set(el, rec); }
@@ -1227,7 +1251,9 @@
     if (mode === 2 && !LINK_OK.has(core)) return;
     if (mode === 3 && core !== "Continue Reading") return;
     if (FRAG.has(core) && !fragOk(t)) return;
-    let tr = lookup(core, { link });
+    // The author follows the category and a separator inside this same paragraph.
+    if (t.previousSibling && t.parentElement?.matches(".st-market-card-title p")) return;
+    let tr = lookup(core, { link }, t.parentElement);
     if (tr == null || tr === core) return;
     if (own(AFTER, core)) {
       const a = t.parentElement && t.parentElement.tagName === "A" ? t.parentElement : t;
@@ -1259,7 +1285,7 @@
     if (origs.filter((s) => /\S/.test(s)).length < 2) return false;
     const joined = origs.join("").replace(/\s+/g, " ").trim();
     if (!joined || joined.length > 240 || !/[A-Za-z]/.test(joined)) return false;
-    const tr = lookup(joined, { link });
+    const tr = lookup(joined, { link }, el);
     if (tr == null || tr === joined) return false;
     const lead = /^\s*/.exec(origs[0])[0];
     const trail = /\s*$/.exec(origs[origs.length - 1])[0];

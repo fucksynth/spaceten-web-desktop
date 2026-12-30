@@ -135,6 +135,61 @@ html.rf-on,html.rf-on body{overflow:hidden!important;scrollbar-gutter:auto!impor
 .rf-club-count{grid-column:2}
 .rf-club-line .rf-btn{flex:auto}
 }
+/* games and apps */
+.rf-market .rf-head-top{flex-wrap:wrap}
+.rf-market .rf-head-name{min-width:min(100%,235px)}
+.rf-app-tools{display:flex;align-items:center;gap:8px;flex:0 1 338px;min-width:0}
+.rf-market .rf-find{flex:1;min-width:0}
+.rf-market .rf-find button{position:absolute;inset:0 auto 0 0;width:38px;background:none;border:0;cursor:pointer;color:var(--muted)}
+.rf-market .rf-find button:hover{color:var(--link)}
+.rf-app-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+#rf .rf-app{display:flex;overflow:hidden;padding:0;transition:border-color .15s}
+#rf .rf-app:hover{border-color:var(--accent)}
+#rf .rf-app:hover h2{color:var(--link)}
+.rf-app-copy,.rf-app-info{display:flex;flex-direction:column;gap:14px;padding:18px;min-width:0;overflow-wrap:anywhere}
+.rf-app-by{display:flex;gap:12px;align-items:center;min-width:0}
+.rf-app-by>div{min-width:0}
+.rf-app-logo{display:block;width:48px;aspect-ratio:1;object-fit:cover;border-radius:22%;flex:none}
+.rf-app-by small{display:block;margin-top:3px}
+#rf .rf-app-copy .rf-cut{color:var(--muted);-webkit-line-clamp:3}
+.rf-feature{grid-column:1/-1;align-items:center}
+.rf-app-cover{display:block;width:55%;align-self:stretch;object-fit:cover;min-height:0;aspect-ratio:16/9}
+.rf-feature .rf-app-copy{flex:1;padding:clamp(18px,2.4vw,32px);gap:18px}
+.rf-feature .rf-app-logo,.rf-app-info .rf-app-logo{width:60px}
+#rf .rf-feature h2,#rf .rf-app-info h2{font-size:21px;line-height:1.2}
+#rf .rf-feature .rf-cut{-webkit-line-clamp:5}
+.rf-app-more{display:flex;align-items:center;gap:4px;color:var(--link);font-weight:600}
+.rf-app-pages{justify-content:center;gap:16px}
+.rf-app-detail{display:grid;align-items:start;grid-template-columns:minmax(0,1.9fr) minmax(302px,1fr);gap:18px}
+.rf-app-info>.rf-btn{min-height:39px}
+.rf-app-info>.rf-btn .rf-i{fill:currentColor;width:15px}
+.rf-app-info>small{margin-top:-6px;text-align:center}
+.rf-app-info p{white-space:pre-line}
+.rf-app-facts,.rf-app-access{border-top:1px solid var(--line);padding-top:14px}
+.rf-app-facts{display:grid;gap:8px;font-size:13px;color:var(--muted)}
+.rf-app-facts>div{display:flex;justify-content:space-between;gap:8px}
+.rf-app-facts :is(time,span,a){text-align:right;color:var(--text)}
+.rf-app-access ul{margin:0;padding-left:18px}
+.rf-app-shots{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.rf-app-shots button{display:block;border:0;padding:0;border-radius:12px;background:var(--card);cursor:zoom-in;overflow:hidden}
+.rf-app-shots img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+.rf-app-thumbs{display:flex;gap:8px;overflow-x:auto;padding:3px;scrollbar-width:thin}
+.rf-app-thumbs button{cursor:pointer;flex:0 0 calc((100% - 32px)/5);border-radius:7px;opacity:.76}
+.rf-app-thumbs img{object-fit:cover}
+.rf-app-thumbs button:hover,.rf-app-thumbs button[aria-pressed=true]{opacity:1}
+.rf-app-thumbs button[aria-pressed=true],.rf-app-shots button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rf-app-shots>button:focus-visible{outline-offset:-3px}
+html[data-st-skin=icq] #rf :is(.rf-app-logo,.rf-app-shots button,.rf-market .rf-find input){border-radius:3px}
+@media(max-width:760px){
+.rf-app-detail{grid-template-columns:minmax(0,1fr);gap:12px}
+.rf-app-info{order:-1}
+.rf-app-info .rf-app-by{flex:1}
+.rf-feature{flex-direction:column;align-items:stretch}
+.rf-app-cover{width:100%;max-height:42vh}
+.rf-feature .rf-app-copy{gap:12px}
+.rf-market .rf-app-tools{flex:1 1 270px}
+}
+
 .rf-find{position:relative}.rf-find .rf-i{position:absolute;left:13px;top:11px;color:var(--muted);pointer-events:none}.rf-find .rf-in{padding-left:40px;background:var(--card);border-radius:12px}
 .rf-note-row{display:flex;align-items:center;gap:14px;padding:12px 16px;position:relative;transition:border-color .15s}.rf-note-row:hover{border-color:color-mix(in srgb,var(--muted) 55%,var(--line))}.rf-note-row.new{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}.rf-note-row>div{min-width:0;overflow-wrap:anywhere}
 .rf-sign{position:absolute;left:44px;top:calc(50% + 4px);display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on)}.rf-sign .rf-i{width:12px;height:12px;stroke-width:2.2}

@@ -1,4 +1,18 @@
 {
+ "1.5.4": {
+  "ru": [
+   "игры и приложения в «ещё». alt + g открывает каталог, ctrl + k ищет по названию",
+   "у каждой игры своё окно. жми «запустить» ещё раз, чтобы вернуться к ней",
+   "вход через spaceten открывается в небольшом окне поверх игры",
+   "на странице приложения можно посмотреть, к чему у него есть доступ, и отключить его"
+  ],
+  "en": [
+   "games and apps are under “more”. alt + g opens the catalog, ctrl + k searches by name",
+   "each game opens in its own window. click “launch” again to bring it back",
+   "sign in with spaceten in a small window over the game",
+   "open an app’s page to see what it can access and disconnect it"
+  ]
+ },
  "1.5.0": {
   "ru": [
    "открывай ссылки колёсиком в новой вкладке. ctrl + tab переключает, ctrl + shift + t вернёт закрытую",
