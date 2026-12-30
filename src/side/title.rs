@@ -62,7 +62,8 @@ unsafe extern "system" fn parent_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, i
             let before = *rect;
             DefSubclassProc(h, m, wp, lp);
             let edge = ((*rect).left - before.left).max(0);
-            (*rect).top = before.top + if IsZoomed(h).as_bool() { edge } else { 1 };
+            // Even a 1px gap can bring the system caption back on Windows 10.
+            (*rect).top = before.top + if IsZoomed(h).as_bool() { edge } else { 0 };
             return LRESULT(0);
         }
         WM_NCHITTEST => {
@@ -276,6 +277,36 @@ pub(super) fn draw_title(p: &mut Pen, d: &Data, f: &mut Feel, w: f32, h: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_maximized_windows_keep_a_top_inset() {
+        use windows::Win32::Graphics::Gdi::ClientToScreen;
+
+        unsafe fn edges(h: HWND) -> [i32; 4] {
+            let (mut window, mut client, mut origin) = (RECT::default(), RECT::default(), POINT::default());
+            GetWindowRect(h, &mut window).unwrap();
+            GetClientRect(h, &mut client).unwrap();
+            assert!(ClientToScreen(h, &mut origin).as_bool());
+            [origin.x - window.left, origin.y - window.top,
+             window.right - origin.x - client.right, window.bottom - origin.y - client.bottom]
+        }
+
+        // Exercise the real frame change on a hidden window, without starting the client.
+        for zoomed in [false, true] {
+            unsafe {
+                let style = if zoomed { WS_OVERLAPPEDWINDOW | WS_MAXIMIZE } else { WS_OVERLAPPEDWINDOW };
+                let h = CreateWindowExW(Default::default(), w!("STATIC"), None, style,
+                    50, 80, 800, 600, None, None, None, None).unwrap();
+                let [left, _, right, bottom] = edges(h);
+                install(h);
+                let custom = edges(h);
+                let maximized = IsZoomed(h).as_bool();
+                DestroyWindow(h).unwrap();
+                assert_eq!(maximized, zoomed);
+                assert_eq!(custom, [left, if zoomed { left } else { 0 }, right, bottom]);
+            }
+        }
+    }
+
     #[test]
     fn caption_targets() {
         for width in [380.,650.,1180.] {

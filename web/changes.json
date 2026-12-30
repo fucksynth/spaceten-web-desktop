@@ -1,4 +1,12 @@
 {
+ "1.5.5": {
+  "ru": [
+   "на windows 10 над вкладками могла появляться вторая полоска с кнопками окна. убрали лишний отступ"
+  ],
+  "en": [
+   "a second title bar could show up above the tabs on windows 10. removed the extra gap"
+  ]
+ },
  "1.5.4": {
   "ru": [
    "игры и приложения в «ещё». alt + g открывает каталог, ctrl + k ищет по названию",
