@@ -139,8 +139,8 @@ fn menu(mouse: bool) {
     let Some((messages, other, set)) = now().clone() else { return };
     let with = |s: &str, n: u64| if n > 0 { format!("{s} ({n})") } else { s.to_string() };
     let mark = |on: bool| if on { MF_CHECKED } else { MENU_ITEM_FLAGS(0) };
-    let blocked = set.notify && !toast::allowed();
-    // blocked by windows counts as off for the sub-items too
+    // in-app banners still work when windows notifications are off
+    let blocked = set.notify && !set.banner && !toast::allowed();
     let on = set.notify && !blocked;
     let gray = if on { MENU_ITEM_FLAGS(0) } else { MF_GRAYED };
     let items = [

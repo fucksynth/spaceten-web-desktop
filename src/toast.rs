@@ -162,22 +162,22 @@ fn typed(args: &IInspectable) -> Option<String> {
 }
 
 /// shows it. when windows says no, there's at least a line in the log
-fn send(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) {
-    if let Err(e) = pop(xml, tag, group, answer) {
+fn send(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>, inside: bool) {
+    if let Err(e) = pop(xml, tag, group, answer, inside) {
         win::log(&format!("toast: {e}"));
     }
 }
 
 /// `answer` is the account and the chat, for notifications you can reply to
-fn pop(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) -> Result<()> {
+fn pop(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>, inside: bool) -> Result<()> {
     let d = XmlDocument::new()?;
     d.LoadXml(&HSTRING::from(xml))?;
     let n = ToastNotification::CreateToastNotification(&d)?;
     let (t, g) = (HSTRING::from(tag), HSTRING::from(group));
     n.SetTag(&t)?;
     n.SetGroup(&g)?;
-    // test builds don't pop up on screen, they go quietly to the action center
-    n.SetSuppressPopup(crate::TEST)?;
+    // keep the reply box in the action center without showing a second popup
+    n.SetSuppressPopup(crate::TEST || inside)?;
     if let Some((acct, chat)) = answer {
         n.Activated(&TypedEventHandler::new(move |_, args: &Option<IInspectable>| {
             if let Some(text) = args.as_ref().and_then(typed) {
@@ -196,17 +196,24 @@ fn pop(xml: &str, tag: &str, group: &str, answer: Option<(String, String)>) -> R
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(ID))?.Show(&n)
 }
 
-pub fn show(v: &Value, set: &Settings) {
+fn audio(quiet: bool, msg: bool) -> &'static str {
+    if quiet {
+        "<audio silent=\"true\"/>"
+    } else if msg {
+        "<audio src=\"ms-winsoundevent:Notification.IM\"/>"
+    } else {
+        "<audio src=\"ms-winsoundevent:Notification.Default\"/>"
+    }
+}
+
+pub fn show(v: &Value, set: &Settings, view: Option<&wry::WebView>) {
     let s = |k: &str| v[k].as_str().unwrap_or("");
     let group = if clean(s("group")) { s("group") } else { "activity" };
     let msg = group == "messages";
     // an odd or missing address is no reason to keep quiet, the list itself is close enough
     let path = crate::path(s("path")).filter(|p| p != "/").unwrap_or_else(|| String::from(if msg { "/messenger" } else { "/activity" }));
     let acct = if clean(s("acct")) { s("acct") } else { "a0" };
-    // a click from another account's notification has to bring that account up first
-    let path = if acct == "a0" { path } else { format!("/~{acct}{path}") };
     let quiet = !set.sound || v["quiet"] == true;
-    let sound = if quiet { "<audio silent=\"true\"/>" } else if msg { "<audio src=\"ms-winsoundevent:Notification.IM\"/>" } else { "" };
     let (title, body, tag) = if s("t") == "many" {
         let what = if msg { tr!("чатов с новыми сообщениями", "chats with new messages") } else { tr!("новых уведомлений", "new notifications") };
         // no count from the site shouldn't turn into "null"
@@ -238,22 +245,43 @@ pub fn show(v: &Value, set: &Settings) {
         return;
     }
     let answer = (msg && tag != "many").then(|| (acct.to_string(), tag.to_string()));
-    send(&xml(&title, &body, &path, picture(v), sound, answer.is_some().then_some("")), tag, &pile(acct, group), answer);
+    // both surfaces get the same preview, never the raw messages if previews are off
+    let banner = view.map(|view| {
+        let data = serde_json::json!({
+            "group": group, "tag": tag, "title": title, "body": body, "path": path, "sound": !quiet,
+            "image": v["image"].as_str().filter(|p| p.len() <= 65536),
+        });
+        (view, format!("window.__st?.showAlert?.({data})"))
+    });
+    let launch = format!("/~{acct}{path}");
+    let (avatar, tag, group) = (picture(v), tag.to_owned(), pile(acct, group));
+    let windows = move |inside: bool| {
+        let xml = xml(&title, &body, &launch, avatar.clone(), audio(inside || quiet, msg), answer.is_some().then_some(""));
+        send(&xml, &tag, &group, answer.clone(), inside);
+    };
+    // during a reload the page can accept a script before the panel exists
+    if let Some((view, js)) = banner {
+        let done = windows.clone();
+        if view.evaluate_script_with_callback(&js, move |result| done(result == "true")).is_ok() {
+            return;
+        }
+    }
+    windows(false);
 }
 
 /// when the app itself has something to say
 pub fn plain(title: &str, body: &str) {
-    send(&xml(title, body, "", None, "<audio silent=\"true\"/>", None), "tip", "app", None);
+    send(&xml(title, body, "", None, "<audio silent=\"true\"/>", None), "tip", "app", None, false);
 }
 
 /// the answer from a notification didn't go through. says so and gives the text back, ready to send again. a click opens that chat
 pub fn failed(acct: &str, chat: &str, text: &str) {
-    let path = if acct == "a0" { format!("/messenger/{chat}") } else { format!("/~{acct}/messenger/{chat}") };
+    let path = format!("/~{acct}/messenger/{chat}");
     let body = format!("{}: {}", tr!("не отправилось, попробуй ещё раз", "didn't send, try again"), short(text, 80));
     // windows won't take a notification over 5 kb. half a message in the box would be worse than none
     let again = if esc(text).len() <= 3000 { text } else { "" };
     // one per chat, so two failed answers don't cover each other
-    send(&xml(crate::NAME, &body, &path, None, "", Some(again)), chat, &pile(acct, "app"), Some((acct.into(), chat.into())));
+    send(&xml(crate::NAME, &body, &path, None, "", Some(again)), chat, &pile(acct, "app"), Some((acct.into(), chat.into())), false);
 }
 
 /// you've read it, so it goes away from the action center
@@ -280,6 +308,14 @@ pub fn allowed() -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn notification_sounds() {
+        assert!(audio(false, false).contains("Notification.Default"));
+        assert!(audio(false, true).contains("Notification.IM"));
+        assert_eq!(audio(true, false), audio(true, true));
+        assert!(audio(true, true).contains("silent"));
+    }
 
     #[test]
     fn text() {

@@ -7,7 +7,7 @@
 
   // the site's plain look, weaker than anything a theme says
   R.classicCss = `
-:host{display:block;position:relative;height:100%;contain:strict;overflow:hidden}
+:host{display:block;position:relative;height:100%;contain:strict;overflow:clip}
 html{display:block;position:absolute;inset:0;overflow:clip auto;scrollbar-width:thin;background:#edf2f7;color-scheme:light}
 html,body{margin:0;padding:0;min-width:0}
 body{display:block;min-height:100%;color:#192834;background-color:#edf2f7;font:100% Verdana,Arial,sans-serif;text-align:left}

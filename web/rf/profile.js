@@ -8,7 +8,7 @@
 
   // the plain look of every part, weaker than anything a theme says. without a theme it takes the app's colors
   const BASE = `@layer rf-base,rf-parts;@layer rf-base{
-:host{display:block;position:relative;height:100%;contain:strict;overflow:hidden}
+:host{display:block;position:relative;height:100%;contain:strict;overflow:clip}
 html{display:block;position:absolute;inset:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}
 body{display:block;margin:0;min-height:100%;box-sizing:border-box}
 *,*::before,*::after{box-sizing:border-box}

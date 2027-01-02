@@ -165,6 +165,14 @@ fn link(arg: &str) -> Option<String> {
     arg.strip_prefix(ID)?.strip_prefix(':').filter(|p| !p.is_empty()).and_then(path)
 }
 
+// a windows notification can start the app or reach an existing window
+fn notification_target(p: String) -> (Option<String>, String) {
+    match p.strip_prefix("/~").and_then(|r| r.split_once('/')) {
+        Some((a, rest)) => (Some(a.to_string()), format!("/{}", rest.trim_start_matches('/'))),
+        None => (None, p),
+    }
+}
+
 fn own(to: &str, down: bool) -> String {
     let to: String = to.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
     format!("{OWN}?to={to}{}", if down { "&down" } else { "" })
@@ -888,10 +896,10 @@ impl App {
             "pins": s.pins, "slim": s.slim, "pages": s.pages, "news": s.news, "speak": s.lang, "player": s.player, "tint": s.tint, "mood": s.mood, "template": self.template(), "sources": s.sources,
             "song": song.map(|t| json!({"title": t.title, "artist": t.artist, "source": t.source, "playing": t.playing, "mood": media::mood(self.template(), &t.title, &t.artist, self.room())})),
             "field": s.field, "games": s.games, "own_games": s.own_games, "game": self.game,
-            "quiet": quiet, "until": until, "from": s.from, "to": s.to,
+            "quiet": quiet, "hushed": s.hushed(now, clock), "until": until, "from": s.from, "to": s.to,
             "lang": tr!("ru", "en"), "version": update::LABEL, "update": if self.stuck { Some("stuck") } else if self.ready.is_some() { Some(if s.updates { "soon" } else { "has" }) } else { self.asked_update }, "github": self.github, "themes": themes, "plugins": plugins,
             "volume": s.volume, "sounds": s.sounds, "theme": if self.theme().is_some() { &s.theme } else { "day" }, "draft": self.draft, "zoom": z,
-            "notify": s.notify, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "updates": s.updates, "friends": s.friends, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
+            "notify": s.notify, "banner": s.banner, "text": s.text, "sound": s.sound, "tray": s.tray, "fresh": s.fresh, "updates": s.updates, "friends": s.friends, "keys": s.keys, "auto": win::auto(), "allowed": toast::allowed(),
             "hello": !s.hello, "notes": notes(tr!("ru", "en")), "unseen": s.seen != update::VERSION,
             "canAddAccount": s.accounts.len() < settings::MAX_ACCOUNTS,
             "accounts": self.tabs.iter().enumerate().map(|(i, t)| json!({"id": t.id, "name": t.me.as_ref().map(|p| p.name.clone()).or_else(|| s.names.get(&t.id).cloned()), "on": i == self.cur, "new": t.messages + t.other})).collect::<Vec<_>>(),
@@ -1009,7 +1017,7 @@ impl App {
             self.run("window.__st?.mood&&__st.mood(null)");
         }
         (self.mood, self.nagged) = (None, None);
-        self.run("window.__st?.close&&__st.close()");
+        self.run("window.__st?.dismissAlerts?.();window.__st?.close?.()");
         // a video in full screen belongs to the old page, the new one would be stuck in it
         if self.full {
             self.run("document.fullscreenElement&&document.exitFullscreen()");
@@ -1118,6 +1126,7 @@ impl App {
         let num = v.as_f64().filter(|n| n.is_finite());
         match (key, on, num) {
             ("notify", Some(on), _) => s.notify = on,
+            ("banner", Some(on), _) => s.banner = on,
             ("text", Some(on), _) => s.text = on,
             ("sound", Some(on), _) => s.sound = on,
             ("tray", Some(on), _) => s.tray = on,
@@ -1765,7 +1774,9 @@ impl App {
             Some("toast" | "many") if self.set.notify => {
                 let (now, clock) = win::now();
                 if !self.set.hushed(now, clock) {
-                    toast::show(&v, &self.set);
+                    let inside = here && self.set.banner && self.awake && !self.full
+                        && unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow().0 as isize } == self.window.hwnd();
+                    toast::show(&v, &self.set, inside.then(|| self.view()));
                 }
             }
             _ => {}
@@ -1959,7 +1970,16 @@ fn main() {
             let _ = std::fs::remove_dir_all(engine_dir(&id));
         }
     }
-    let mut start = to.or(at).unwrap_or("/".into());
+    let mut start = to.map(|p| {
+        let (account, page) = notification_target(p);
+        if let Some(id) = account {
+            if !set.accounts.contains(&id) {
+                return String::from("/");
+            }
+            set.current = id;
+        }
+        page
+    }).or(at).unwrap_or("/".into());
     // a play link on a cold start still leaves a real page in the main window
     if let Some(id) = apps::play_id(&start) {
         tell(Msg::Play(set.current.clone(), start.clone()));
@@ -2073,10 +2093,7 @@ fn main() {
                     }
                     if let Some(p) = p {
                         // a notification from another account says whose it is: /~a1/messenger/...
-                        let (acct, p) = match p.strip_prefix("/~").and_then(|r| r.split_once('/')) {
-                            Some((a, rest)) => (Some(a.to_string()), format!("/{rest}")),
-                            None => (None, p),
-                        };
+                        let (acct, p) = notification_target(p);
                         // switch while it's still hidden, so you don't see the wrong account first
                         let account = acct.as_ref().and_then(|a| app.tab(a));
                         if let Some(k) = account { app.turn(k); }
@@ -2169,7 +2186,7 @@ fn main() {
                         app.open();
                         app.run("window.__st?.open&&__st.open()");
                     }
-                    tray::NOTIFY if app.set.notify && !toast::allowed() => app.change("windows", &json!(true)),
+                    tray::NOTIFY if app.set.notify && !app.set.banner && !toast::allowed() => app.change("windows", &json!(true)),
                     tray::NOTIFY => app.change("notify", &json!(!app.set.notify)),
                     tray::TEXT => app.change("text", &json!(!app.set.text)),
                     tray::SOUND => app.change("sound", &json!(!app.set.sound)),
@@ -2197,6 +2214,8 @@ mod tests {
         assert_eq!(link(&format!("{ID}:/a\");alert(1)//")), None);
         assert_eq!(link("https://example.com/"), None);
         assert_eq!(link(&format!("{ID}:")), None);
+        assert_eq!(notification_target("/~a0/messenger/ab-1".into()), (Some("a0".into()), "/messenger/ab-1".into()));
+        assert_eq!(notification_target("/activity".into()), (None, "/activity".into()));
         assert!(local(&format!("{SITE}.evil.com/")).is_none());
         assert_eq!(local(&format!("{SITE}/home")), Some("/home"));
         assert!(own("/activity?category=friends", true).ends_with("?to=%2Factivity%3Fcategory%3Dfriends&down"));

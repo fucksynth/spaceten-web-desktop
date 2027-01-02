@@ -1,4 +1,18 @@
 {
+ "1.5.6": {
+  "ru": [
+   "уведомления появляются справа вверху окна. наведи мышку, чтобы дочитать, или нажми, чтобы открыть",
+   "пока читаешь один чат, сообщения из других тоже видны. у лайков, ответов и заявок в друзья теперь есть звук",
+   "проверить баннеры или выключить их можно в настройках → уведомления",
+   "если открыть комменты к профилю с главной, фон больше не обрывается"
+  ],
+  "en": [
+   "notifications pop up in the top right. hover to keep reading or click to open",
+   "you still hear from other chats while reading one. likes, replies and friend requests now have a sound too",
+   "try the banners or turn them off in settings → notifications",
+   "opening profile comments from home no longer cuts off the background"
+  ]
+ },
  "1.5.5": {
   "ru": [
    "на windows 10 над вкладками могла появляться вторая полоска с кнопками окна. убрали лишний отступ"

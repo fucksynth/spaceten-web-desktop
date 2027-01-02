@@ -17,6 +17,7 @@ static LAST: Mutex<String> = Mutex::new(String::new());
 #[serde(default)]
 pub struct Settings {
     pub notify: bool,
+    pub banner: bool,
     /// show what the message actually says
     pub text: bool,
     pub sound: bool,
@@ -100,6 +101,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             notify: true,
+            banner: true,
             text: true,
             sound: true,
             tip: false,
@@ -421,7 +423,7 @@ mod tests {
         // 0.9 had no hello, so people updating see it once, and their plugins stay on
         assert!(!s.hello && s.seen.is_empty() && s.resting.is_empty() && !s.first);
         // no keys means the default hotkeys, and the friends row is on
-        assert!(s.keys.is_empty() && s.friends);
+        assert!(s.keys.is_empty() && s.friends && s.banner);
         let mut s: Settings = serde_json::from_str(r#"{"accounts":["a2","a2","../x"],"current":"a9"}"#).unwrap();
         s.fix();
         assert!(s.accounts == ["a0", "a2"] && s.current == "a0");

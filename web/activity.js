@@ -289,6 +289,7 @@ p button{color:var(--link)}
           items = fresh;
           next = cursor;
           render();
+          return !folded;
         }
         return;
       }

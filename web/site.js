@@ -3,7 +3,10 @@
 (() => {
   if (window !== top || location.origin !== "{SITE}") return;
 
-  const say = m => window.ipc.postMessage(JSON.stringify(m));
+  const say = m => {
+    if (m.t === "gone") window.__st?.dismissAlerts?.(m.group, m.tags);
+    window.ipc.postMessage(JSON.stringify(m));
+  };
   let shown = "";
   const count = (messages, other) => {
     const s = messages + " " + other;
@@ -772,8 +775,13 @@
 
   // the site's own notification categories
   const GROUPS = ["activity", "friends", "relationships"];
-  // already staring at that section? then don't bother you about it
-  const looking = g => document.hasFocus() && (g === "messages" ? /^\/messenger(\/(?!new)|$)/ : /^\/activity/).test(location.pathname);
+  // only skip what's actually in front of you, not every other chat or activity tab
+  function looking(group, id) {
+    if (!document.hasFocus() || window.__st?.cover?.()) return false;
+    const path = location.pathname.replace(/\/$/, "");
+    if (group === "messages") return path === "/messenger/" + id;
+    return path === "/activity" && (new URLSearchParams(location.search).get("category") || "activity") === group;
+  }
 
   // avatars, cropped square and turned into png, cause windows can't load them from the web
   const pics = new Map();
@@ -812,6 +820,7 @@
     me = lastMe = null;
     window.__st?.closeMini?.();
     window.__st?.activity?.logout();
+    window.__st?.dismissAlerts?.();
     window.__st?.pages?.reset();
     window.__st?.settingsAvatar?.("");
     if (told !== "out") say({ t: "me" });
@@ -1026,12 +1035,14 @@
     for (const c of list) {
       const n = c.unread ?? 0, was = old?.chats?.[c.id] ?? 0;
       if (n) next.chats[c.id] = n;
-      if (old && !c.muted && n > was) fresh.push([c, n - was]);
+      if (old && !c.muted && n > was && !looking("messages", c.id)) fresh.push([c, n - was]);
     }
     const gone = Object.keys(old?.chats ?? {}).filter(id => !next.chats[id]);
     if (gone.length) say({ t: "gone", group: "messages", tags: gone });
-    if (!fresh.length || looking("messages")) return;
-    if (fresh.length > 3) return say({ t: "many", group: "messages", n: fresh.length, path: "/messenger" });
+    if (!fresh.length) return;
+    // only the site's own messenger already plays a sound
+    const quiet = document.hasFocus() && /^\/messenger(\/(?!new)|$)/.test(location.pathname) && !ours();
+    if (fresh.length > 3) return say({ t: "many", group: "messages", n: fresh.length, quiet, path: "/messenger" });
     for (const [c, n] of fresh) {
       let text = [];
       try {
@@ -1039,8 +1050,7 @@
         text = d.messages.filter(m => m.sender_id !== me && !m.deleted_at).slice(-Math.min(n, 3))
           .map(m => (m.body ?? "").trim().slice(0, 300) || (m.media?.length ? null : "")).filter(x => x !== "");
       } catch {}
-      // on the messenger page the site beeps on its own, no need to do it twice
-      const quiet = /^\/messenger(\/(?!new)|$)/.test(location.pathname);
+      if (looking("messages", c.id)) continue;
       say({ t: "toast", group: "messages", tag: c.id, name: c.display_name || c.username || "", text, n, quiet, path: "/messenger/" + c.id, avatar: c.avatar_id ?? "", image: await pic(c.avatar_id) });
     }
   }
@@ -1048,7 +1058,7 @@
   // same thing for likes, comments, friend requests and so on
   async function news(g, old, next) {
     const { items, next_before } = await get("/notifications?category=" + g);
-    window.__st?.activity?.news(g, items, next_before);
+    const shown = window.__st?.activity?.news(g, items, next_before);
     const was = old?.at?.[g] ?? 0;
     const fresh = old ? items.filter(x => !x.read_at && !x.seen_at && Date.parse(x.created_at) > was) : [];
     next.at[g] = Math.max(was, ...items.map(x => Date.parse(x.created_at) || 0));
@@ -1056,7 +1066,7 @@
     // for the badge: not opened yet and newer than your last look at the activity page
     const since = visited();
     const n = items.filter(x => !x.read_at && Date.parse(x.created_at) > since).length;
-    if (!fresh.length || looking(g)) return n;
+    if (!fresh.length || looking(g) || (shown && document.hasFocus() && !window.__st?.cover?.())) return n;
     if (fresh.length > 3) return say({ t: "many", group: g, n: fresh.length, path: g === "activity" ? "/activity" : "/activity?category=" + g }), n;
     for (const x of fresh.reverse()) {
       say({ t: "toast", group: g, tag: x.id, name: x.display_name || "", kind: x.kind, service: x.service_message ?? "", path: x.path, avatar: x.avatar_id ?? "", image: await pic(x.avatar_id) });

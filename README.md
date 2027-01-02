@@ -69,7 +69,10 @@ people's html and css, `classic.js` is a themed profile the site's way, the othe
   up. it stays put when you go to another page
 - messages with the name, text and avatar, friend requests, relationships, likes, comments,
   replies, mentions. click one and it opens the right place
-- **answer right in the notification**: type, hit send, done
+- **banners in the top right** stay for six seconds. hover to keep reading.
+  try them out or turn them off in settings → notifications
+- reading one chat? you still hear from the others. minimize the window and windows takes over
+- **reply from a windows notification** — type, hit send, done
 - muted chats stay quiet. read it on your phone and it's gone here too
 - **the activity badge goes out as soon as you open activity**, and only lights up again for
   stuff that came after. the ones you haven't opened yet stand out on the page

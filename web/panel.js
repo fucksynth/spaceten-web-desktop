@@ -15,6 +15,7 @@
       browsers: "браузеры", browsers2: "только вкладки, где есть артист и альбом. иногда проскочит и обычное видео", playingNow: "сейчас играет", artist: "{артист}", track: "{трек}", sample: ["северный порт", "ночной трамвай"],
       mine: "мои", ready: "готовые", create: "создать свою", file: "открыть файл", paste: "вставить код", edit: "изменить", drop: "удалить", sure: "точно удалить?", badcode: "это не похоже на тему", shared: "от друга",
       none: "пока пусто", update: "обновить", wait: "качаю…", bad: "не скачался, попробуй позже", on: "включено",
+      banner: "баннеры в окне", banner2: "пока ты в приложении, уведомления появляются справа вверху. в фоне их показывает windows", tryBanner: "проверить", sample: "так выглядит уведомление в окне",
       notify: "показывать", text: "текст сообщений", text2: "если выключить, будет видно только имя", chime: "со звуком", blocked: "выключены в windows, включить", quiet: "не беспокоить", quiet2: "счётчики в панели останутся",
       off: "выключено", hour: "на час", morning: "до утра", hours: "по расписанию", until: "до", hours2: "с какого и до какого времени",
       github: "темы и плагины с github", inside: "github не ответил, список из программы", soon: "есть новая версия, поставлю, как отвлечёшься", stuck: "не могу обновиться в этой папке",
@@ -42,6 +43,7 @@
       browsers: "browsers", browsers2: "only tabs that have an artist and an album. a regular video can still slip through", playingNow: "playing now", artist: "{artist}", track: "{track}", sample: ["north harbor", "night tram"],
       mine: "mine", ready: "ready-made", create: "make your own", file: "open a file", paste: "paste a code", edit: "edit", drop: "delete", sure: "delete for real?", badcode: "that doesn't look like a theme", shared: "from a friend",
       none: "nothing here yet", update: "update", wait: "downloading…", bad: "didn't download, try later", on: "turned on",
+      banner: "in-app banners", banner2: "they appear in the top right while you're here. windows takes over in the background", tryBanner: "try it", sample: "this is how a notification looks here",
       notify: "show them", text: "message text", text2: "turn it off and you'll only see the name", chime: "with sound", blocked: "off in windows, turn on", quiet: "do not disturb", quiet2: "counters in the panel stay",
       off: "off", hour: "for an hour", morning: "until morning", hours: "on schedule", until: "until", hours2: "from when to when",
       github: "themes and plugins from github", inside: "github didn't answer, using the built-in list", soon: "got a new version, i'll install it once you're idle", stuck: "can't update in this folder",
@@ -141,11 +143,11 @@
   const FONT = `13px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`;
   const CSS = `
 :host{all:initial}
-:host([data-skin=original]) :is(#set,#edit,#find,#hi){font-family:Arial,sans-serif}
+:host([data-skin=original]) :is(#set,#edit,#find,#hi,#alerts){font-family:Arial,sans-serif}
 :host([data-skin=original]) #set :is(.box,.txt,.th,.tabs button,.row,.pl){border-radius:0}
 
 
-:host([data-skin=icq]) :is(#set,#edit,#find,#hi,#pbar,#ined){font-family:Tahoma,Arial,sans-serif;font-size:13px}
+:host([data-skin=icq]) :is(#set,#edit,#find,#hi,#pbar,#ined,#alerts){font-family:Tahoma,Arial,sans-serif;font-size:13px}
 :host([data-skin=icq]) #set :is(.box,.txt,.th,.tabs button,.row,.pl,.btn){border-radius:3px}
 :host([data-skin=icq]) .top{padding-top:12px;gap:8px;border-bottom:1px solid var(--line);background:linear-gradient(var(--card),var(--bg))}
 :host([data-skin=icq]) .name h1{font-size:18px}
@@ -408,6 +410,23 @@ input[type=time].txt{width:auto}
 #set .row .hint{flex-wrap:wrap}
 #set .name small{display:none}
 }
+#set .preview-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#alerts{position:fixed;z-index:2147483647;top:14px;right:14px;width:min(342px,100vw - 28px);pointer-events:none;display:grid;gap:8px;font:${FONT};color:var(--text);text-align:left}
+#alerts>div{display:flex;align-items:flex-start;pointer-events:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0002,0 1px 3px #0001;animation:side .16s ease}
+#alerts>div:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+#alerts .read{display:flex;align-items:center;gap:11px;flex:1;padding:12px 0 12px 12px;line-height:1.35}
+#alerts :focus-visible{outline-offset:-2px}
+#alerts img,#alerts svg{width:38px;height:38px;border-radius:11px;flex:none}
+#alerts svg{background:var(--raised);color:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;padding:8px}
+#alerts b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#alerts .body{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line;margin-top:3px}
+#alerts .dismiss{flex:none;color:var(--muted);width:26px;margin:6px;line-height:26px;font-size:19px;text-align:center}
+#alerts .dismiss:hover{color:var(--text);background:var(--raised)}
+:host([data-skin=icq]) #alerts>div{background:linear-gradient(var(--card),var(--bg));box-shadow:inset 0 1px #fff6,0 3px 10px #0002}
+:host([data-skin=icq]) #alerts :is(div,img,svg,button){border-radius:3px}
+:host([data-skin=icq]) #alerts svg{stroke-width:1}
+:host([data-skin=original]) #alerts :is(div,img,svg,button){border-radius:0}
+:host([data-skin=original]) #alerts b{color:var(--link)}
 @media(prefers-reduced-motion:reduce){*,::after{animation:none!important;transition:none!important}}`;
 
   let pf = "all", pq = "", opened = new Set();
@@ -562,13 +581,73 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     host.dataset.skin = state.pages;
     st.activity?.paint();
     const c = draft?.colors ?? (find(state.theme) ?? state.themes[0]).colors;
-    for (const box of [set, edit, look, ined, pbar, hello].filter(Boolean)) {
+    for (const box of [set, edit, look, ined, pbar, hello, alerts].filter(Boolean)) {
       KEYS.forEach((k, i) => box.style.setProperty("--" + k, c[i]));
       // text on the accent, whichever of the two reads better. the same rule as in rf/base.js
       box.style.setProperty("--on", [1, 3, 5].reduce((s, i, n) => s + parseInt(c[6].slice(i, i + 2), 16) * [.299, .587, .114][n], 0) > 150 ? "#111" : "#fff");
       box.classList.toggle("dark", dark(c[0]));
     }
   }
+
+  // a burst gets one sound. frame.js already handles the main volume
+  let alerts, lastPing = -Infinity;
+  function ping() {
+    if (!state.sound || !state.volume || !state.sounds || performance.now() - lastPing < 750) return;
+    lastPing = performance.now();
+    try {
+      const ctx = new AudioContext(), tone = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime;
+      tone.frequency.setValueAtTime(930, t);
+      tone.frequency.exponentialRampToValueAtTime(690, t + .13);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(.16 * state.sounds, t + .008);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + .29);
+      tone.connect(gain).connect(ctx.destination);
+      tone.onended = () => ctx.close();
+      tone.start(t);
+      tone.stop(t + .3);
+    } catch {}
+  }
+
+  st.dismissAlerts = (group, tags) => {
+    for (const item of [...(alerts?.children ?? [])]) {
+      if (!group || (group === item.dataset.group && (!tags || item.dataset.tag === "many" || tags.includes(item.dataset.tag)))) item.dismiss();
+    }
+  };
+
+  st.showAlert = ({ group, tag, image, title, body, path, sound }) => {
+    if (!alerts?.isConnected || !state?.notify || !state.banner) return false;
+    const item = el("div"), close = btn("×", () => item.dismiss(), "dismiss");
+    item.dataset.group = group;
+    item.dataset.tag = tag;
+    close.ariaLabel = close.title = words().close;
+    const face = image ? el("img", { alt: "", src: "data:image/png;base64," + image }) : sectionIcon("alerts");
+    const text = el("span", {}, el("b", { dir:"auto" }, title), el("span", { className:"body", dir:"auto" }, body));
+    item.append(btn([face, text], () => {
+      item.dismiss();
+      if (path) { st.close(); window.__go(path); }
+    }, "read"), close);
+    let timer;
+    const pause = () => clearTimeout(timer);
+    const start = () => {
+      pause();
+      if (item.isConnected && !item.matches(":hover,:focus-within")) timer = setTimeout(item.dismiss, 6000);
+    };
+    item.dismiss = () => { pause(); item.remove(); };
+    item.onmouseenter = pause;
+    item.onmouseleave = start;
+    item.addEventListener("focusin", pause);
+    item.addEventListener("focusout", () => queueMicrotask(start));
+    item.onkeydown = e => {
+      if (e.key === "Escape") { e.stopPropagation(); item.dismiss(); }
+    };
+    const previous = [...alerts.children].find(i => i.dataset.group === group && i.dataset.tag === tag);
+    if (previous) { previous.before(item); previous.dismiss(); }
+    else alerts.append(item);
+    if (alerts.childElementCount > 3) alerts.firstElementChild.dismiss();
+    start();
+    if (sound) ping();
+    return true;
+  };
 
   // ---- rows
   const label = (title, about) => el("div", {}, title, about && el("small", {}, about));
@@ -837,7 +916,10 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
       const blocked = state.notify && !state.allowed && el("div", { className: "row" }, btn(w.blocked, () => send("windows", true)));
       // "until 14:30" is not something you pick, it's what you picked
       const modes = [["off", w.off], state.quiet === "until" && ["until", w.until + " " + time(state.until)], ["hour", w.hour], ["morning", w.morning], ["hours", w.hours]].filter(Boolean);
-      return [el("h2", {}, w.g_toast), blocked || null, check("notify", w.notify), check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
+      const sample = btn(w.tryBanner, () => st.showAlert({ group:"sample", tag:"preview", title:"SpaceTen", body:w.sample, sound:!state.hushed }), "b soft");
+      return [el("h2", { className:"preview-title" }, w.g_toast, !off && state.banner && sample), blocked || null, check("notify", w.notify),
+        check("banner", w.banner, w.banner2, state.banner, off),
+        check("text", w.text, w.text2, state.text, off), check("sound", w.chime, "", state.sound, off),
         pick("quiet", w.quiet, w.quiet2, state.quiet, modes, v => v !== "until" && send("quiet", v)),
         state.quiet === "hours" && el("div", { className: "row", "data-k": "hours" }, label(w.hours, w.hours2), clock("from"), "—", clock("to")),
         st.site && [el("h2", {}, w.follow), el("small", {}, w.follow2), (() => {
@@ -888,7 +970,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
 
   // ---- everything in one file: save it here, load it on another computer.
   // loading goes through the very same switches you click in settings, so the app checks every value as usual
-  const PLAIN = ["pins", "notify", "text", "sound", "tray", "news", "fresh", "updates", "player", "tint", "mood", "slim", "friends", "volume", "sounds", "zoom", "pages", "field", "games", "own_games", "template", "from", "to"];
+  const PLAIN = ["pins", "notify", "banner", "text", "sound", "tray", "news", "fresh", "updates", "player", "tint", "mood", "slim", "friends", "volume", "sounds", "zoom", "pages", "field", "games", "own_games", "template", "from", "to"];
   const PLUG = "spaceten-plugin:", KIND = "spaceten web desktop";
   let cargo = null, cnote = "";
   const followed = async () => "spaceten-desktop:follow:" + await st.account?.();
@@ -1848,6 +1930,7 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
   // the app sends this every time something changes
   let seen = "";
   st.state = s => {
+    if (!s.notify || !s.banner || s.hushed || (state?.text && !s.text)) st.dismissAlerts();
     state = s;
     if (!set) return;
     // the page reloaded while you were making a theme
@@ -1905,7 +1988,8 @@ html[data-spaceten-set]{overflow:hidden!important;scrollbar-gutter:auto!importan
     hello = el("div", { id: "hi", hidden: true });
     look = el("div", { id: "find", role: "dialog", hidden: true }, el("input", { type: "search", spellcheck: false }), el("div", { className: "res" }), el("footer"));
     look.querySelector("input").after(el("div",{className:"filters"}));
-    root.append(set, edit, look, aim, ined, pbar, hello);
+    alerts = el("div", { id:"alerts", role:"status", "aria-atomic":"false" });
+    root.append(set, edit, look, aim, ined, pbar, hello, alerts);
     st.cover = () => open ? set : null;
     let backdrop = false;
     set.addEventListener("pointerdown", e => { backdrop = e.target === set && e.button === 0; });
